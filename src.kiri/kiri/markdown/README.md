@@ -6,8 +6,9 @@ title: Kiri Documentation
 
 Kiri is a small, fast container runtime for macOS, Windows and Linux, written
 in Rust. It serves the Docker Engine API, so the `docker` command line tool,
-Compose and buildx work without change. This set of twenty-one documents
-explains the whole system from the command line to the code inside the guest.
+Compose and buildx work without change. This set of twenty-two documents
+explains the whole system from the command line to the code inside the guest,
+and records the plan for an embeddable library.
 
 ## The system at a glance
 
@@ -36,6 +37,7 @@ path one stage at a time.
 | Understand the shape of the code | [01-architecture.md](01-architecture.md) |
 | Follow one request from the shell to a process | [02-cli-dispatch.md](02-cli-dispatch.md), [04-docker-engine-api.md](04-docker-engine-api.md), [06-guest-wire-protocol.md](06-guest-wire-protocol.md), [09-container-start.md](09-container-start.md) |
 | Use Kiri as a library, or decide not to | [20-library-integration.md](20-library-integration.md) |
+| Plan an embeddable library that runs containers | [21-library-design.md](21-library-design.md) |
 | Work on the guest or the kernel | [07-vm-boot.md](07-vm-boot.md), [08-guest-pid1.md](08-guest-pid1.md), [09-container-start.md](09-container-start.md) |
 | Work on images or networking | [10-networking-and-domains.md](10-networking-and-domains.md), [11-images-and-registries.md](11-images-and-registries.md) |
 | Audit the security boundary | [18-security-model.md](18-security-model.md) |
@@ -65,6 +67,7 @@ path one stage at a time.
 | [18-security-model.md](18-security-model.md) | Which boundaries exist, and which are honestly absent? |
 | [19-build-test-release.md](19-build-test-release.md) | How is the code built, tested, packaged and released? |
 | [20-library-integration.md](20-library-integration.md) | Can Kiri be called as a library, and is it on crates.io? |
+| [21-library-design.md](21-library-design.md) | How would we build an embeddable library that runs containers, and what do we reuse? |
 
 ## How the set is layered
 

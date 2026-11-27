@@ -45,6 +45,7 @@ A reader should be able to explain and locate every part of the system:
 19. The security model and its honest limits
 20. Build, test, release and packaging
 21. Library use: what is possible, what is not, and why
+22. A plan for an embeddable library, with the scope, the reuse map and the risks
 
 ## Document Scope
 
@@ -71,6 +72,7 @@ A reader should be able to explain and locate every part of the system:
 | `18-security-model.md` | Boundaries, seccomp, trust, redaction | `daemon/access.rs`, `daemon/seccomp.rs`, `daemon/seccomp_names.rs`, `daemon/seccomp/*`, `diag/redact.rs`, `hostroots.rs`, `update.rs`, `crates/kiri-share-proto/src/attest.rs` |
 | `19-build-test-release.md` | xtask, tests, CI, packaging | `xtask/src/*.rs`, `tests/`, `.github/workflows/`, `packaging/`, `installer/`, `scripts/` |
 | `20-library-integration.md` | Crate-by-crate library answer | every `Cargo.toml`, every `lib.rs`, `main.rs` files |
+| `21-library-design.md` | Plan for an embeddable container library | the library answer, the scope cut, the reuse map, the milestones |
 
 ## Tasks
 
@@ -98,10 +100,11 @@ A reader should be able to explain and locate every part of the system:
 | 20 | Write 18-security-model.md | DONE |
 | 21 | Write 19-build-test-release.md | DONE |
 | 22 | Write 20-library-integration.md | DONE |
-| 23 | Write README.md | DONE |
-| 24 | Grandfather review of every document | DONE |
-| 25 | Fresh-reader review of every document, then fix every gap | DONE |
-| 26 | Build HTML with `python3 build.py src.kiri/kiri`, and the parent index | DONE |
+| 23 | Write 21-library-design.md | DONE |
+| 24 | Write README.md | DONE |
+| 25 | Grandfather review of every document | DONE |
+| 26 | Fresh-reader review of every document, then fix every gap | DONE |
+| 27 | Build HTML with `python3 build.py src.kiri/kiri`, and the parent index | DONE |
 
 ## Build System
 
@@ -157,8 +160,8 @@ checked.
 |------|-------|
 | Source revision read | `7df2881e47f19d263e2b5442904fc19e8f1672d8` |
 | Source position | `v0.2.2-247-g7df2881`, 247 commits after tag `v0.2.2` |
-| Documents written | 21, plus the README index |
-| Total words | about 117,500 |
+| Documents written | 22, plus the README index |
+| Total words | about 121,100 |
 | HTML pages | 23 (22 pages plus `index.html`) |
 | Mermaid diagrams | at least 2 in every document, 2 in the README |
 | Automated check | every `path:line` reference resolves, and every declaration line in a code block exists verbatim in the source |
