@@ -4,18 +4,18 @@ title: Durable Streams and Durable Promises
 
 # Durable streams and durable promises
 
-This page is the shared index for five explorations. One explores Electric and
-its Durable Streams protocol. One explores Resonate and its durable promises.
-One explores celld, a self-hosted Cloudflare Workers platform. One explores
-TanStack DB, the reactive client store that consumes synced data. One explores
-Rivet, an orchestrator for stateful processes that it calls Actors. The page
-also answers the question that joins them: how does each system defer work,
-which one is better at what, and how can they work together.
+This page is the shared index for seven explorations. They cover the Durable
+Streams protocol, durable promises, stateful process runtimes, reactive client
+stores, and supporting developer tools. A new exploration examines a Cloudflare
+implementation of Durable Streams and its cost controls. The page also answers
+the question that joins these systems: how does each system defer work, which
+one is better at what, and how can they work together.
 
 | Exploration | What it covers | Start here |
 |-------------|----------------|------------|
 | [Electric and Durable Streams](src.electric/html/README.html) | The Electric Sync engine, the agents platform, the Durable Streams protocol, and every package in both repositories | [Overview](src.electric/html/00-overview.html), then [how the runtime sets up a stream](src.electric/html/04-how-the-runtime-sets-up-a-stream.html) |
-| [Resonate](src.resonate/html/README.html) | The formal specification, the Rust server core, the Postgres and Zig servers, five Software Development Kits (SDKs), and the durable promise protocol | [Overview](src.resonate/html/00-overview.html), then [durable promises and tasks](src.resonate/html/03-durable-promises-and-tasks.html) |
+| [Durable Streams on Cloudflare](src.durable-streams-cloudflare/html/README.html) | The Cloudflare Durable Objects implementation, stream protocol, storage, clients, subscriptions, operations, and a detailed analysis of resource use and cost control | [Overview](src.durable-streams-cloudflare/html/00-overview.html), then the [document index](src.durable-streams-cloudflare/html/README.html) |
+| [Resonate](src.resonate/html/README.html) | The formal specification, the Rust server core, the Postgres and Zig servers, five Software Development Kits, and the durable promise protocol | [Overview](src.resonate/html/00-overview.html), then [durable promises and tasks](src.resonate/html/03-durable-promises-and-tasks.html) |
 | [celld](src.celld/html/README.html) | A self-hosted Workers runtime: the fleet, the cell, the bucket, Durable Objects, every service, ownership, security, and limits | [Overview](src.celld/html/00-overview.html), then [Resonate S3 and celld](src.celld/html/11-resonate-s3-and-celld.html) |
 | [TanStack DB](tanstackdb/html/README.html) | Collections, live queries, optimistic mutations, sync adapters, and framework bindings | [README](tanstackdb/html/README.html) |
 | [Rivet](src.rivet/html/README.html) | Actors as durable processes: the control plane, Pegboard scheduling, Gasoline durable execution, per-Actor SQLite in Depot, UniversalDB, Epoxy replication, Guard, RivetKit, and the seven sibling repositories | [Overview](src.rivet/html/00-overview.html), then [Pegboard scheduling](src.rivet/html/04-pegboard-scheduling.html) |

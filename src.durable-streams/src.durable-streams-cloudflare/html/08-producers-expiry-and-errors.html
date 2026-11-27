@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Producers, expiry, and errors -- src.durable-streams-cloudflare</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue('--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        toolbar.appendChild(mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); }));
+        toolbar.appendChild(mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); }));
+        toolbar.appendChild(mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); }));
+        toolbar.appendChild(mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); }));
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/src.durable-streams-cloudflare/docs</span>
+    <div class="nav-actions">
+      <a href="05-reads-caching-and-long-polls.html" class="nav-breadcrumb">Reads, caching, and long polls</a><a href="06-realtime-and-hibernation.html" class="nav-breadcrumb">Realtime and hibernation</a><a href="07-sqlite-r2-and-rotation.html" class="nav-breadcrumb">SQLite, R2, and rotation</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="07-sqlite-r2-and-rotation.html" class="nav-btn" title="Previous: SQLite, R2, and rotation">← prev</a>
+      <a href="09-estuary-publish-subscribe.html" class="nav-btn nav-btn-next" title="Next: Estuary publish and subscribe">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Producers, expiry, and errors</h1>
+<p>Producer epochs and sequences make retries safe and reject stale writers. Stream expiry is checked on access, not by a stream alarm. All protocol errors use one machine-readable envelope with <code>Cache-Control: no-store</code>.</p>
+<h2>Producer identity and headers</h2>
+<p>An idempotent producer sends three headers together.</p>
+<table><tr><th>Header</th><th>Rule</th></tr><tr><td><code>Producer-Id</code></td><td>One to 256 characters from letters, digits, underscore, hyphen, colon, and period</td></tr><tr><td><code>Producer-Epoch</code></td><td>A non-negative integer from zero through 9,007,199,254,740,991, the JavaScript safe-integer maximum</td></tr><tr><td><code>Producer-Seq</code></td><td>A non-negative integer within the same range, starting at zero for a new producer or epoch</td></tr></table>
+<p>Missing one header returns <code>PRODUCER_HEADERS_INCOMPLETE</code>. Invalid identifiers, non-integers, and overflow have distinct error codes. The parser returns no producer when all three headers are absent.</p>
+<pre><code class="language-ts">// packages/server/src/http/v1/streams/shared/producer.ts:34-52
+export function parseProducerHeaders(
+  request: Request,
+): { value?: ProducerInput; error?: Response } | null {
+  const id = request.headers.get(HEADER_PRODUCER_ID);
+  const epochStr = request.headers.get(HEADER_PRODUCER_EPOCH);
+  const seqStr = request.headers.get(HEADER_PRODUCER_SEQ);
+
+  const any = id || epochStr || seqStr;
+  if (!any) return null;
+
+  if (!id || !epochStr || !seqStr) {
+    return {
+      error: errorResponse(
+        400,
+        ErrorCode.PRODUCER_HEADERS_INCOMPLETE,
+        &quot;Producer headers must be provided together&quot;,
+      ),
+    };
+  }
+</code></pre>
+<p>The epoch identifies a producer generation. A client starts a new epoch after losing its sequence state. The sequence identifies a write within that generation. The stream stores the latest accepted sequence and offset for each producer.</p>
+<h2>Evaluation order and outcomes</h2>
+<p><code>evaluateProducer</code> returns <code>ok</code>, <code>duplicate</code>, or <code>error</code>. It checks <code>last_updated</code> when that producer next writes. State idle for more than seven days is deleted lazily during that request and treated as new. There is no background producer sweep.</p>
+<p>A new producer must start at sequence zero. A late retry with its old nonzero sequence is therefore rejected with <code>PRODUCER_SEQ_MUST_START_AT_ZERO</code>. The client must deliberately restart at zero instead of assuming permanent deduplication.</p>
+<p>The decision table is complete.</p>
+<table><tr><th>Existing state</th><th>Request</th><th>Result</th></tr><tr><td>None</td><td>Any epoch, sequence zero</td><td>Accept as new</td></tr><tr><td>None</td><td>Sequence not zero</td><td>400 <code>PRODUCER_SEQ_MUST_START_AT_ZERO</code></td></tr><tr><td>Present</td><td>Lower epoch</td><td>403 <code>STALE_PRODUCER_EPOCH</code> with current <code>Producer-Epoch</code></td></tr><tr><td>Present</td><td>Higher epoch, sequence zero</td><td>Accept as a new generation</td></tr><tr><td>Present</td><td>Higher epoch, nonzero sequence</td><td>400 <code>PRODUCER_SEQ_MUST_START_AT_ZERO</code></td></tr><tr><td>Same epoch</td><td>Sequence at or below stored sequence</td><td>Duplicate, no new write</td></tr><tr><td>Same epoch</td><td>Sequence greater than stored plus one</td><td>409 <code>PRODUCER_SEQUENCE_GAP</code></td></tr><tr><td>Same epoch</td><td>Sequence exactly stored plus one</td><td>Accept</td></tr></table>
+<pre><code class="language-ts">// packages/server/src/http/v1/streams/shared/producer.ts:118-149
+if (producer.epoch &lt; existing.epoch) {
+  const res = errorResponse(403, ErrorCode.STALE_PRODUCER_EPOCH, &quot;stale producer epoch&quot;);
+  res.headers.set(HEADER_PRODUCER_EPOCH, existing.epoch.toString());
+  return { kind: &quot;error&quot;, response: res };
+}
+
+if (producer.epoch &gt; existing.epoch) {
+  if (producer.seq !== 0) {
+    return {
+      kind: &quot;error&quot;,
+      response: errorResponse(
+        400,
+        ErrorCode.PRODUCER_SEQ_MUST_START_AT_ZERO,
+        &quot;Producer-Seq must start at 0 for new epoch&quot;,
+      ),
+    };
+  }
+  return { kind: &quot;ok&quot;, state: existing };
+}
+
+if (producer.seq &lt;= existing.last_seq) {
+  return { kind: &quot;duplicate&quot;, state: existing };
+}
+
+if (producer.seq !== existing.last_seq + 1) {
+  const res = errorResponse(409, ErrorCode.PRODUCER_SEQUENCE_GAP, &quot;producer sequence gap&quot;);
+  res.headers.set(HEADER_PRODUCER_EXPECTED_SEQ, (existing.last_seq + 1).toString());
+  res.headers.set(HEADER_PRODUCER_RECEIVED_SEQ, producer.seq.toString());
+  return { kind: &quot;error&quot;, response: res };
+}
+
+return { kind: &quot;ok&quot;, state: existing };
+</code></pre>
+<p>A sequence-gap response includes <code>Producer-Expected-Seq</code> and <code>Producer-Received-Seq</code> response headers. A stale-epoch response carries the current value in its <code>Producer-Epoch</code> response header.</p>
+<p>A duplicate response carries the producer's recorded offset in <code>Stream-Next-Offset</code>. It also carries <code>Producer-Epoch</code> and <code>Producer-Seq</code> response headers. The 204 response has no body. It does not execute another append batch.</p>
+<div class="mermaid">
+flowchart TD
+    A[Producer headers] --&gt; B{Existing unexpired state?}
+    B --&gt;|No| C{Sequence is zero?}
+    C --&gt;|Yes| OK[Accept]
+    C --&gt;|No| E1[400 must start at zero]
+    B --&gt;|Yes| D{Epoch comparison}
+    D --&gt;|Lower| E2[403 stale epoch]
+    D --&gt;|Higher| C
+    D --&gt;|Same| E{Sequence comparison}
+    E --&gt;|At or below stored| DUP[Return duplicate response]
+    E --&gt;|Stored plus one| OK
+    E --&gt;|Other higher value| E3[409 sequence gap]
+
+</div>
+<h2>Concrete retry example</h2>
+<p>Assume producer <code>worker-a</code>, epoch four, sequence zero appends <code>hello</code>. The stored row has epoch four, last sequence zero, and last offset five.</p>
+<ul><li>A network retry with the same three headers is a duplicate. It returns offset five without writing a second operation.</li><li>A request with sequence one appends the next message and updates the row.</li><li>A request with sequence three returns 409 and identifies expected sequence two.</li><li>A request with epoch three returns 403 and identifies current epoch four.</li><li>A request with epoch five and sequence zero starts a new generation.</li></ul>
+<p><strong>Fan-out</strong> copies one source-stream append into many destination streams. It intends to use the same mechanism with producer identifier <code>fanout:{streamId}</code>. The production fan-out function writes <code>X-Producer-Id</code>, <code>X-Producer-Epoch</code>, and <code>X-Producer-Seq</code>. The append parser reads <code>Producer-Id</code>, <code>Producer-Epoch</code>, and <code>Producer-Seq</code> without the <code>X-</code> prefix. No translation exists in the production route. Current production fan-out therefore does not activate this deduplication path. The test worker translates the headers to the expected names, which can conceal the mismatch. <a href="09-estuary-publish-subscribe.html">Estuary publish and subscribe</a> explains the destination flow.</p>
+<h2>Stream expiry</h2>
+<p>Creation accepts either <code>Stream-TTL</code> or <code>Stream-Expires-At</code>. A time-to-live value is a non-negative integer string without leading zeroes. An absolute expiry accepts strings recognized by <code>Date.parse</code>. Both headers together return <code>TTL_EXPIRES_MUTUALLY_EXCLUSIVE</code>.</p>
+<p>Creation computes and stores <code>expires_at</code> for either form. A relative time-to-live value therefore becomes an absolute deadline. A repeated create of the same stream identifier must match the original expiry configuration. A mismatch returns 409 <code>STREAM_TTL_MISMATCH</code>.</p>
+<pre><code class="language-ts">// packages/server/src/http/shared/expiry.ts:58-75
+export function remainingTtlSeconds(meta: ExpiryMeta): number | null {
+  if (meta.expires_at === null) return meta.ttl_seconds;
+  const remainingMs = meta.expires_at - Date.now();
+  return Math.max(0, Math.floor(remainingMs / 1000));
+}
+
+export function cacheControlFor(meta: ExpiryMeta): string {
+  const remaining = remainingTtlSeconds(meta);
+  if (remaining === null) return &quot;public, max-age=60, stale-while-revalidate=300&quot;;
+  if (remaining &lt;= 0) return &quot;no-store&quot;;
+  const maxAge = Math.min(60, remaining);
+  return `public, max-age=${maxAge}`;
+}
+
+export function isExpired(meta: ExpiryMeta): boolean {
+  if (meta.expires_at === null) return false;
+  return Date.now() &gt;= meta.expires_at;
+}
+</code></pre>
+<p>Responses include remaining seconds and the absolute expiry where present. Cache lifetime never exceeds the remaining stream lifetime. An idempotent create must match the original expiry configuration.</p>
+<h2>Lazy deletion and its limit</h2>
+<p><code>StreamDO</code> has no <code>alarm</code> method. <code>getStream</code> checks expiry whenever a request loads metadata. An expired stream is deleted and the request then sees no stream.</p>
+<pre><code class="language-ts">// packages/server/src/http/v1/streams/index.ts:134-144
+private async getStream(streamId: string): Promise&lt;StreamMeta | null&gt; {
+  const result = await this.storage.getStream(streamId);
+
+  if (!result) return null;
+  if (isExpired(result)) {
+    await this.deleteStreamData(streamId);
+    return null;
+  }
+
+  return result;
+}
+</code></pre>
+<p>Lazy deletion clears stream tables and attempts deletion from the Cloudflare Key-Value registry three times. That registry stores project and stream metadata. Backoff is 100 milliseconds and then 200 milliseconds. A final failure is logged after local deletion has already occurred.</p>
+<p>Lazy deletion does not list or remove R2 segments. A stream that expires without another access remains stored. A later access can still leave cold objects behind. Operators need an external cleanup policy if expiry must bound storage.</p>
+<p><code>EstuaryDO</code> is the Durable Object for one destination session stream in the fan-out interface. A subscription links that estuary to source streams. It sets an alarm during subscription. Its alarm removes source links and calls explicit stream deletion. That path does remove R2 objects through the delete handler.</p>
+<div class="mermaid">
+flowchart TD
+    A[Stream has expires_at] --&gt; B{Another access occurs?}
+    B --&gt;|No| C[SQLite, registry, and R2 remain]
+    B --&gt;|Yes| D[getStream detects expiry]
+    D --&gt; E[Delete SQLite stream tables]
+    E --&gt; F[Retry registry deletion]
+    F --&gt; G[Return stream not found]
+    E --&gt; H[Existing R2 objects are not removed]
+
+</div>
+<h2>Error envelope and catalog</h2>
+<p><code>errorResponse</code> returns JavaScript Object Notation with two fields.</p>
+<pre><code class="language-json">{
+  &quot;code&quot;: &quot;STREAM_NOT_FOUND&quot;,
+  &quot;error&quot;: &quot;stream not found&quot;
+}
+</code></pre>
+<p>The <code>ErrorCode</code> enumeration has 40 values at this commit. <code>HttpError</code> carries a status, code, message, and optional prebuilt response. <code>errorToResponse</code> preserves that response or constructs one. Unknown errors become status 500 with <code>INTERNAL_ERROR</code>.</p>
+<table><tr><th>Category</th><th>Codes</th></tr><tr><td>Authentication</td><td><code>UNAUTHORIZED</code>, <code>FORBIDDEN</code></td></tr><tr><td>Missing records</td><td><code>STREAM_NOT_FOUND</code>, <code>PROJECT_NOT_FOUND</code></td></tr><tr><td>Input and offsets</td><td><code>INVALID_OFFSET</code>, <code>EMPTY_BODY</code>, <code>EMPTY_JSON_ARRAY</code>, <code>EMPTY_QUERY_PARAM</code>, <code>INVALID_CONTENT_LENGTH</code>, <code>CONTENT_LENGTH_MISMATCH</code>, <code>CONTENT_TYPE_REQUIRED</code>, <code>MISSING_PROJECT_OR_STREAM_ID</code>, <code>INVALID_JSON</code>, <code>OFFSET_REQUIRED</code>, <code>OFFSET_BEYOND_TAIL</code></td></tr><tr><td>Limits</td><td><code>PAYLOAD_TOO_LARGE</code>, <code>STORAGE_QUOTA_EXCEEDED</code></td></tr><tr><td>Stream conflicts</td><td><code>CONTENT_TYPE_MISMATCH</code>, <code>STREAM_CLOSED</code>, <code>STREAM_CLOSED_STATUS_MISMATCH</code>, <code>STREAM_TTL_MISMATCH</code>, <code>STREAM_SEQ_REGRESSION</code></td></tr><tr><td>Producers</td><td><code>STALE_PRODUCER_EPOCH</code>, <code>PRODUCER_SEQUENCE_GAP</code>, <code>PRODUCER_SEQ_MUST_START_AT_ZERO</code>, <code>PRODUCER_HEADERS_INCOMPLETE</code>, <code>PRODUCER_ID_INVALID</code>, <code>PRODUCER_EPOCH_SEQ_NOT_INTEGERS</code>, <code>PRODUCER_EPOCH_SEQ_OVERFLOW</code>, <code>PRODUCER_EVAL_FAILED</code></td></tr><tr><td>Expiry</td><td><code>TTL_EXPIRES_MUTUALLY_EXCLUSIVE</code>, <code>INVALID_TTL</code>, <code>INVALID_EXPIRES_AT</code></td></tr><tr><td>Server</td><td><code>INTERNAL_ERROR</code>, <code>SEGMENT_UNAVAILABLE</code>, <code>SEGMENT_MISSING</code>, <code>SEGMENT_TRUNCATED</code>, <code>BATCH_BUILD_FAILED</code></td></tr><tr><td>Realtime</td><td><code>TOO_MANY_SSE_CONNECTIONS</code>, <code>WEBSOCKET_UPGRADE_REQUIRED</code></td></tr></table>
+<p><code>TOO_MANY_SSE_CONNECTIONS</code> exists in the catalog. The declared default client limit is 10,000, but the current bridge path does not enforce it.</p>
+<p><strong>Aha:</strong> Producer state expiry changes retry semantics after seven days. A very late retry can become a new producer sequence and must restart at zero. Applications that keep retry state longer than seven days must persist and renew their producer strategy rather than assuming permanent deduplication.</p>
+<h2>Related documents and next step</h2>
+<p>Read <a href="04-write-lifecycle.html">Write lifecycle</a> for producer use during mutation. <a href="07-sqlite-r2-and-rotation.html">SQLite, R2, and rotation</a> explains cold objects left by lazy expiry. Continue to <a href="09-estuary-publish-subscribe.html">Estuary publish and subscribe</a> for alarm-driven cleanup and idempotent fan-out.</p>
+<h2>Next document</h2>
+<p>Continue to <a href="09-estuary-publish-subscribe.html">Estuary publish and subscribe</a>.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>

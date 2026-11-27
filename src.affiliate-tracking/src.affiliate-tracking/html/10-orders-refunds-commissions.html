@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders, refunds, and commissions -- src.affiliate-tracking</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue('--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        toolbar.appendChild(mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); }));
+        toolbar.appendChild(mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); }));
+        toolbar.appendChild(mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); }));
+        toolbar.appendChild(mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); }));
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/src.affiliate-tracking/docs</span>
+    <div class="nav-actions">
+      <a href="07-streams-package.html" class="nav-breadcrumb">Streams package</a><a href="08-domain-event-models.html" class="nav-breadcrumb">Domain and event models</a><a href="09-referral-attribution.html" class="nav-breadcrumb">Referral attribution</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="09-referral-attribution.html" class="nav-btn" title="Previous: Referral attribution">← prev</a>
+      <a href="11-holds-payouts.html" class="nav-btn nav-btn-next" title="Next: Holds and payouts">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Orders, refunds, and commissions</h1>
+<p>Stripe events create organiser shares, affiliate sales, renewals, refund adjustments, and clawbacks. Database constraints make repeated event handling safe. Commission rules are evaluated at sale time and stored with the resulting row.</p>
+<h2>Supported Stripe event types</h2>
+<p><code>stripeEvent()</code> handles six Stripe event types. Other event types return without effects.</p>
+<table><tr><th>Stripe type</th><th>Handler</th><th>Result</th></tr><tr><td><code>checkout.session.completed</code></td><td><code>recordCheckoutSale()</code></td><td>Organiser and affiliate records for a paid Checkout</td></tr><tr><td><code>checkout.session.async_payment_succeeded</code></td><td><code>recordCheckoutSale()</code></td><td>Same flow after delayed payment succeeds</td></tr><tr><td><code>invoice.paid</code></td><td><code>recordRenewal()</code></td><td>Commission for an eligible subscription renewal</td></tr><tr><td><code>charge.refunded</code></td><td><code>noteRefund()</code></td><td>Store Stripe's running refunded total and apply it</td></tr><tr><td><code>charge.dispute.created</code></td><td><code>noteDispute()</code></td><td>Store an open dispute and apply it</td></tr><tr><td><code>charge.dispute.closed</code></td><td><code>noteDispute()</code></td><td>Treat lost as taken and other closed states as won</td></tr></table>
+<pre><code class="language-ts">// apps/affiliates/src/stripe-events.ts:12-42
+export async function stripeEvent(event: Stripe.Event): Promise&lt;void&gt; {
+  switch (event.type) {
+    case &quot;checkout.session.completed&quot;:
+    case &quot;checkout.session.async_payment_succeeded&quot;:
+      await recordCheckoutSale(event.data.object, event);
+      break;
+    case &quot;invoice.paid&quot;:
+      await recordRenewal(event.data.object, event);
+      break;
+    case &quot;charge.refunded&quot;: {
+      const charge = event.data.object;
+      const paymentIntent = idOf(charge.payment_intent);
+      if (paymentIntent) await noteRefund(paymentIntent, charge.amount_refunded);
+      break;
+    }
+    case &quot;charge.dispute.created&quot;:
+    case &quot;charge.dispute.closed&quot;: {
+      const dispute = event.data.object;
+      const paymentIntent = await disputedPaymentIntent(dispute);
+      const status =
+        event.type === &quot;charge.dispute.created&quot;
+          ? &quot;open&quot;
+          : dispute.status === &quot;lost&quot;
+            ? &quot;lost&quot;
+            : &quot;won&quot;;
+      if (paymentIntent) await noteDispute(paymentIntent, dispute.amount, status);
+      break;
+    }
+  }
+}
+</code></pre>
+<p>There is no global Stripe-event table. Idempotency is specific to each handler: session and invoice identifiers, monotonic refund totals, refund versions, and deterministic organiser identifiers.</p>
+<p>The shop verifies Stripe's webhook signature before publishing. The affiliate service trusts that verified event through the Worker and hub boundaries.</p>
+<h2>Checkout values and payment identity</h2>
+<p><code>recordCheckoutSale()</code> ignores <code>payment_status === "unpaid"</code>. Any other status proceeds through record selection and insertion.</p>
+<p><code>amountCents</code> is <code>amount_total</code>, defaulting to zero when absent. <code>netCents</code> subtracts <code>total_details.amount_tax</code>. Commission and organiser shares use <code>netCents</code>, not the tax-inclusive total.</p>
+<pre><code class="language-ts">// apps/affiliates/src/sales.ts:74-105
+export async function recordCheckoutSale(session: Stripe.Checkout.Session, event: Stripe.Event) {
+  if (session.payment_status === &quot;unpaid&quot;) return { recorded: false, reason: &quot;not paid&quot; };
+  const metadata = session.metadata ?? {};
+  const amountCents = session.amount_total ?? 0;
+  const netCents = amountCents - (session.total_details?.amount_tax ?? 0);
+  const currency = (session.currency ?? &quot;usd&quot;).toLowerCase();
+  const paymentIntent =
+    idOf(session.payment_intent) ??
+    (session.invoice ? await invoicePaymentIntent(session.invoice) : null);
+  const at = event.created * 1000;
+  const customerEmail = session.customer_details?.email?.toLowerCase() ?? null;
+  const eventId = metadata[META.eventId] ?? null;
+  const lines = await lineItems(session);
+  const items = lines.map(itemOf);
+  const sale = {
+    paymentIntent,
+    stripeCustomerId: idOf(session.customer),
+    userId: metadata[META.userId] ?? null,
+    customerEmail,
+    customerCountry: session.customer_details?.address?.country ?? null,
+    amountCents,
+    netCents,
+    currency,
+    eventId,
+    items,
+    createdAt: at,
+  };
+</code></pre>
+<p>A one-off Checkout uses its own payment intent. A subscription Checkout may not have one. The service finds the first invoice's payment intent through <code>invoicePaymentIntent()</code>.</p>
+<p>Customer email is lowercase for counting and per-customer commission caps. Currency is also lowercase. Event time is Stripe's <code>event.created</code> multiplied by 1,000.</p>
+<p><code>lineItems()</code> fetches up to 100 lines with expanded products when the sales Stripe key exists. Without that key, the item list is empty and product-specific rules cannot be derived from Checkout lines.</p>
+<h2>Organiser share is deterministic</h2>
+<p>An event identifier enters Checkout metadata only when <code>ticketTerms()</code> finds an on-sale event and organiser. The paid-sale handler checks those terms again.</p>
+<p>The share is <code>round(netCents * organiserPct / 100)</code>. Its deterministic identifier comes from <code>organiser:{sessionId}</code>.</p>
+<pre><code class="language-ts">// apps/affiliates/src/sales.ts:129-153
+async function recordOrganiserShare(
+  session: Stripe.Checkout.Session,
+  sale: SaleBase,
+  event: Stripe.Event,
+) {
+  const terms = sale.eventId ? await ticketTerms(sale.eventId) : null;
+  if (!terms) return null;
+  const share = Math.round((sale.netCents * terms.event.organiserPct) / 100);
+  const [row] = await db
+    .insert(sales)
+    .values({
+      ...sale,
+      id: await idFrom(`organiser:${session.id}`),
+      partnerId: terms.organiser.id,
+      kind: &quot;organiser&quot;,
+      stripeEventId: event.id,
+      commissionCents: share,
+      grossCommissionCents: share,
+      commissionPct: terms.event.organiserPct,
+    })
+    .onConflictDoNothing()
+    .returning({ id: sales.id });
+  return row?.id ?? null;
+}
+</code></pre>
+<p><code>idFrom()</code> hashes the name with Secure Hash Algorithm 256. It uses the first 16 bytes and formats them as a universally unique identifier. Repeating the same Checkout therefore targets the same organiser row.</p>
+<p>The organiser insert occurs before affiliate insertion. They are not in one database batch. A failure between them can leave only the organiser share. Retry skips that existing share and continues with the affiliate sale.</p>
+<h2>Affiliate sale insertion and idempotency</h2>
+<p><code>recordAffiliateSale()</code> first checks <code>stripeSessionId</code>. An existing row returns <code>already recorded</code> before partner or commission work.</p>
+<p>The final partner is the actual paid promotion partner, then the active metadata partner. No partner returns <code>no partner</code> without inserting an affiliate row.</p>
+<pre><code class="language-ts">// apps/affiliates/src/sales.ts:196-224
+const [row] = await db
+  .insert(sales)
+  .values({
+    ...sale,
+    partnerId: partner.id,
+    kind: &quot;checkout&quot;,
+    stripeSessionId: session.id,
+    stripeEventId: event.id,
+    stripeSubscriptionId: idOf(session.subscription),
+    stripeInvoiceId: idOf(session.invoice),
+    linkId,
+    commissionCents: commission.commissionCents,
+    grossCommissionCents: commission.commissionCents,
+    commissionPct: commission.commissionPct,
+    commissionDetail: commission.detail,
+    fraudReason,
+  })
+  .onConflictDoNothing({ target: sales.stripeSessionId })
+  .returning({ id: sales.id });
+if (!row) return { recorded: false, reason: &quot;already recorded&quot; };
+if (sale.userId)
+  await settleReferral({
+    userId: sale.userId,
+    partnerId: partner.id,
+    source,
+    stripeCustomerId: sale.stripeCustomerId,
+    at: sale.createdAt,
+  });
+return { recorded: true, saleId: row.id };
+</code></pre>
+<p>The unique <code>stripeSessionId</code> index closes the race between the preliminary read and insertion. <code>onConflictDoNothing()</code> returns no row for the loser.</p>
+<p>New sales use default status <code>pending</code>. <code>commissionCents</code> and <code>grossCommissionCents</code> start equal. Refunds later reduce the current value but retain the gross value.</p>
+<p>After organiser and affiliate work, <code>recordCheckoutSale()</code> applies any refund or dispute recorded before the sale arrived. It then emits outcomes for both records.</p>
+<h2>Rule selection for each sale item</h2>
+<p><code>computeCommission()</code> first loads active rules that are global or belong to the partner. Product filtering happens during selection.</p>
+<p>Rules have four specificity levels:</p>
+<ol><li>Partner and product.</li><li>Product only.</li><li>Partner only.</li><li>Global.</li></ol>
+<p>Within equal specificity, a higher reached <code>minMonthlySales</code> wins. Earlier <code>createdAt</code>, then lexicographically smaller <code>id</code>, breaks remaining ties.</p>
+<pre><code class="language-ts">// apps/affiliates/src/commission.ts:24-52
+const specificity = (rule: Rule) =&gt;
+  (rule.partnerId !== null ? 1 : 0) + (rule.productId !== null ? 2 : 0);
+
+function pickRule(
+  rules: readonly Rule[],
+  partnerId: string,
+  productIds: readonly string[],
+  salesThisMonth: number,
+): Rule | null {
+  const matching = rules.filter(
+    (rule) =&gt;
+      (rule.partnerId === null || rule.partnerId === partnerId) &amp;&amp;
+      (rule.productId === null || productIds.includes(rule.productId)) &amp;&amp;
+      rule.minMonthlySales &lt;= salesThisMonth,
+  );
+  matching.sort(
+    (a, b) =&gt;
+      specificity(b) - specificity(a) ||
+      b.minMonthlySales - a.minMonthlySales ||
+      a.createdAt - b.createdAt ||
+      a.id.localeCompare(b.id),
+  );
+  return matching[0] ?? null;
+}
+</code></pre>
+<p>The monthly count includes non-refunded, non-bonus sales from the start of the current Coordinated Universal Time month through the sale timestamp. This count is computed before the new affiliate sale is inserted.</p>
+<p>A product rule can match either a Stripe product identifier or price identifier.</p>
+<h2>Item amounts decide whether product rules can apply</h2>
+<p>Per-item processing requires three conditions:</p>
+<ul><li>At least one item exists.</li><li>Every amount is a safe integer.</li><li>Item amounts sum exactly to the sale's commission base.</li></ul>
+<p>Otherwise, the function creates one synthetic line with null product and price identifiers. Only non-product rules can match that line.</p>
+<pre><code class="language-ts">// apps/affiliates/src/commission.ts:95-112
+const amounts = sale.items.map((item) =&gt; item.amountCents);
+const priced =
+  sale.items.length &gt; 0 &amp;&amp;
+  amounts.every((cents) =&gt; cents !== null &amp;&amp; Number.isSafeInteger(cents)) &amp;&amp;
+  amounts.reduce&lt;number&gt;((sum, cents) =&gt; sum + (cents ?? 0), 0) === sale.amountCents;
+const lines = priced
+  ? sale.items.map((item) =&gt; ({ ...item, amountCents: item.amountCents ?? 0 }))
+  : [{ productId: null, priceId: null, quantity: 1, amountCents: sale.amountCents }];
+
+const detail: CommissionLine[] = [];
+for (const line of lines) {
+  const productIds = [line.productId, line.priceId].filter((id): id is string =&gt; id !== null);
+  const rule = pickRule(rules, partner.id, productIds, salesThisMonth);
+  let commissionCents = rule
+    ? ruleCommission(rule, line.amountCents, line.quantity, sale.currency)
+    : Math.round((line.amountCents * partner.commissionPct) / 100);
+</code></pre>
+<p><code>recordAffiliateSale()</code> passes <code>sale.netCents</code> as the commission base. Inside <code>computeCommission()</code>, the parameter named <code>amountCents</code> therefore holds the before-tax value. For Checkout, each item base is that line's <code>amount_total</code> minus its <code>amount_tax</code>; their sum equals the sale's <code>netCents</code>. For renewals, only inclusive tax is subtracted from each line amount. The overall renewal base subtracts all <code>total_taxes</code>.</p>
+<h2>Percentage, fixed, and fallback calculations</h2>
+<p>A percentage rule rounds <code>baseCents * percent / 100</code>. A fixed rule multiplies <code>fixedCents</code> by quantity only when rule and sale currencies match. A mismatched fixed rule yields zero.</p>
+<p>Without any active partner-applicable rules, the function immediately uses the partner's default <code>commissionPct</code>. It returns no detail array.</p>
+<p>With rules present, each line can still fall back to the partner percentage when no rule matches. <code>commissionDetail</code> records that fallback with <code>ruleId: null</code>.</p>
+<p>The returned <code>commissionPct</code> is descriptive:</p>
+<ul><li>Partner percentage when every line uses fallback.</li><li>Rule percentage when every line uses one percentage rule.</li><li>Null for mixed rules or a fixed rule.</li></ul>
+<p>Total commission is the sum of line commissions.</p>
+<h2>Per-customer caps use stored calculation evidence</h2>
+<p>A cap applies only when the matched rule has <code>capPerCustomerCents</code> and the sale has an email. Earlier non-refunded rows for that partner and lowercase email supply their <code>commissionDetail</code> arrays.</p>
+<p>Only lines with the same rule identifier count. Lines already calculated in the current sale also count.</p>
+<pre><code class="language-ts">// apps/affiliates/src/commission.ts:126-143
+const earned = earlier
+  .flatMap((row) =&gt; row.detail ?? [])
+  .filter((d) =&gt; d.ruleId === rule.id)
+  .reduce((sum, d) =&gt; sum + d.commissionCents, 0);
+const alreadyInSale = detail
+  .filter((d) =&gt; d.ruleId === rule.id)
+  .reduce((sum, d) =&gt; sum + d.commissionCents, 0);
+commissionCents = Math.max(
+  0,
+  Math.min(commissionCents, rule.capPerCustomerCents - earned - alreadyInSale),
+);
+detail.push({
+  ruleId: rule?.id ?? null,
+  productId: line.productId,
+  baseCents: line.amountCents,
+  commissionCents,
+});
+</code></pre>
+<p>For example, suppose a rule caps one customer at 2,000 cents. Earlier lines earned 1,200. The current line calculates 600. It remains 600 because 1,200 + 600 is below the cap. A following 500-cent line becomes 200.</p>
+<p>Stored detail makes old commission auditable after rule edits. Retiring a rule does not recalculate previous rows.</p>
+<h2>Subscription renewals</h2>
+<p><code>recordRenewal()</code> ignores the first subscription invoice, unpaid invoices, and invoices without identifiers. It finds the original <code>checkout</code> sale by subscription or customer, preferring an exact subscription match.</p>
+<p>The original partner must still be active. Renewal uses that partner's current rules and default percentage, not a frozen copy of every old rule.</p>
+<pre><code class="language-ts">// apps/affiliates/src/renewals.ts:41-76
+export async function recordRenewal(invoice: Stripe.Invoice, event: Stripe.Event) {
+  if (!invoice.id) return { recorded: false, reason: &quot;no invoice id&quot; };
+  if (invoice.billing_reason === &quot;subscription_create&quot;)
+    return { recorded: false, reason: &quot;first invoice: the checkout sale&quot; };
+  if (!invoice.amount_paid || invoice.amount_paid &lt;= 0)
+    return { recorded: false, reason: &quot;nothing paid&quot; };
+  const subscription = subscriptionOf(invoice);
+  const customer = idOf(invoice.customer);
+  if (!subscription &amp;&amp; !customer) return { recorded: false, reason: &quot;no subscription or customer&quot; };
+
+  const candidates = await db
+    .select({ sale: sales, partner: partners })
+    .from(sales)
+    .innerJoin(partners, eq(partners.id, sales.partnerId))
+    .where(
+      and(
+        eq(sales.kind, &quot;checkout&quot;),
+        or(
+          subscription ? eq(sales.stripeSubscriptionId, subscription) : undefined,
+          customer ? eq(sales.stripeCustomerId, customer) : undefined,
+        ),
+      ),
+    )
+    .orderBy(asc(sales.createdAt));
+  const first =
+    candidates.find((row) =&gt; subscription &amp;&amp; row.sale.stripeSubscriptionId === subscription) ??
+    candidates[0];
+  if (!first) return { recorded: false, reason: &quot;no first sale&quot; };
+  if (first.partner.status !== &quot;active&quot;) return { recorded: false, reason: &quot;partner not active&quot; };
+
+  const paidAt = (invoice.status_transitions.paid_at ?? event.created) * 1000;
+  if (paidAt &gt;= addMonths(first.sale.createdAt, recurringMonths(first.partner))) {
+    return { recorded: false, reason: &quot;past the partner&#x27;s recurring months&quot; };
+  }
+</code></pre>
+<p><code>recurringMonths</code> comes from the partner override or <code>AFFILIATES_RECURRING_MONTHS</code>. Its default is 12. Renewal is allowed strictly before that calendar-month boundary.</p>
+<p><code>addMonths()</code> preserves the day when possible. It clamps to the destination month's last day when needed.</p>
+<p>The renewal copies user, link, and fraud reason from the first sale. Its unique <code>stripeInvoiceId</code> prevents duplicate insertion. It calls <code>applyRefunds()</code> after insertion.</p>
+<p>At this commit, the renewal insert does not set <code>netCents</code>. That nullable column remains null even though commission uses the paid amount minus tax.</p>
+<h2>Refund totals are stored before sales arrive</h2>
+<p><code>refunded_payments</code> has one row per payment intent. It stores refunded cents, disputed cents, and dispute status. A sale handler can therefore apply a refund that arrived before the sale.</p>
+<p><code>noteRefund()</code> writes Stripe's running total. An update occurs only when the new total is greater. Out-of-order refund events cannot move the total backward.</p>
+<pre><code class="language-ts">// apps/affiliates/src/refunds.ts:27-39
+export async function noteRefund(paymentIntent: string, refundedCents: number): Promise&lt;number&gt; {
+  await db
+    .insert(refundedPayments)
+    .values({ paymentIntent, refundedCents })
+    .onConflictDoUpdate({
+      target: refundedPayments.paymentIntent,
+      set: { refundedCents },
+      setWhere: lt(refundedPayments.refundedCents, refundedCents),
+    });
+  return applyRefunds(paymentIntent);
+}
+</code></pre>
+<p><code>noteDispute()</code> allows an open update only when the current status is null or open. A closed result wins over a late open event. Lost and won statuses both call <code>applyRefunds()</code>.</p>
+<p>The amount taken is <code>refundedCents + disputedCents</code>, except a won dispute contributes zero disputed cents. Each sale caps the applied amount at its own <code>amountCents</code>.</p>
+<h2>Unpaid-sale adjustments reduce current commission</h2>
+<p>For a sale without <code>payoutId</code>, <code>applyToSale()</code> recalculates from <code>grossCommissionCents</code>.</p>
+<p><code>refundShare()</code> rounds <code>commission * min(refunded, amount) / amount</code>. Nonpositive amount or refund returns zero.</p>
+<pre><code class="language-ts">// apps/affiliates/src/refunds.ts:104-127
+if (!sale.payoutId) {
+  const full = refundedCents &gt;= sale.amountCents;
+  const status =
+    full &amp;&amp; (sale.status === &quot;pending&quot; || sale.status === &quot;approved&quot;)
+      ? &quot;refunded&quot;
+      : !full &amp;&amp; sale.status === &quot;refunded&quot;
+        ? &quot;pending&quot; // a won dispute: back through the hold period
+        : sale.status;
+  const updated = await db
+    .update(sales)
+    .set({
+      refundedCents,
+      refundVersion: version,
+      status,
+      commissionCents: gross - refundShare(gross, refundedCents, sale.amountCents),
+      payoutCurrency: null,
+      payoutCents: null,
+      fxSource: null,
+    })
+    .where(and(unchangedSince, isNull(sales.payoutId)))
+    .returning({ id: sales.id });
+  return updated.length ? &quot;changed&quot; : &quot;raced&quot;;
+}
+</code></pre>
+<p>A full refund changes pending or approved status to <code>refunded</code>. A won dispute can move a fully refunded row back to <code>pending</code>. Other statuses remain unchanged while commission is recalculated.</p>
+<p>Payout settlement fields are cleared so a later payout uses the new commission and exchange rate.</p>
+<p>The update requires the old <code>refundVersion</code> and null <code>payoutId</code>. A concurrent change produces <code>raced</code>. <code>applyRefunds()</code> rereads all payment sales and retries until no race remains.</p>
+<h2>Paid-sale adjustments become clawbacks</h2>
+<p>When a sale already has <code>payoutId</code>, the original payout must remain unchanged. The handler instead creates an approved negative <code>clawback</code> row.</p>
+<p>It computes old and new refund shares in sale currency. It converts their difference using <code>payoutCents / commissionCents</code> from the settled payout.</p>
+<pre><code class="language-ts">// apps/affiliates/src/refunds.ts:129-166
+const takenBefore = refundShare(gross, sale.refundedCents, sale.amountCents);
+const takenNow = refundShare(gross, refundedCents, sale.amountCents);
+const clawCents =
+  sale.payoutCents &amp;&amp; sale.commissionCents
+    ? Math.round(((takenNow - takenBefore) * sale.payoutCents) / sale.commissionCents)
+    : 0;
+const update = db
+  .update(sales)
+  .set({ refundedCents, refundVersion: version })
+  .where(and(unchangedSince, eq(sales.payoutId, sale.payoutId)))
+  .returning({ id: sales.id });
+if (clawCents === 0) return (await update).length ? &quot;changed&quot; : &quot;raced&quot;;
+const now = clock();
+const current = alias(sales, &quot;current&quot;);
+const [, updated] = await db.batch([
+  db
+    .insert(sales)
+    .values({
+      partnerId: sale.partnerId,
+      kind: &quot;clawback&quot;,
+      status: &quot;approved&quot;,
+      userId: sale.userId,
+      linkId: sale.linkId,
+      customerEmail: sale.customerEmail,
+      customerCountry: sale.customerCountry,
+      amountCents: 0,
+      currency: sale.payoutCurrency ?? sale.currency,
+      commissionCents: -clawCents,
+      grossCommissionCents: -clawCents,
+      refundOf: sale.id,
+      refundVersion: version,
+      payoutCurrency: sale.payoutCurrency,
+      payoutCents: -clawCents,
+      createdAt: now,
+      approvedAt: now,
+    })
+    .onConflictDoNothing(),
+</code></pre>
+<p>The clawback uses the original refund version plus one. A unique partial index on <code>(refundOf, refundVersion)</code> prevents two clawbacks for the same transition.</p>
+<p>The same database batch updates the sale and deletes an unclaimed clawback when the guarded sale update did not occur. A race therefore cannot leave an unsupported clawback.</p>
+<p>A won dispute can make <code>clawCents</code> negative. Inserting <code>-clawCents</code> then creates a positive adjustment that restores commission in the next payout.</p>
+<div class="mermaid">
+flowchart TD
+    E[Refund or dispute event] --&gt; P[Store payment running totals]
+    P --&gt; S[Load checkout, renewal, and organiser sales]
+    S --&gt; C{Sale has payoutId?}
+    C --&gt;|No| U[Recalculate current commission]
+    U --&gt; V{Fully refunded and pending or approved?}
+    V --&gt;|Yes| R[Status refunded]
+    V --&gt;|No| H[Keep or restore hold status]
+    C --&gt;|Yes| K[Create versioned clawback]
+    K --&gt; N[Next payout nets adjustment]
+    U --&gt; G[Guard refundVersion and null payoutId]
+    G --&gt;|Race| S
+
+</div>
+<h2>Commission lifecycle</h2>
+<div class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Pending: Checkout or renewal inserted
+    Pending --&gt; Approved: Hold released or admin approved
+    Pending --&gt; Rejected: Admin rejected
+    Pending --&gt; Refunded: Fully refunded before payout
+    Approved --&gt; Refunded: Fully refunded before payout
+    Refunded --&gt; Pending: Dispute won before payout
+    Approved --&gt; Paying: Payout claims sale
+    Paying --&gt; Paid: Transfer or manual finish
+    Paying --&gt; Approved: Refund releases pending payout
+    Paid --&gt; Paid: Later adjustment creates clawback
+    Pending --&gt; Pending: Partial refund reduces commission
+    Approved --&gt; Approved: Partial refund reduces commission
+
+</div>
+<p><strong>Aha:</strong> Refund handling is a convergent state calculation, not an event counter. Stripe supplies running totals. Each sale moves toward the commission implied by the latest total. Version guards and unique clawbacks make repeated delivery safe without a global event ledger.</p>
+<h2>Related documents</h2>
+<p><a href="09-referral-attribution.html">Referral attribution</a> explains final partner selection. <a href="11-holds-payouts.html">Holds and payouts</a> explains claiming and payout-currency conversion. <a href="13-database-migrations.html">Database schemas and migrations</a> lists the constraints behind these flows.</p>
+<h2>Next document</h2>
+<p>Continue to <a href="11-holds-payouts.html">Holds and payouts</a> for approval, settlement, transfer, and recovery.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>
