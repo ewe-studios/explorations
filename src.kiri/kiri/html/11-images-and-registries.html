@@ -135,9 +135,9 @@
 <h1>Images and Registries</h1>
 <p>Kiri is a container runtime. It serves the Docker Engine Application Programming Interface (API), so Docker clients and the <code>docker</code> Command Line Interface (CLI) can use it. A daemon runs in the background and does the work.</p>
 <p>Kiri runs Linux containers inside a Linux virtual machine. The machine that runs Kiri is the host. The virtual machine is the guest. The host may be macOS, Windows or Linux.</p>
-<p>A blob is one file in a store, named by the Secure Hash Algorithm 256 (SHA-256) of its bytes. A layer is one compressed file system change, and an image is a stack of layers. A registry is a server that serves images. A repository is a named collection of images in a registry. A tag or a digest names one image in a repository. A digest is the SHA-256 hash of a manifest, written as <code>sha256:</code> and the hex digits. A manifest lists one image's config and layers. An index lists one manifest for each platform.</p>
+<p>A blob is one file in a store, named by the Secure Hash Algorithm 256 (SHA-256) of its bytes. A digest is the SHA-256 hash of a manifest, a config or a blob, written as <code>sha256:</code> and 64 hexadecimal digits. A layer is one file system change, usually shipped as a compressed tar archive. An image is a stack of layers plus a config. A registry is a server that serves images. A repository is a named collection of images in a registry. A tag names one image in a repository. A manifest lists one image's config and layers. An index lists one manifest for each platform.</p>
 <p><code>kiri-image</code> is the only crate in Kiri that talks to registries. It turns a written image reference into verified blobs in one Content Addressable Storage (CAS) on the host, and it records each image in an index beside those blobs. The crate never unpacks the compressed blobs. The guest unpacks them later, at container start. This division is the thesis of the crate, and it decides almost every design choice in this document.</p>
-<p>The crate's re-exports expose the reference parser, the registry client, the blob store, the archive reader and writer, the mirror and insecure-registry settings, the root-certificate loader and the cancellation token. <code>Layer</code> describes one layer, <code>RunConfig</code> holds what a container needs to start, and <code>Insecure</code> is one <code>insecure-registries</code> entry. <code>set_proxy_source</code> installs a proxy lookup that every client follows. The daemon and the CLI both open the same store folder. The store is safe for both because its index is replaced whole, under a lock.</p>
+<p>The crate exposes the reference parser, the registry client, the blob store, the archive module, the mirror and insecure-registry settings, the root-certificate loader and the cancellation token. <code>Layer</code> describes one layer, <code>RunConfig</code> holds what a container needs to start, and <code>Insecure</code> is one <code>insecure-registries</code> entry. <code>set_proxy_source</code> installs a proxy lookup that every client follows. The daemon and the CLI both open the same store folder. The store uses a lock and an atomic replace to keep the index whole.</p>
 <pre><code class="language-rust">pub use cancel::Cancel;
 pub use config::{Insecure, RegistryConfig};
 pub use connect::tls_config;
@@ -164,48 +164,68 @@ pub use store::{Image, Layer, RunConfig, Store};
 pub struct ParseError(pub String);
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/reference.rs:9-20</code>.</p>
-<p>The error type is a one-field tuple struct. Its <code>Display</code> writes <code>invalid image reference: {text}</code>. The parser returns <code>Result<Reference, ParseError></code> and never panics on bad input.</p>
-<h3>The parse rules</h3>
-<p>The parser works in four steps. Each step has one job.</p>
-<ol><li>Reject an empty input and any input with whitespace (<code>reference.rs:33-35</code>).</li><li>If the input has <code>@</code>, split there. The part after <code>@</code> must be a valid <code>sha256:</code> digest. The part before <code>@</code> may still carry a trailing <code>:tag</code>. A colon after the last slash marks that tag, and the parser validates it and removes it. The digest becomes the reference (<code>reference.rs:41-56</code>).</li><li>If the input has no <code>@</code>, split the tag. A colon after the last slash is a tag. A colon before the last slash is a port (<code>reference.rs:58-66</code>).</li><li>Decide if the first path segment is a registry host. It is a host when it contains a dot, contains a colon, or equals <code>localhost</code> (<code>reference.rs:72-83</code>).</li></ol>
-<pre><code class="language-rust">// `name:tag@digest` names the digest; the tag is only a label, as
-// in Docker, but it must still be a valid one.
-let name = match name.rfind(&#x27;:&#x27;) {
-    Some(i) if !name[i..].contains(&#x27;/&#x27;) =&gt; {
-        if !valid_tag(&amp;name[i + 1..]) {
-            return Err(bad());
+<p>The error is a one-field tuple struct; its <code>Display</code> writes <code>invalid image reference: {text}</code>. It never panics on bad input.</p>
+<h3>The grammar</h3>
+<p>Each part has a fixed grammar. The parser applies these checks in order (<code>reference.rs:31-98</code>).</p>
+<table><tr><th>Step</th><th>Check</th><th>Rule, and examples that fail</th></tr><tr><td>1</td><td>Whole input</td><td>non-empty, no whitespace: `a b`</td></tr><tr><td>2</td><td>Digest, when `@` is present</td><td>`sha256:` and 64 hexadecimal digits, either case. A trailing `:tag` before `@` must be valid and is removed. Digest failures: `sha256:short`, `sha256:gg…`. Tag-removal failure: `alpine:@sha256:<64 hex>`, an empty tag</td></tr><tr><td>3</td><td>Tag or port, when no `@` is present</td><td>the last colon is a tag when no `/` follows it; otherwise it is part of the registry's port. With no tag, the default is `latest`. Tag is 1 to 128 bytes, first byte a letter of any case, digit or `_`, all bytes a letter, digit, `_`, `.` or `-`: `alpine:`, `alpine:.x`, `alpine:-x`, `alpine:..`</td></tr><tr><td>4</td><td>Name, the part before any `@`</td><td>non-empty, no uppercase: `Alpine`</td></tr><tr><td>5</td><td>Registry choice</td><td>first segment with a dot or a colon, or `localhost`, is the registry; else `docker.io`, with `library/` when there is no slash</td></tr><tr><td>6</td><td>Canonical registry</td><td>labels of 1 to 63 letters, digits, `-` or `_`, host at most 253; port 1 to 65535, no leading zero; a bracketed IPv6 address, with an optional port after `]`: `host:99999/app:1`, `[not-ipv6]:5000/app:1`, `evil".com/x:1`</td></tr><tr><td>7</td><td>Repository</td><td>non-empty; each `/` segment non-empty, first and last byte a lowercase letter or digit, all bytes a lowercase letter, digit, `.`, `_` or `-`. An earlier colon stays in the name and fails this rule: `/x`, `-bad/app:1`, `bad-/app:1`, `bad_/app:1`, `docker.io/.bad:1`, `docker.io/bad.:1`, `docker.io/a/../b:1`, `alpine:1:2`, `ghcr.io/o/r:1:2`</td></tr></table>
+<p>No separate whole-reference limit applies. The limits are the host at 253 characters, each label at 63, the tag at 128 and the digest at 64 hexadecimal digits (<code>reference.rs:6-7</code>, <code>36-40</code>, <code>89-94</code>; <code>config.rs:22-24</code>, <code>126-150</code>).</p>
+<p>The first snippet removes a tag that sits before a digest. It is adapted from the parser into a function for this page.</p>
+<pre><code class="language-rust">fn strip_tag_before_digest(name: &amp;str) -&gt; Result&lt;&amp;str, ()&gt; {
+    let valid_tag = |t: &amp;str| {
+        t.as_bytes().first().is_some_and(|b| b.is_ascii_alphanumeric() || *b == b&#x27;_&#x27;)
+            &amp;&amp; t.len() &lt;= 128
+            &amp;&amp; t.bytes().all(|b| b.is_ascii_alphanumeric() || b&quot;_.-&quot;.contains(&amp;b))
+    };
+    // `name:tag@digest` names the digest; the tag is only a label, as
+    // in Docker, but it must still be a valid one.
+    match name.rfind(&#x27;:&#x27;) {
+        Some(i) if !name[i..].contains(&#x27;/&#x27;) =&gt; {
+            if !valid_tag(&amp;name[i + 1..]) {
+                return Err(());
+            }
+            Ok(&amp;name[..i])
         }
-        &amp;name[..i]
+        _ =&gt; Ok(name),
     }
-    _ =&gt; name,
-};
+}
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/reference.rs:45-55</code>.</p>
+<p>Adapted from <code>crates/kiri-image/src/reference.rs:36-55</code>.</p>
 <p>The tag-or-port rule is the key ambiguity, because <code>localhost:5000/app</code> and <code>alpine:3.20</code> look alike.</p>
-<pre><code class="language-rust">// A colon after the last slash is a tag; one before it is a port.
-let (name, tag) = match input.rfind(&#x27;:&#x27;) {
-    Some(i) if !input[i..].contains(&#x27;/&#x27;) =&gt; (&amp;input[..i], &amp;input[i + 1..]),
-    _ =&gt; (input, &quot;latest&quot;),
-};
-</code></pre>
-<p>Source: <code>crates/kiri-image/src/reference.rs:58-62</code>.</p>
-<p>The registry rule then reads the first segment.</p>
-<pre><code class="language-rust">let (registry, repository) = match name.split_once(&#x27;/&#x27;) {
-    Some((first, rest)) if first.contains(&#x27;.&#x27;) || first.contains(&#x27;:&#x27;) || first == &quot;localhost&quot; =&gt; {
-        (first.to_owned(), rest.to_owned())
+<pre><code class="language-rust">fn split_tag(input: &amp;str) -&gt; (&amp;str, &amp;str) {
+    // A colon after the last slash is a tag; one before it is a port.
+    match input.rfind(&#x27;:&#x27;) {
+        Some(i) if !input[i..].contains(&#x27;/&#x27;) =&gt; (&amp;input[..i], &amp;input[i + 1..]),
+        _ =&gt; (input, &quot;latest&quot;),
     }
-    _ =&gt; (DOCKER_HUB.to_owned(), name.to_owned()),
-};
+}
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/reference.rs:73-78</code>.</p>
-<p>Docker Hub shorthand fills in <code>docker.io</code> and, for a name with no slash, the <code>library/</code> prefix (<code>reference.rs:79-83</code>). A digest wins over a tag. <code>name:tag@digest</code> keeps the digest and drops the tag after checking the tag is valid (<code>reference.rs:45-56</code>).</p>
-<p>The following table uses the test cases as evidence.</p>
+<p>Adapted from <code>crates/kiri-image/src/reference.rs:58-62</code>.</p>
+<p>The registry rule then reads the first segment.</p>
+<pre><code class="language-rust">const DOCKER_HUB: &amp;str = &quot;docker.io&quot;;
+
+fn split_registry(name: &amp;str) -&gt; (String, String) {
+    let (registry, repository) = match name.split_once(&#x27;/&#x27;) {
+        Some((first, rest)) if first.contains(&#x27;.&#x27;) || first.contains(&#x27;:&#x27;) || first == &quot;localhost&quot; =&gt; {
+            (first.to_owned(), rest.to_owned())
+        }
+        _ =&gt; (DOCKER_HUB.to_owned(), name.to_owned()),
+    };
+    let repository = if registry == DOCKER_HUB &amp;&amp; !repository.contains(&#x27;/&#x27;) {
+        format!(&quot;library/{repository}&quot;)
+    } else {
+        repository
+    };
+    (registry, repository)
+}
+</code></pre>
+<p>Adapted from <code>crates/kiri-image/src/reference.rs:73-83</code>.</p>
+<p>Common inputs:</p>
 <table><tr><th>Input</th><th>Registry</th><th>Repository</th><th>Reference</th></tr><tr><td>`alpine`</td><td>`docker.io`</td><td>`library/alpine`</td><td>`latest`</td></tr><tr><td>`nginx:1.27-alpine`</td><td>`docker.io`</td><td>`library/nginx`</td><td>`1.27-alpine`</td></tr><tr><td>`bitnami/redis:7`</td><td>`docker.io`</td><td>`bitnami/redis`</td><td>`7`</td></tr><tr><td>`ghcr.io/o/r:v1`</td><td>`ghcr.io`</td><td>`o/r`</td><td>`v1`</td></tr><tr><td>`localhost:5000/app`</td><td>`localhost:5000`</td><td>`app`</td><td>`latest`</td></tr><tr><td>`[::1]:5000/app:1`</td><td>`[::1]:5000`</td><td>`app`</td><td>`1`</td></tr><tr><td>`alpine@sha256:<64 hex>`</td><td>`docker.io`</td><td>`library/alpine`</td><td>`sha256:<64 hex>`</td></tr><tr><td>`kindest/node:v1.37.0@sha256:<64 hex>`</td><td>`docker.io`</td><td>`kindest/node`</td><td>`sha256:<64 hex>`</td></tr></table>
 <p>Source: <code>crates/kiri-image/src/reference.rs:165-197</code>.</p>
-<p>The parser also enforces a security rule. The comment at <code>reference.rs:84-88</code> says a reference is written into <code>buildkitd.toml</code>, log lines and other programs' arguments. The parser therefore accepts only a real <code>host[:port]</code>, clean repository segments and a valid tag. A quote or a backslash could close a string where the reference is written. The test list at <code>reference.rs:207-242</code> rejects <code>evil".com/x:1</code>, <code>evil\\com/x:1</code>, <code>docker.io/a/../b:1</code>, <code>-bad/app:1</code> and <code>host:99999/app:1</code>.</p>
-<p><code>Reference::api_host</code> returns <code>registry-1.docker.io</code> for Docker Hub and the written registry otherwise (<code>reference.rs:102-104</code>). <code>Reference::via</code> builds the same image on another host, for a mirror. It keeps the tag or digest (<code>reference.rs:120-126</code>). <code>Reference::short</code> gives the short form <code>docker images</code> shows (<code>reference.rs:130-138</code>).</p>
+<p>Each rejection follows from a table rule. The test list at <code>reference.rs:207-242</code> covers these cases, and the comment at <code>reference.rs:84-95</code> states why the checks exist: a reference is written into <code>buildkitd.toml</code>, log lines and other programs' arguments, so a quote or a backslash in a loaded name could close a string.</p>
+<p><code>Reference::api_host</code> returns <code>registry-1.docker.io</code> for Docker Hub and the written registry otherwise (<code>reference.rs:102-104</code>). <code>Reference::via</code> builds the same image on a mirror host and keeps the tag or digest (<code>reference.rs:120-126</code>).</p>
 <h2>The registry client</h2>
-<p><code>Client</code> is cheap to make. The connection pool, the tokens and the authentication challenges are shared by the whole process, so the next pull skips the handshakes this one made (<code>registry.rs:369-386</code>).</p>
+<p><code>Client</code> holds the connection agent, the credentials, a snapshot of the registry settings and two mirror flags. The caches are not fields. They are process-wide statics, so the next pull skips this one's handshakes.</p>
 <pre><code class="language-rust">pub struct Client {
     agent: ureq::Agent,
     credentials: Option&lt;Credentials&gt;,
@@ -216,6 +236,10 @@ let (name, tag) = match input.rfind(&#x27;:&#x27;) {
 }
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/registry.rs:372-386</code>.</p>
+<h3>Where the caches live</h3>
+<p>Four shared caches are process-wide statics (<code>registry.rs:624-641</code>, <code>745-756</code>).</p>
+<table><tr><th>Static</th><th>Key</th><th>Value and lifetime</th><th>Eviction</th></tr><tr><td>`TOKENS`</td><td>`registry/repository actions who`</td><td>`Authorization` header and a deadline; 90 percent of the stated life, at most 3600 seconds</td><td>an expired entry is removed on read; each insert prunes expired entries</td></tr><tr><td>`CHALLENGES`</td><td>registry host</td><td>last challenge without scope</td><td>a new challenge overwrites it</td></tr><tr><td>`MANIFESTS`</td><td>`registry/repository@digest who`</td><td>digest-addressed manifest bytes; at most 4 mebibytes (MiB) in total</td><td>the whole cache clears when a new entry would pass the budget</td></tr><tr><td>`SCHEMES`</td><td>canonical host</td><td>the scheme it answered on; 300 seconds, or 30 for a host that answered neither</td><td>expired entries drop at the 256-host cap, then all entries</td></tr></table>
+<p><code>who</code> is <code>-</code> for an anonymous client, or a SHA-256 of the username, password, identity token and registry token (<code>registry.rs:929-944</code>). The key hashes the login credentials, not the short-lived bearer tokens it stores, so a refresh does not change the key.</p>
 <h3>Configuration</h3>
 <p>The daemon reads its settings file, <code>daemon.json</code>, and installs one <code>ConfigSource</code>. A <code>ConfigSource</code> is a function pointer. It returns a shared snapshot of the registry settings.</p>
 <pre><code class="language-rust">pub type ConfigSource = fn() -&gt; Arc&lt;RegistryConfig&gt;;
@@ -226,9 +250,9 @@ pub fn set_config_source(f: ConfigSource) {
 }
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/registry.rs:409-415</code>.</p>
-<p><code>Client::new</code> asks the source for the current snapshot. If no source is installed, as in the CLI's own pulls and in tests, it uses the default: every registry over verified Hypertext Transfer Protocol Secure (HTTPS), and Docker Hub direct (<code>registry.rs:836-840</code>). <code>Client::with_config</code> replaces the snapshot for one client (<code>registry.rs:842-846</code>). A <code>ProxySource</code> follows the same pattern: a function pointer that returns the proxy choice (<code>registry.rs:394-403</code>).</p>
+<p><code>Client::new</code> asks the source for the current snapshot. If no source is installed, as in the CLI's own pulls and in tests, it uses the default: every registry over verified Hypertext Transfer Protocol Secure (HTTPS), and Docker Hub direct (<code>registry.rs:836-840</code>). <code>Client::with_config</code> replaces the snapshot for one client (<code>registry.rs:842-846</code>).</p>
 <h3>Credentials from <code>docker login</code></h3>
-<p>Credentials arrive as an <code>X-Registry-Auth</code> header or a <code>POST /auth</code> body. Both carry a base64url JavaScript Object Notation (JSON) object. <code>Credentials</code> reads that object the way Docker reads an <code>AuthConfig</code>.</p>
+<p>Credentials arrive as an <code>X-Registry-Auth</code> header or a <code>POST /auth</code> body. Both carry a base64url JavaScript Object Notation (JSON) object. <code>Credentials</code> reads that object the way Docker reads an <code>AuthConfig</code>. The <code>identity_token</code> is an Open Authorization (OAuth) refresh token from an earlier login.</p>
 <pre><code class="language-rust">pub struct Credentials {
     pub username: String,
     pub password: String,
@@ -242,19 +266,39 @@ pub fn set_config_source(f: ConfigSource) {
 }
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/registry.rs:165-176</code>.</p>
-<p>The reader is deliberately loose in the ways Docker is loose. Keys match in any case. A JSON null leaves a field as it was, because <code>docker-java</code> sends every field and sets the unused ones to null (<code>registry.rs:178-185</code>, test at <code>registry.rs:2050-2099</code>). Unknown fields are skipped at any depth.</p>
-<p><code>LooseCredentials(pub Credentials)</code> is the reader for one entry of <code>X-Registry-Config</code> (<code>registry.rs:190-197</code>). It is looser still. An entry that is not an object reads as empty. A field of the wrong type is skipped, and the rest of the entry stays. The test at <code>registry.rs:2137-2146</code> proves this.</p>
-<p><code>Credentials::from_header</code> decodes the header, then fills a missing username from the <code>auth</code> field if that field holds <code>base64(user:password)</code> (<code>registry.rs:351-362</code>). It returns <code>None</code> when no usable sign-in is present, so an empty header means an anonymous pull. <code>basic()</code> writes the <code>Basic</code> header value (<code>registry.rs:364-366</code>).</p>
+<p>The reader matches keys in any case, and a JSON null leaves a field as it was (<code>registry.rs:178-185</code>). Unknown fields are skipped. <code>LooseCredentials</code> reads one <code>X-Registry-Config</code> entry more loosely: a non-object is empty, and a wrong-typed field is skipped while the rest stays (<code>registry.rs:190-197</code>).</p>
+<p><code>Credentials::from_header</code> decodes the header, fills a missing username from an <code>auth</code> field holding <code>base64(user:password)</code>, and returns <code>None</code> when no usable sign-in is present (<code>registry.rs:351-362</code>). <code>basic()</code> builds the <code>Basic</code> header value, which is <code>base64(username:password)</code>.</p>
+<pre><code class="language-rust">(!self.username.is_empty()).then(|| format!(&quot;Basic {}&quot;, crate::b64::encode(format!(&quot;{}:{}&quot;, self.username, self.password).as_bytes())))
+</code></pre>
+<p>Source: <code>crates/kiri-image/src/registry.rs:364-366</code>.</p>
+<p>Bearer authentication sends a token in the <code>Authorization</code> header.</p>
 <h3>Tokens</h3>
-<p><code>Client::authed</code> makes a request and answers a 401 challenge once. On the first attempt it sends a cached token, or the <code>registry_token</code> as a bearer header, if either exists. On a 401 that came from the registry's own origin, it reads <code>WWW-Authenticate</code>, drains the response, gets an answer and retries (<code>registry.rs:1551-1589</code>).</p>
-<p>The token request uses the <code>realm</code> and <code>service</code> from the challenge. The <code>service</code> names the token audience, which is the registry the token is for. The scope is the challenge's scope, or <code>repository:<repo>:<actions></code> as a default (<code>registry.rs:1593-1606</code>). With an identity token, the client sends a form <code>POST</code> with <code>grant_type=refresh_token</code> and <code>client_id=kiri</code>. Without one, it sends a GET with <code>scope</code>, <code>service</code> and <code>account</code>, plus the Basic header when credentials exist (<code>registry.rs:1610-1657</code>).</p>
-<pre><code class="language-rust">let ttl = Duration::from_secs(t.expires_in.filter(|&amp;s| s &gt; 0).unwrap_or(60));
+<p><code>Client::authed</code> makes a request and answers a 401 challenge once. A 401 means the request is not authorized. On the first attempt it sends a cached token, or the <code>registry_token</code> as a bearer header, if either exists. On a 401 that came from the registry's own origin, it reads <code>WWW-Authenticate</code>, drains the response, gets an answer and retries (<code>registry.rs:1551-1589</code>).</p>
+<p>The token request uses three challenge parameters. The <code>realm</code> is the token server address. The <code>service</code> names the token audience, which is the registry the token is for. The <code>scope</code> is the access asked for (<code>registry.rs:1593-1606</code>).</p>
+<pre><code class="language-rust">fn refresh_form&lt;&#x27;a&gt;(c: &amp;&#x27;a Credentials, service: &amp;&#x27;a str, scope: Option&lt;&amp;&#x27;a str&gt;) -&gt; Vec&lt;(&amp;&#x27;static str, &amp;&#x27;a str)&gt; {
+    let mut form = vec![(&quot;grant_type&quot;, &quot;refresh_token&quot;), (&quot;refresh_token&quot;, c.identity_token.as_str()), (&quot;service&quot;, service), (&quot;client_id&quot;, &quot;kiri&quot;)];
+    if let Some(s) = scope {
+        form.push((&quot;scope&quot;, s));
+    }
+    form
+}
+</code></pre>
+<p>Adapted from <code>crates/kiri-image/src/registry.rs:1620-1626</code>. Without an identity token, the client sends a GET with <code>scope</code>, <code>service</code> and <code>account</code> as query parameters, plus Basic auth when credentials exist (<code>registry.rs:1628-1645</code>).</p>
+<p>The refresh-token field is <code>refresh_token</code>. A 401 (not authorized) or 403 (access denied) from the token service returns <code>Error::Status</code> with the body <code>unauthorized: incorrect username or password</code>. Any status other than 200 (OK) returns an empty-body <code>Error::Status</code> (<code>registry.rs:1646-1652</code>).</p>
+<pre><code class="language-rust">struct Token {
+    token: Option&lt;String&gt;,
+    access_token: Option&lt;String&gt;,
+    expires_in: Option&lt;u64&gt;,
+}
+
+// Tail of Client::token, with `t` parsed from the response body.
+let ttl = Duration::from_secs(t.expires_in.filter(|&amp;s| s &gt; 0).unwrap_or(60));
 Ok((t.token.or(t.access_token).ok_or_else(|| Error::Http(&quot;token response had no token&quot;.into()))?, ttl))
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/registry.rs:1655-1656</code>.</p>
-<p>A token is used for a little less than its stated life, and never more than one hour. <code>token_lifetime</code> returns <code>ttl - ttl / 10</code>, capped by <code>MAX_TOKEN_TTL</code> at 3600 seconds (<code>registry.rs:672-682</code>). This avoids sending a token just as it expires. The default <code>expires_in</code> is 60 seconds, as the Open Container Initiative (OCI) Distribution Specification says. Docker Hub gives 300 seconds.</p>
-<p><code>Platform</code> names the target system. It parses <code>linux/amd64</code>, <code>linux/arm64/v8</code> and the bare <code>amd64</code>. It maps <code>x86_64</code> and <code>x86-64</code> to <code>amd64</code>, and <code>aarch64</code> to <code>arm64</code> (<code>registry.rs:77-99</code>). <code>Platform::host_linux</code> gives Linux on this machine's processor architecture (<code>registry.rs:101-109</code>).</p>
-<p><code>Progress</code> reports a pull. Its variants are <code>Resolved</code>, <code>Layer</code>, <code>Downloading</code>, <code>LayerDone</code>, <code>MirrorFallback</code> and <code>FromMirror</code> (<code>registry.rs:146-161</code>). <code>PushProgress</code> reports a push. Its variants are <code>Exists</code>, <code>Uploading</code> and <code>Pushed</code> (<code>registry.rs:118-123</code>). The daemon turns these into Docker Engine API progress lines.</p>
+<p>Source: <code>crates/kiri-image/src/registry.rs:1653-1656</code>; the struct is at <code>1923-1928</code>. The text is an excerpt from the method.</p>
+<p>The code defaults <code>expires_in</code> to 60 seconds when the registry does not give a positive value. A source comment records that Docker Hub gives 300 seconds (<code>registry.rs:621-624</code>).</p>
+<p><code>Platform</code> parses <code>linux/amd64</code>, <code>linux/arm64/v8</code> and bare <code>amd64</code>; a third component is ignored. It maps <code>x86_64</code> to <code>amd64</code> and <code>aarch64</code> to <code>arm64</code> (<code>registry.rs:77-99</code>). <code>host_linux</code> is Linux on this machine's processor architecture (<code>registry.rs:101-109</code>).</p>
+<p><code>Progress</code> reports a pull (<code>Resolved</code>, <code>Layer</code>, <code>Downloading</code>, <code>LayerDone</code>, <code>MirrorFallback</code>, <code>FromMirror</code>); <code>PushProgress</code> reports a push (<code>Exists</code>, <code>Uploading</code>, <code>Pushed</code>). The daemon turns them into API progress lines (<code>registry.rs:118-161</code>).</p>
 <h2>The pull flow</h2>
 <p>A pull has two halves. <code>resolve</code> reads the manifest and picks one platform. <code>download_layers</code> fetches the config and the layers, verifies them and records the image (<code>registry.rs:1136-1358</code>).</p>
 <div class="mermaid">
@@ -263,75 +307,78 @@ sequenceDiagram
     participant S as Store
     participant R as Registry
     participant T as Token service
-    C-&gt;&gt;R: GET manifest for the reference
-    R--&gt;&gt;C: 401 and WWW-Authenticate
-    C-&gt;&gt;T: GET realm with scope and service
-    T--&gt;&gt;C: token and expires_in
+    C-&gt;&gt;R: GET manifest with cached token or none
+    alt no cached token
+        R--&gt;&gt;C: 401 and WWW-Authenticate
+        C-&gt;&gt;T: GET realm with scope and service
+        T--&gt;&gt;C: token and expires_in
+    end
     C-&gt;&gt;R: GET manifest with Bearer token
     R--&gt;&gt;C: index with one manifest per platform
     C-&gt;&gt;C: choose the wanted platform
     C-&gt;&gt;R: GET the platform manifest
     R--&gt;&gt;C: manifest with config and layers
-    C-&gt;&gt;R: GET config blob
+    C-&gt;&gt;R: GET config JSON blob
     C-&gt;&gt;R: GET layer blobs four at a time
-    R--&gt;&gt;C: compressed blob bytes
+    R--&gt;&gt;C: config JSON or layer bytes
     C-&gt;&gt;S: write tmp file and verify digest
     C-&gt;&gt;S: rename into blobs sha256
     C-&gt;&gt;S: put_image updates images.json
 
 </div>
-<p><code>put_image</code> is the store call that writes one image record into <code>images.json</code>. The diagram shows the index path. When the manifest is a single manifest with <code>config</code> and <code>layers</code>, the client skips the platform choice and uses it directly (<code>registry.rs:1172-1177</code>). Every manifest the client accepts is checked against its digest before use (<code>registry.rs:1144-1146</code>).</p>
-<p>The resolve step fetches the manifest with the <code>ACCEPT</code> header. That header offers the OCI index, the Docker manifest list, the OCI manifest and the Docker manifest (<code>registry.rs:19-22</code>). When the body has <code>manifests</code>, it is a list. The client finds the entry whose <code>os</code> and <code>architecture</code> match the wanted <code>Platform</code> (<code>registry.rs:1150-1165</code>). If no entry matches, it returns <code>Error::NoPlatform</code> with the platforms that are available (<code>registry.rs:1156-1164</code>). When the body has <code>config</code> and <code>layers</code>, it is a single manifest, and the client uses it directly (<code>registry.rs:1172-1177</code>).</p>
-<p>A pull by digest must get exactly that content. The client checks the SHA-256 hash of the bytes against the reference, for the index and for the platform manifest (<code>registry.rs:1144-1146</code>, <code>1167-1169</code>). Without this check, a registry could answer a pinned digest with any index.</p>
+<p><code>put_image</code> is the store call that writes one image record into <code>images.json</code>. The diagram shows the index path. When the manifest is a single manifest with <code>config</code> and <code>layers</code>, the client skips the platform choice and uses it directly (<code>registry.rs:1172-1177</code>).</p>
+<h3>Which digest is checked</h3>
+<p>A pull by digest must get exactly that content. The computed SHA-256 of the manifest bytes must equal the reference, for the index and the platform manifest (<code>registry.rs:1144-1146</code>, <code>1167-1169</code>).</p>
+<p>A pull by tag is different. The client computes the hash and uses it as the digest; it does not read <code>Docker-Content-Digest</code>. When the body is an index, each entry's <code>digest</code> must equal the computed hash of the child it names. So the index entry is the authority for a child, and the computed hash is the authority for a tag (<code>registry.rs:1149-1178</code>).</p>
+<p>The resolve step fetches the manifest with the <code>ACCEPT</code> header. It offers the Open Container Initiative (OCI) index, the Docker manifest list, the OCI manifest and the Docker manifest (<code>registry.rs:19-22</code>). When the body has <code>manifests</code>, the client takes the first entry whose <code>os</code> and <code>architecture</code> match the wanted <code>Platform</code> (<code>registry.rs:1150-1165</code>). A variant such as <code>v8</code> is not compared, so two entries with the same pair are not told apart. If none matches, <code>Error::NoPlatform</code> lists the available platforms (<code>registry.rs:1156-1164</code>).</p>
+<h3>Layers and resume</h3>
 <p>The download half fetches the config and the layers from the registry that resolved the image. It uses a fixed number of workers on a shared queue. The queue is sorted by size, and each worker takes from the end with <code>pop</code>, so the largest layer starts first. The pull takes as long as its slowest stream, and the big layer must not start last (<code>registry.rs:1204-1210</code>, <code>1271</code>).</p>
-<pre><code class="language-rust">/// Layers downloaded at once. Registries and CDNs serve a few streams well;
-/// more mostly adds contention.
+<pre><code class="language-rust">/// Layers downloaded at once. Registries and content delivery networks serve a few
+/// streams well; more mostly adds contention.
 const PARALLEL_LAYERS: usize = 4;
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/registry.rs:24-26</code>.</p>
-<pre><code class="language-rust">let mut queue = layers.iter().collect::&lt;Vec&lt;_&gt;&gt;();
-queue.sort_by_key(|l| l.size);
-let queue = Mutex::new(queue);
-...
-for _ in 0..PARALLEL_LAYERS.min(layers.len()) {
-    s.spawn(|| {
-        let _on = cancel.enter();
-        loop {
-            let Some(layer) = queue.lock().unwrap_or_else(|e| e.into_inner()).pop() else { return };
-            ...
-        }
-    });
+<pre><code class="language-rust">use std::sync::Mutex;
+use kiri_image::Layer;
+
+fn size_queue&lt;&#x27;a&gt;(layers: &amp;&#x27;a [Layer]) -&gt; Mutex&lt;Vec&lt;&amp;&#x27;a Layer&gt;&gt; {
+    let mut queue = layers.iter().collect::&lt;Vec&lt;_&gt;&gt;();
+    queue.sort_by_key(|l| l.size);
+    Mutex::new(queue)
 }
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/registry.rs:1208-1300</code>.</p>
-<p>A layer already in the store is skipped and held by a <code>Pin</code>. A <code>Pin</code> is a count that stops a blob from being deleted. The pin holds the blob until <code>put_image</code> records the image, so a concurrent tag replacement or removal of another image that shares the blob cannot delete it mid-pull (<code>registry.rs:1212-1215</code>, <code>1242-1249</code>). The store section explains the pin and the blob lock.</p>
-<p><code>download_with</code> writes into a <code>BlobWriter</code>. The writer hashes every byte with SHA-256 as it goes. On <code>finish_pinned</code> it compares the hash with the expected digest. On a match it syncs the file, takes the blob lock, pins the destination and renames the temporary file into <code>blobs/sha256/<hex></code>. If the destination is already there with the same size, it keeps it and drops the temporary file (<code>store.rs:661-679</code>). On a mismatch it deletes the temporary file and returns an error (<code>store.rs:661-679</code>). A dropped writer also removes its temporary file (<code>store.rs:682-688</code>).</p>
-<p>A dropped connection is resumed with a <code>Range</code> request, from the byte already received. A server that ignores the range sends the whole blob again, and the writer starts over (<code>registry.rs:1411-1415</code>). The client gives up after <code>BLOB_TRIES</code> tries with no progress. <code>BLOB_TRIES</code> is 5, and the back-off doubles from 500 milliseconds (<code>registry.rs:699</code>, <code>1441-1447</code>).</p>
-<p>The client also keeps the registry's exact manifest and index bytes in the blob store. This lets Kiri's build mirror, the local registry that serves BuildKit, answer a digest-pinned <code>FROM</code> line with matching digests (<code>registry.rs:1333-1350</code>).</p>
+<p>Adapted from <code>crates/kiri-image/src/registry.rs:1208-1210</code> into a function for this page.</p>
+<p>A layer already in the store is skipped and held by a <code>Pin</code>. A <code>Pin</code> is a count that stops a blob from being deleted. The pin holds the blob until <code>put_image</code> records the image, so a concurrent tag replacement or removal of another image that shares the blob cannot delete it mid-pull (<code>registry.rs:1212-1215</code>, <code>1242-1249</code>).</p>
+<p><code>download_with</code> writes into a <code>BlobWriter</code>. The writer hashes every byte with SHA-256 as it goes. It keeps <code>got</code>, the number of bytes already written and hashed. To resume, it sends <code>Range: bytes=<got>-</code> (<code>registry.rs:1453-1460</code>). If the response is not 206 (partial content), it discards the partial file and starts again from zero. The client does not read <code>Content-Range</code>. A server that answers 206 with the wrong bytes is caught later, when <code>finish_pinned</code> compares the computed hash with the expected digest. The body read is limited to <code>max - got</code>, where <code>max</code> is the declared size plus one; the extra byte tells a longer body from the end. If the declared size is present, a final count that differs from it is an error (<code>registry.rs:1396-1451</code>).</p>
+<p>A network error, a 5xx (server error), a 408 (request timeout) or a 429 (too many requests) is retried. The client gives up after <code>BLOB_TRIES</code> tries in a row with no progress. <code>BLOB_TRIES</code> is 5, and the back-off doubles from 500 milliseconds (<code>registry.rs:699</code>, <code>1441-1447</code>).</p>
+<p>On a match, <code>finish_pinned</code> syncs the file, takes the blob lock, pins the destination and renames the temporary file into <code>blobs/sha256/<hex></code>. If the destination is already there with the same size, it keeps it and drops the temporary file (<code>store.rs:661-679</code>). On a mismatch it deletes the temporary file and returns an error. A dropped writer also removes its temporary file (<code>store.rs:682-688</code>).</p>
+<p>The client also keeps the registry's exact manifest and index bytes in the blob store. This lets Kiri's build mirror, the local registry that serves BuildKit, the builder behind <code>docker build</code>, answer a digest-pinned <code>FROM</code> line with matching digests (<code>registry.rs:1333-1350</code>).</p>
 <h2>Push, tag, save, load, search and history</h2>
-<p>Each operation changes the local store in a different way, and each has its own request sequence when it uses a registry.</p>
-<p><strong>Push.</strong> <code>Client::push</code> holds every blob of the image first, so a removal cannot take one mid-push (<code>registry.rs:1786-1788</code>). For each layer and the config, it sends a HEAD with <code>pull,push</code> access. A 200 means the registry has the blob, and the client reports <code>PushProgress::Exists</code>. Otherwise it starts an upload with <code>POST /v2/<repo>/blobs/uploads/</code>, reads the <code>Location</code>, and sends the blob with one PUT that appends <code>digest=<digest></code> (<code>registry.rs:1792-1839</code>). Last, it builds an OCI manifest and PUTs it to <code>/v2/<repo>/manifests/<tag></code> (<code>registry.rs:1840-1856</code>). The registry credentials go to the upload address only when it is the registry's own origin (<code>registry.rs:1820-1836</code>). On success the daemon calls <code>Store::set_pushed</code>, which records the manifest digest as the image's <code>RepoDigests</code> value for every tag of the image in that repository (<code>store.rs:524-537</code>).</p>
-<p><strong>Tag.</strong> A tag is local only. <code>Image::tagged</code> returns a copy under the new name (<code>store.rs:106-113</code>). If the new name is in another repository, the copy loses its registry digests, because those belong to the old repository. <code>Store::put_image</code> replaces any image with the same name and deletes the blobs only the replaced image used (<code>store.rs:513-522</code>).</p>
-<p><strong>Save.</strong> <code>archive::save</code> holds every blob, then writes a tar with a classic Docker layout. Each blob goes to <code>blobs/sha256/<hex></code>. One <code>manifest.json</code> names, for each image, its <code>Config</code>, its <code>RepoTags</code> and its <code>Layers</code> (<code>archive.rs:391-438</code>). Images that share a config become one entry with several tags.</p>
-<pre><code class="language-rust">manifest.push(json!({
+<p>Each operation changes the store differently, and each has its own registry sequence.</p>
+<p><strong>Push.</strong> <code>Client::push</code> holds every blob of the image first, so a removal cannot take one mid-push (<code>registry.rs:1786-1788</code>). For each layer and the config, it sends a HEAD with <code>pull,push</code> access. A 200 (OK) means the registry has the blob, and the client reports <code>PushProgress::Exists</code>. Any other status starts an upload. The client sends <code>POST /v2/<repo>/blobs/uploads/</code>, reads the <code>Location</code> header, trims it and rejects an empty value. <code>joined</code> makes it absolute against the start address. The PUT request goes to that address plus <code>?digest=<digest></code>, or <code>&digest=<digest></code> when the address already has a query (<code>registry.rs:1805-1839</code>). <code>ok</code> accepts any 2xx (success) status. <code>authed</code> retries once after a 401 challenge; push has no other retry. Last, the client builds an OCI manifest and PUTs it to <code>/v2/<repo>/manifests/<tag></code> (<code>registry.rs:1840-1856</code>). The registry credentials go to the upload address only when it is the registry's own origin.</p>
+<p><code>push</code> returns before the local record is updated. The daemon then calls <code>Store::set_pushed</code>, which records the manifest digest as the image's <code>RepoDigests</code> value for every tag of the image in that repository; <code>RepoDigests</code> is Docker's list of <code>repository@digest</code> names (<code>store.rs:524-537</code>). If <code>set_pushed</code> fails, the daemon logs a warning and still reports the registry's digest. The registry has the image, and the local <code>RepoDigests</code> does not (<code>crates/kiri/src/daemon/api.rs:1420-1427</code>).</p>
+<table><tr><th>Operation</th><th>Registry requests</th><th>Local store change</th></tr><tr><td>Tag</td><td>none</td><td>`Image::tagged` copies under the new name; another repository drops the registry digests. `put_image` replaces the same name and frees the blobs only the old image used (`store.rs:106-113`, `513-522`).</td></tr><tr><td>Save</td><td>none</td><td>holds every blob, then writes a tar; no store change (`archive.rs:391-438`).</td></tr><tr><td>Load</td><td>none</td><td>streams each file into the store, records the images, then removes blobs no image uses (`archive.rs:27-123`).</td></tr><tr><td>Search</td><td>`GET https://index.docker.io/v1/search` with `q` and `n`</td><td>none; returns the `results` array (`registry.rs:1659-1668`).</td></tr></table>
+<p>The save entry builds one <code>manifest.json</code> object per image.</p>
+<pre><code class="language-rust">use serde_json::json;
+
+manifest.push(json!({
     &quot;Config&quot;: blob(&amp;image.config_digest),
     &quot;RepoTags&quot;: tags.iter().map(|t| tagged(t)).collect::&lt;Vec&lt;_&gt;&gt;(),
     &quot;Layers&quot;: image.layers.iter().map(|l| blob(&amp;l.digest)).collect::&lt;Vec&lt;_&gt;&gt;(),
 }));
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/archive.rs:424-428</code>.</p>
-<p><strong>Load.</strong> <code>archive::load</code> streams each file straight into the store (<code>archive.rs:27-123</code>). A Docker archive has <code>manifest.json</code>. An OCI layout has <code>index.json</code> plus <code>oci-layout</code>. A hybrid with both uses <code>manifest.json</code>, so existing loads stay intact (<code>archive.rs:104-112</code>). A content-addressed entry that is already on disk is hashed in memory and kept, with no rewrite of the disk file (<code>archive.rs:69-89</code>). The archive path to digest map then drives the image records. Files that no loaded image uses are removed after the images are recorded (<code>archive.rs:114-122</code>).</p>
-<p><strong>Search.</strong> <code>Client::search</code> calls Docker Hub's search endpoint <code>https://index.docker.io/v1/search</code> with <code>q</code> and <code>n</code>, and returns the <code>results</code> array (<code>registry.rs:1659-1668</code>). It forces HTTPS and allows at most 5 redirects.</p>
-<p><strong>History.</strong> <code>docker history</code> makes no registry request. The daemon reads the image config blob, which <code>kiri-image</code> already stored, and walks its <code>history</code> array newest first. The daemon walks the layers in order. An entry with <code>empty_layer: true</code> takes size 0 and does not advance the layer index. Every other entry takes the next layer's size (<code>crates/kiri/src/daemon/ops.rs:651-679</code>). Separately, the client has <code>hub_tags</code> and <code>tags</code> for tag lists. <code>hub_tags</code> uses Docker Hub's API with <code>last_updated</code> ordering. <code>tags</code> reads <code>/v2/<repo>/tags/list</code>, follows <code>Link</code> pages and sorts names by <code>version_order</code>, which compares runs of digits by value, so <code>1.10</code> comes after <code>1.9</code> (<code>registry.rs:1673-1709</code>, <code>tags.rs:13-48</code>).</p>
+<p>Source: <code>crates/kiri-image/src/archive.rs:424-428</code>, with its import added.</p>
+<p>A load accepts a Docker archive with <code>manifest.json</code>, or an OCI layout with <code>index.json</code> plus <code>oci-layout</code>. A hybrid with both uses <code>manifest.json</code>, so existing loads stay intact. A content-addressed entry already on disk is hashed in memory and kept, with no rewrite of the disk file (<code>archive.rs:69-112</code>). Search forces HTTPS and allows at most 5 redirects.</p>
+<p><strong>History.</strong> <code>docker history</code> makes no registry request. The daemon reads the image config blob, which <code>kiri-image</code> already stored. A Docker config stores its <code>history</code> array oldest first. The daemon walks the array in that stored order and keeps a cursor over the image's <code>layers</code> array, which is the manifest's layer order, also oldest first. An entry with <code>empty_layer: true</code> contributes size 0 and does not advance the cursor. Every other entry takes the size of the layer at the cursor and advances it. If a non-empty entry has no layer left, its size is 0; a layer with no entry is not shown. The daemon then reverses the collected rows, so the answer is newest first (<code>crates/kiri/src/daemon/ops.rs:651-679</code>).</p>
+<p>Separately, the client has <code>hub_tags</code> and <code>tags</code> for tag lists. <code>hub_tags</code> uses Docker Hub's API with <code>last_updated</code> ordering. <code>tags</code> reads <code>/v2/<repo>/tags/list</code>, follows <code>Link</code> pages and sorts names by <code>version_order</code>, which compares runs of digits by value, so <code>1.10</code> comes after <code>1.9</code> (<code>registry.rs:1673-1709</code>, <code>tags.rs:13-48</code>).</p>
 <h2>Authentication in detail</h2>
 <p>A registry answers an anonymous request with 401 and a <code>WWW-Authenticate</code> header. The header is either <code>Basic ...</code> or <code>Bearer realm="...",service="...",scope="..."</code>. The parser splits it into key and value pairs and handles quoted values (<code>registry.rs:1895-1921</code>).</p>
-<p>For <code>Basic</code>, the client uses the stored username and password, or fails with a message that names <code>docker login</code> (<code>registry.rs:1593-1601</code>). For <code>Bearer</code>, it gets a token as described above and builds <code>Bearer <token></code> (<code>registry.rs:1602-1606</code>).</p>
+<p>For <code>Basic</code>, the client uses the stored username and password, or fails with a message that names <code>docker login</code>. A 403 (access denied) and a 404 (not found) get Docker's wording from <code>not_found</code> (<code>registry.rs:2023-2036</code>). For <code>Bearer</code>, it gets a token as described above and builds <code>Bearer <token></code> (<code>registry.rs:1602-1606</code>).</p>
 <p>Three safety rules limit where credentials go.</p>
-<ol><li>A 401 from another origin is not answered. Only a challenge from the registry's own origin, or the same host moved up from Hypertext Transfer Protocol (HTTP) to HTTPS, gets the registry's credentials (<code>registry.rs:531-537</code>, <code>1566-1571</code>).</li><li>A token realm written as plain HTTP is asked only when the challenge itself arrived over plain HTTP, and only on the registry's own host and port (<code>registry.rs:899-927</code>). An HTTPS request never gets a plain HTTP realm.</li><li>Redirects are followed by hand, and the <code>Authorization</code> header is dropped once a hop leaves the origin (<code>registry.rs:1503-1546</code>).</li></ol>
-<p>The bearer tokens are cached by registry, repository, actions and a fingerprint of the credentials. The fingerprint is a SHA-256 of the username, password and tokens, so one user's token is never sent for another user or for an anonymous pull (<code>registry.rs:929-944</code>).</p>
-<p>Docker Hub's challenge is known in advance. The client caches it in <code>DOCKER_HUB_CHALLENGE</code>, and <code>warm_up</code> fetches the token while two connections to the registry open (<code>registry.rs:631-634</code>, <code>966-1001</code>). This saves one round trip on the first pull.</p>
+<table><tr><th>Rule</th><th>Condition</th></tr><tr><td>1</td><td>Only a challenge from the registry's own origin gets credentials. `is_own_origin` is true only for the same scheme, host and port, or a move from plain Hypertext Transfer Protocol (HTTP) to HTTPS on the same host with the same port or 80 to 443. It is never true for another host or port, or a move down to HTTP (`registry.rs:521-529`, `1566-1571`).</td></tr><tr><td>2</td><td>A token realm written as plain HTTP is asked only when the challenge itself arrived over plain HTTP, and only on the registry's own host and port. An HTTPS request never gets a plain HTTP realm (`registry.rs:899-927`).</td></tr><tr><td>3</td><td>Redirects are followed by hand, and the `Authorization` header is dropped once a hop leaves the origin (`registry.rs:1503-1546`).</td></tr></table>
+<p>Docker Hub's challenge is known in advance. The client caches it in <code>DOCKER_HUB_CHALLENGE</code>, and <code>warm_up</code> fetches the token while two connections to the registry open (<code>registry.rs:631-634</code>, <code>966-1001</code>).</p>
 <h2>Mirrors and insecure registries</h2>
-<p><code>mirror.rs</code> parses pull-through mirrors of Docker Hub. A pull-through mirror answers for Docker Hub, so a pull can come from it instead of from Docker Hub. <code>config.rs</code> parses <code>insecure-registries</code>. The two files share one rule: a registry keeps verified HTTPS unless a person wrote a setting that says otherwise.</p>
+<p><code>mirror.rs</code> parses pull-through mirrors of Docker Hub. <code>config.rs</code> parses <code>insecure-registries</code>. The two files share one rule: a registry keeps verified HTTPS unless a person wrote a setting that says otherwise.</p>
 <p>A <code>Mirror</code> has a host, an optional path prefix and a flag for a plain HTTP address.</p>
 <pre><code class="language-rust">pub struct Mirror {
     pub host: String,
@@ -354,39 +401,45 @@ for _ in 0..PARALLEL_LAYERS.min(layers.len()) {
 <p>Source: <code>crates/kiri-image/src/config.rs:183-192</code>.</p>
 <p><code>Reach::Https</code> covers every registry that no insecure entry covers, Docker Hub included. <code>Reach::Insecure</code> covers a registry on this machine and every listed host or network (<code>config.rs:239-248</code>).</p>
 <h3>The order of attempts</h3>
-<p>The order is fixed.</p>
-<ol><li>For a Docker Hub image, the client tries each usable mirror in the order they are configured. Only HTTPS mirrors are usable by default. An HTTP mirror is usable only when its host may go without a verified certificate, which means the host is on this machine or in <code>insecure-registries</code>. So an <code>http://</code> mirror must also be listed there (<code>config.rs:256-263</code>).</li><li>A mirror is asked with no credentials, over the scheme it was written with (<code>registry.rs:1016-1031</code>).</li><li>A mirror that fails at any point hands the pull to the next mirror. The failure is reported as <code>Progress::MirrorFallback</code>, and the reason is made printable (<code>registry.rs:1106-1127</code>).</li><li>Docker Hub itself is last, with credentials (<code>registry.rs:1041-1054</code>).</li></ol>
-<p>A signed-in pull asks the mirrors only for official images under <code>library/</code>. Any other repository may be private, and its name must not reach a third party (<code>registry.rs:1041-1051</code>).</p>
+<ol><li>For a Docker Hub image this pull may mirror, the client tries each usable mirror in order. A signed-in pull may mirror only an official <code>library/</code> image; any other repository may be private, and its name must not reach a third party. An anonymous pull may mirror any Hub image.</li><li>A usable mirror is HTTPS, or HTTP when its host may go unverified, which means loopback or listed. So an <code>http://</code> mirror must be on this machine or in <code>insecure-registries</code> (<code>config.rs:256-263</code>).</li><li>A mirror is asked with no credentials, over the scheme it was written with (<code>registry.rs:1016-1031</code>).</li><li>A mirror that fails at any point hands the pull to the next mirror. The failure is reported as <code>Progress::MirrorFallback</code>, and the reason is made printable (<code>registry.rs:1106-1127</code>).</li><li>Docker Hub itself is last, with credentials.</li></ol>
+<p>A mirror pull records the name the user asked for and sets <code>Image.mirror</code>. The config and layers come from the mirror that resolved the manifest. Blob addresses use the mirror's base. A redirect may send a layer to a content delivery network (CDN), and <code>Authorization</code> is dropped off-origin (<code>registry.rs:1185-1238</code>, <code>1503-1546</code>).</p>
 <h3>The scheme rules</h3>
-<p>An insecure host is reached in one order. The client asks HTTPS first with the certificate unchecked. If HTTPS does not answer, it asks plain HTTP. The answer is remembered for <code>SCHEME_TTL</code>, 300 seconds. A host that answers neither is remembered for <code>SCHEME_FAILED_TTL</code>, 30 seconds (<code>registry.rs:739-834</code>). Docker Hub is always over verified HTTPS. The function <code>is_hub</code> covers <code>docker.io</code>, <code>index.docker.io</code>, <code>registry-1.docker.io</code>, <code>registry.hub.docker.com</code> and <code>auth.docker.io</code>, in any case and with a trailing dot (<code>config.rs:152-157</code>). No setting and no address changes that.</p>
-<p>An <code>insecure-registries</code> entry is either a host or a network. A host matches as written, so <code>registry.lan:5000</code> does not cover <code>registry.lan:5001</code> (<code>config.rs:27-34</code>, <code>210-223</code>). A network covers a registry named by an address inside it, but a name is never looked up for a network, because the address can change between the check and the connection (<code>config.rs:203-209</code>). A network must be narrow. A private range at any width is allowed. A small range anywhere is allowed: a /16 or longer for IPv4, a /48 or longer for IPv6 (<code>config.rs:90-118</code>). A network wide enough to take in the Internet is refused (<code>config.rs:43-65</code>).</p>
-<p>The following table lists the decisions.</p>
+<p>An insecure host is probed in one order. The client asks <code>https://host/v2/</code> with the certificate unchecked. An answer is any HTTP status; a connect error, timeout, name-resolution failure or Transport Layer Security (TLS) handshake failure is not. The HTTPS probe uses the unverified agent, so any status proves TLS answered. The plain-HTTP probe is stricter: 502, 503 and 504 (gateway errors) are a proxy's report, not an answer. HTTPS wins if it answers; else HTTP; if neither, the scheme stays HTTPS, so the error shows the HTTPS attempt. A found scheme lasts 300 seconds; the failed case 30. Each probe has a 10-second limit; a cancelled pull stops between them and learns nothing (<code>registry.rs:774-834</code>).</p>
+<p>Docker Hub is always over verified HTTPS. The function <code>is_hub</code> covers <code>docker.io</code>, <code>index.docker.io</code>, <code>registry-1.docker.io</code>, <code>registry.hub.docker.com</code> and <code>auth.docker.io</code>, in any case and with a trailing dot (<code>config.rs:152-157</code>).</p>
+<p>An <code>insecure-registries</code> entry is a host or a network. A host matches as written, so <code>registry.lan:5000</code> does not cover <code>:5001</code> (<code>config.rs:27-34</code>, <code>210-223</code>). A network matches only when the registry is written as an address. <code>is_insecure</code> calls <code>host_ip</code>, which parses a literal IPv4 or bracketed IPv6 address and never resolves a name (<code>config.rs:266-272</code>). So a name is never checked against a network, even if it resolves into one: it may have several addresses, and could be checked at one and reached at another. A literal has exactly one address.</p>
+<p>A network must be narrow: a private range at any width is allowed. A small range anywhere is allowed: a /16 or longer for IPv4, a /48 or longer for IPv6 (<code>config.rs:90-118</code>). A network wide enough to take in the Internet is refused (<code>config.rs:43-65</code>).</p>
 <table><tr><th>Registry host</th><th>Setting</th><th>Scheme tried first</th><th>Certificate check</th></tr><tr><td>Docker Hub name</td><td>none</td><td>HTTPS</td><td>verified</td></tr><tr><td>`ghcr.io`</td><td>none</td><td>HTTPS</td><td>verified</td></tr><tr><td>`localhost:5000`</td><td>none</td><td>HTTPS, then HTTP</td><td>unchecked on the HTTPS try</td></tr><tr><td>`registry.lan:5000`</td><td>listed host</td><td>HTTPS, then HTTP</td><td>unchecked on the HTTPS try</td></tr><tr><td>`10.1.2.3:5000`</td><td>listed network `10.0.0.0/8`</td><td>HTTPS, then HTTP</td><td>unchecked on the HTTPS try</td></tr><tr><td>`mirror.lan:5000`</td><td>mirror written `http://`, and listed</td><td>HTTP only</td><td>none</td></tr><tr><td>`mirror.example.com`</td><td>mirror written `https://`</td><td>HTTPS only</td><td>verified</td></tr></table>
 <p>Source: <code>crates/kiri-image/src/config.rs:239-263</code>, <code>crates/kiri-image/src/registry.rs:852-865</code>.</p>
-<p>A mirror failure falls through. The next figure shows the whole decision.</p>
+<p>A mirror failure falls through.</p>
 <div class="mermaid">
 flowchart TD
     A[Reference parsed] --&gt; B{Registry is Docker Hub}
-    B --&gt;|yes| C{Mirror left to try}
-    C --&gt;|yes| D[Ask mirror with no credentials]
+    B --&gt;|no| I{Host is loopback or listed insecure}
+    B --&gt;|yes| C{This pull may mirror}
+    C --&gt;|no| H[Docker Hub itself with credentials]
+    C --&gt;|yes| C2{Usable mirror left}
+    C2 --&gt;|no| H
+    C2 --&gt;|yes| D[Ask mirror with its written scheme]
     D --&gt; E{Mirror resolved and downloaded}
     E --&gt;|yes| F[Record image with mirror name]
     E --&gt;|no| G[Report mirror fallback]
-    G --&gt; C
-    C --&gt;|no| H[Docker Hub itself with credentials]
-    B --&gt;|no| I{Host is loopback or listed insecure}
+    G --&gt; C2
     I --&gt;|yes| J[HTTPS without certificate check]
     J --&gt; K{Answered}
     K --&gt;|yes| L[Done]
     K --&gt;|no| M[Plain HTTP]
-    M --&gt; L
+    M --&gt; O{Answered}
+    O --&gt;|yes| L
+    O --&gt;|no| P[HTTPS without certificate check after no answer]
     I --&gt;|no| N[Verified HTTPS]
 
 </div>
-<p>One more rule applies when a registry sends a request to another host. The registry that caused the request is the owner. Between two hosts, unchecked Transport Layer Security (TLS) or plain HTTP is allowed only when the owner is insecure and the target is the same host, a listed host, or also on this machine (<code>registry.rs:877-897</code>). A network entry alone does not make a target safe.</p>
+<h3>The owner rule</h3>
+<p>A redirect or upload <code>Location</code> starts a chain with an owner: the host that began it, the registry or mirror, fixed for every hop (<code>registry.rs:1503-1546</code>, <code>1792-1836</code>). A hop may use unchecked TLS or plain HTTP only when the owner is unverified and the target is the owner's canonical host, a listed host, or loopback with a loopback owner (<code>registry.rs:877-897</code>). A network entry does not qualify a target.</p>
 <h2>Root certificates</h2>
-<p><code>roots.rs</code> builds the set of roots every verified connection trusts. The set has two parts. The first is the system store: the macOS keychain trust settings, the Windows store, or <code>/etc/ssl</code> on Linux. The second is the Mozilla set that Kiri bundles (<code>roots.rs:1-31</code>, <code>74-77</code>). A company root that the system trusts then works for pulls and logins. A Linux host without a <code>ca-certificates</code> package still reaches Docker Hub.</p>
-<p><code>merge</code> combines the two under a mode (<code>roots.rs:61-72</code>). <code>Mode::Merged</code> is the default. <code>Mode::BundledOnly</code> is selected by <code>KIRI_TLS_ROOTS=webpki</code>, and it reads nothing from the system (<code>roots.rs:41-57</code>).</p>
+<p><code>roots.rs</code> builds the roots every verified connection trusts: the platform store and the Mozilla set that Kiri bundles (<code>roots.rs:1-31</code>, <code>74-77</code>). A company root that the platform trusts then works for pulls and logins. A Linux host without a <code>ca-certificates</code> package still reaches Docker Hub.</p>
+<p>On Linux the platform store is <code>/etc/ssl</code>. On macOS it is the keychain trust settings. On Windows the daemon runs inside the Windows Subsystem for Linux (WSL), so <code>rustls_native_certs</code> reads the Linux store under <code>/etc/ssl</code>, not the Windows store. A small helper, <code>kiri-win</code>, exports the Windows store's extra roots and its distrusted list. The daemon receives them through <code>set_host</code> (<code>roots.rs:23-30</code>, <code>166-335</code>). The Windows store reaches the engine only by that export.</p>
+<p><code>base()</code> builds the merged list once. It calls <code>merge</code>, which puts the platform roots first, then appends the bundled roots, with no deduplication (<code>roots.rs:61-72</code>). <code>Mode::Merged</code> calls the platform loader; <code>Mode::BundledOnly</code> does not, so the list is exactly the bundled set. <code>BundledOnly</code> is selected by <code>KIRI_TLS_ROOTS=webpki</code> (<code>roots.rs:41-57</code>). <code>trusted()</code> returns <code>base()</code>, or the host-adjusted list when a host's roots are set.</p>
 <pre><code class="language-rust">pub fn trusted() -&gt; Arc&lt;[CertificateDer&lt;&#x27;static&gt;]&gt; {
     let base = base();
     if mode_now() == Mode::BundledOnly {
@@ -399,32 +452,64 @@ flowchart TD
 }
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/roots.rs:313-322</code>.</p>
-<p>The system roots are read once, on first use, because reading the macOS keychain asks Security.framework about each certificate (<code>roots.rs:255-267</code>). <code>SSL_CERT_FILE</code> and <code>SSL_CERT_DIR</code> replace the platform store on every platform, as curl and OpenSSL do (<code>roots.rs:434-451</code>).</p>
+<p>The system roots are read once, on first use, because reading the macOS keychain asks Security.framework about each certificate (<code>roots.rs:255-267</code>). <code>SSL_CERT_FILE</code> and <code>SSL_CERT_DIR</code> replace the platform store, as curl and OpenSSL do (<code>roots.rs:434-451</code>). They change <code>system()</code>, and <code>system()</code> is called only in <code>Merged</code> mode. In <code>BundledOnly</code> mode they have no effect.</p>
 <h3>The "Never Trust" case</h3>
-<p>A root that an administrator distrusted must stay out, even though the bundled set contains it. macOS reports this as "Never Trust" in the user or admin trust settings. Windows reports it in the Disallowed store, or as a root whose Server Authentication Extended Key Usage (EKU) is disabled. <code>without</code> removes such roots from the merged list (<code>roots.rs:151-161</code>).</p>
-<p>The match is careful. A root can sign its own certificate, and that certificate is self-issued or self-signed. A cross-certificate has the same name and key as a root, but another certificate signs it. A distrusted self-issued root is matched by subject and public key, so a re-issued copy with new dates or a different encoding is also removed. A distrusted cross-certificate is matched as itself only, so the self-signed root it shares a key with stays (<code>roots.rs:138-149</code>, test at <code>roots.rs:562-574</code>). Linux has no distrusted list to read, so a Mozilla root removed from <code>/etc/ssl</code> is still trusted through the bundled set (<code>roots.rs:15-18</code>).</p>
-<p>On Windows the engine runs in the Windows Subsystem for Linux (WSL), away from the Windows store. A small helper, <code>kiri-win</code>, exports the Windows roots the bundled set lacks and the distrusted list. The daemon adds them with <code>set_host</code> (<code>roots.rs:23-30</code>, <code>166-335</code>). The export has caps: 1024 certificates, 16 kibibytes (KiB) per certificate, and 1536 kibibytes of Distinguished Encoding Rules (DER) bytes per list (<code>roots.rs:172-196</code>).</p>
+<p>A distrusted root stays out even when the bundled set has it. macOS reports "Never Trust" in the user or admin trust settings; Windows reports it in the Disallowed store, or as a root whose Server Authentication Extended Key Usage (EKU) is disabled. <code>without</code> removes them (<code>roots.rs:151-161</code>).</p>
+<p>A root that signs its own certificate is self-issued or self-signed. A cross-certificate has a root's name and key but another certificate signs it. A distrusted self-issued root is matched by subject and public key, so a re-issued copy also goes. A distrusted cross-certificate is matched as itself only, so the self-signed root sharing its key stays (<code>roots.rs:138-149</code>, test at <code>roots.rs:562-574</code>). Linux has no list, so a Mozilla root removed from <code>/etc/ssl</code> is still trusted through the bundle (<code>roots.rs:15-18</code>).</p>
+<p>The Windows export has caps: 1024 certificates, 16 kibibytes (KiB) per certificate, and 1536 kibibytes of Distinguished Encoding Rules (DER) bytes per list (<code>roots.rs:172-196</code>).</p>
 <p><code>tls_config</code> turns a root list into a ureq TLS configuration with the ring crypto provider.</p>
-<pre><code class="language-rust">pub fn tls_config(roots: &amp;[rustls_pki_types::CertificateDer&lt;&#x27;static&gt;]) -&gt; ureq::tls::TlsConfig {
-    ureq::tls::TlsConfig::builder()
-        .root_certs(ureq::tls::RootCerts::Specific(Arc::new(
-            roots.iter().map(|c| ureq::tls::Certificate::from_der(c.as_ref()).to_owned()).collect::&lt;Vec&lt;_&gt;&gt;(),
+<pre><code class="language-rust">use std::sync::Arc;
+use rustls_pki_types::CertificateDer;
+use ureq::tls::{Certificate, RootCerts, TlsConfig};
+
+pub fn tls_config(roots: &amp;[CertificateDer&lt;&#x27;static&gt;]) -&gt; TlsConfig {
+    TlsConfig::builder()
+        .root_certs(RootCerts::Specific(Arc::new(
+            roots.iter().map(|c| Certificate::from_der(c.as_ref()).to_owned()).collect::&lt;Vec&lt;_&gt;&gt;(),
         )))
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
         .build()
 }
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/connect.rs:56-66</code>.</p>
-<p>A separate <code>unverified_tls_config</code> disables the certificate check, and it is built only for an insecure host (<code>connect.rs:68-76</code>). <code>connect.rs</code> also races the resolved addresses with Happy Eyeballs, as browsers do. A new attempt starts every 250 milliseconds, or as soon as one fails, and the first to connect wins (<code>connect.rs:24-160</code>). This stops an IPv6 address with no working route from stalling a pull.</p>
+<p>Adapted from <code>crates/kiri-image/src/connect.rs:56-66</code>, with its imports added. In ureq 3.5.0, <code>Certificate::from_der</code> returns <code>Certificate</code>, not a <code>Result</code>.</p>
+<p>A separate <code>unverified_tls_config</code> disables the certificate check, only for an insecure host (<code>connect.rs:68-76</code>). <code>connect.rs</code> races the resolved addresses with Happy Eyeballs, so an IPv6 address with no route cannot stall a pull (<code>connect.rs:24-160</code>).</p>
 <h2>The store</h2>
-<p>The store keeps the blobs and the image index in one folder. The layout is documented in the module comment.</p>
+<p>The store keeps the blobs and the index in one folder.</p>
 <pre><code class="language-text">blobs/sha256/&lt;hex&gt;     compressed layers and configs, exactly as the registry served them
 images.json            the image index
 images.lock            held while the index is read, changed and rewritten
 tmp/                   in-flight downloads, renamed into blobs/ once verified
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/store.rs:5-10</code>.</p>
+<p>All blob kinds share <code>blobs/sha256/<hex></code>: layers, configs, raw manifests and raw indexes. No type tag is on disk; only the <code>Image</code> record tells them apart. A reader uses <code>config_digest</code>, <code>digest</code>, <code>index_digest</code> and <code>layers[].digest</code> for config, manifest, index and layers. A blob no record names cannot be classified. The comment's "compressed" describes layers; a config is JSON, stored as served. Raw manifests and indexes are kept for the build mirror (<code>registry.rs:1333-1352</code>, <code>store.rs:125-135</code>).</p>
 <p><code>Store::open</code> makes <code>blobs/sha256</code> and <code>tmp</code> when they are missing (<code>store.rs:299-310</code>). <code>digest_hex</code> accepts only a <code>sha256:</code> digest followed by 64 hexadecimal characters, so a digest can never name a path outside the store (<code>store.rs:263-270</code>). <code>blob_path</code> joins that hex under <code>blobs/sha256</code> (<code>store.rs:329-331</code>).</p>
+<h3>The image record</h3>
+<p><code>images.json</code> is a pretty-printed JSON array of <code>Image</code> objects. The structs below give <code>Image</code> and <code>Layer</code>; <code>RunConfig</code> holds five defaulted fields, listed in the table.</p>
+<pre><code class="language-rust">pub struct Image {
+    pub name: String,
+    pub digest: String,
+    #[serde(default)]
+    pub index_digest: Option&lt;String&gt;,
+    pub config_digest: String,
+    pub layers: Vec&lt;Layer&gt;,
+    pub size: u64,
+    pub platform: String,
+    #[serde(default)]
+    pub created: String,
+    pub pulled_at: u64,
+    pub config: RunConfig,
+    #[serde(default, skip_serializing_if = &quot;Option::is_none&quot;)]
+    pub mirror: Option&lt;String&gt;,
+}
+
+pub struct Layer {
+    pub digest: String,
+    pub size: u64,
+    pub media_type: String,
+}
+</code></pre>
+<p>Source: <code>crates/kiri-image/src/store.rs:33-81</code>.</p>
+<table><tr><th>Field</th><th>Type</th><th>JSON rule</th></tr><tr><td>`name`</td><td>`String`</td><td>required; the short reference the image is recorded as</td></tr><tr><td>`digest`</td><td>`String`</td><td>required; digest of the platform manifest</td></tr><tr><td>`index_digest`</td><td>`Option<String>`</td><td>written as `null` when absent; the index it came from</td></tr><tr><td>`config_digest`</td><td>`String`</td><td>required; the config blob</td></tr><tr><td>`layers`</td><td>`Vec<Layer>`</td><td>required; each has `digest`, `size`, `media_type`</td></tr><tr><td>`size`</td><td>`u64`</td><td>required; sum of compressed layer sizes</td></tr><tr><td>`platform`</td><td>`String`</td><td>required; for example `linux/arm64`</td></tr><tr><td>`created`</td><td>`String`</td><td>empty string when absent; the config's build time</td></tr><tr><td>`pulled_at`</td><td>`u64`</td><td>required; Unix seconds</td></tr><tr><td>`config`</td><td>`RunConfig`</td><td>required; `env`, `entrypoint`, `cmd`, `working_dir`, `user`, each defaulted</td></tr><tr><td>`mirror`</td><td>`Option<String>`</td><td>omitted from the JSON when absent</td></tr></table>
 <p>The index is replaced whole, never edited in place. <code>write_index</code> serializes the list and calls <code>jsonfile::replace</code>, which writes a temporary file and renames it over <code>images.json</code> (<code>store.rs:617-622</code>, <code>jsonfile.rs:53-74</code>). A reader sees the old index or the new one, never a mix.</p>
 <pre><code class="language-rust">fn write_index(&amp;self, images: &amp;[Image]) -&gt; io::Result&lt;()&gt; {
     let bytes = serde_json::to_vec_pretty(images).map_err(io::Error::other)?;
@@ -432,14 +517,15 @@ tmp/                   in-flight downloads, renamed into blobs/ once verified
 }
 </code></pre>
 <p>Source: <code>crates/kiri-image/src/store.rs:617-622</code>.</p>
-<p>Two locks protect the index. A process-wide <code>Mutex</code> serializes the threads of one process. A file lock on <code>images.lock</code> serializes processes, because the CLI opens the same store (<code>store.rs:143-154</code>, <code>400-419</code>). A third lock, <code>BLOB_LOCK</code>, does not protect the index. It serializes a blob's rename into place with a removal's check and delete (<code>store.rs:149-154</code>). A filesystem without file locks still has the process-wide lock (<code>store.rs:409-414</code>).</p>
-<p>A damaged index does not break every caller. <code>read_index</code> returns <code>Index::Corrupt</code> when the bytes do not parse (<code>store.rs:389-398</code>). <code>recover</code> moves the file aside as <code>images.json.corrupt-<seconds>-<n></code>, writes back the complete leading records that <code>salvage</code> can read, and logs at error level (<code>store.rs:429-465</code>, <code>jsonfile.rs:202-219</code>). Blobs are untouched, so a recovered image can be pulled again from cached layers. <code>index_damage</code> reports the copies and the image names that are no longer listed (<code>store.rs:472-488</code>). The daemon keeps the layers of those images while a copy exists.</p>
-<p>A config is read whole for parsing, so it has a limit. <code>MAX_CONFIG</code> is 16 mebibytes (MiB).</p>
+<p>Two locks protect the index. A process-wide <code>Mutex</code> serializes the threads of one process. A file lock on <code>images.lock</code> serializes processes, because the CLI opens the same store (<code>store.rs:143-154</code>, <code>400-419</code>). A third lock, <code>BLOB_LOCK</code>, does not protect the index. It serializes a blob's rename into place with a removal's check and delete (<code>store.rs:149-154</code>).</p>
+<p>A filesystem that reports <code>Unsupported</code> for file locks keeps only the process-wide lock (<code>store.rs:409-414</code>). The atomic rename still means no reader sees a half-written <code>images.json</code>. But two processes can read, change and rewrite the index without mutual exclusion, so one update can be lost. The process lock protects the threads of one process only.</p>
+<h3>Damage recovery</h3>
+<p>A damaged index does not break callers. <code>read_index</code> returns <code>Index::Corrupt</code> when the bytes do not parse (<code>store.rs:389-398</code>). <code>recover</code> moves the file aside as <code>images.json.corrupt-<seconds>-<n></code>, writes back the complete leading records that <code>salvage</code> can read, and logs at error level (<code>store.rs:429-465</code>, <code>jsonfile.rs:202-219</code>). Blobs are untouched, so a recovered image can be pulled again from cached layers.</p>
+<p>A config is read whole for parsing, so it has a limit. <code>MAX_CONFIG</code> is 16 MiB.</p>
 <pre><code class="language-rust">/// The most an image config may be: real ones are a few KB.
 pub const MAX_CONFIG: u64 = 16 &lt;&lt; 20;
-</code></pre>
-<p>Source: <code>crates/kiri-image/src/store.rs:25-26</code>.</p>
-<pre><code class="language-rust">pub fn read_config(&amp;self, digest: &amp;str) -&gt; std::io::Result&lt;Vec&lt;u8&gt;&gt; {
+
+pub fn read_config(&amp;self, digest: &amp;str) -&gt; std::io::Result&lt;Vec&lt;u8&gt;&gt; {
     let _pin = self.pin(digest);
     let path = self.blob_path(digest)?;
     let len = std::fs::metadata(&amp;path)?.len();
@@ -449,8 +535,10 @@ pub const MAX_CONFIG: u64 = 16 &lt;&lt; 20;
     std::fs::read(path)
 }
 </code></pre>
-<p>Source: <code>crates/kiri-image/src/store.rs:319-327</code>.</p>
-<p>The store also holds blobs for readers that are still using them. <code>Pin</code> increments a per-path count when it is made, and decrements it when it is dropped (<code>store.rs:162-184</code>). <code>remove_image</code> deletes a blob only when no remaining image names it and no pin holds it (<code>store.rs:572-615</code>). This is the reclaim path: removing an image frees every blob that no other image shares.</p>
+<p>Source: <code>crates/kiri-image/src/store.rs:25-26</code>, <code>319-327</code>.</p>
+<h3>Pins</h3>
+<p>The store holds blobs for active readers. <code>PINNED</code> is a process-global <code>Mutex<BTreeMap<PathBuf, usize>></code>, and every <code>Store</code> in the process shares it (<code>store.rs:156-184</code>). <code>Pin</code> increments a path's count when it is made, and decrements it when it is dropped. The counts are memory only and do not survive a restart. <code>BLOB_LOCK</code> is the process mutex that makes a pin and a delete atomic within the process. No pin crosses a process boundary, so a second process can delete a blob this process holds. The shared file lock protects only the index.</p>
+<p><code>remove_image</code> deletes a blob only when no remaining image names it and no pin holds it (<code>store.rs:572-615</code>). Removing an image frees every blob no other image shares.</p>
 <div class="mermaid">
 flowchart TD
     A[Blob download] --&gt; B[Write to tmp file]
@@ -459,23 +547,39 @@ flowchart TD
     C --&gt;|yes| E[Sync file]
     E --&gt; F[Take blob lock]
     F --&gt; G[Pin destination]
-    G --&gt; H{Destination already complete}
+    G --&gt; H{Destination complete with same size}
     H --&gt;|yes| I[Drop tmp]
     H --&gt;|no| J[Rename tmp into blobs sha256]
 
 </div>
 <h2>Archive, storage, cancel and small helpers</h2>
-<p><code>archive.rs</code> handles both archive families. The Docker family has <code>manifest.json</code> with <code>Config</code>, <code>RepoTags</code> and <code>Layers</code>. The OCI family has <code>index.json</code> and <code>oci-layout</code>, and its blobs live under <code>blobs/sha256/</code>. A load walks a nested OCI index down to image manifests, with a depth limit of 8 and a step limit of 1024 (<code>archive.rs:20-24</code>, <code>286-319</code>). Provenance attestation records, which name an <code>unknown</code> platform or an artifact type, are skipped (<code>archive.rs:203-209</code>). <code>media_type_of</code> reads the first bytes of a layer to tell gzip, zstd and uncompressed tar apart (<code>archive.rs:446-455</code>).</p>
-<p><code>storage.rs</code> keeps the chosen data folder in <code>~/.kiri/storage.json</code>. The folder counts only while it holds the <code>.kiri-storage</code> marker that a finished move writes. Without the marker, as when an external drive is unplugged, <code>resolve</code> returns <code>Unavailable</code> instead of making an empty store in its place (<code>storage.rs:1-10</code>, <code>112-118</code>). The choice is written with the same atomic replace as the image index (<code>storage.rs:77-83</code>). Disk usage for <code>docker system df</code>, and reclaim of the guest's unpacked layers, live in the daemon and not in this crate (<code>crates/kiri/src/daemon/ops.rs:29</code>).</p>
-<p><code>cancel.rs</code> is a cancellation token. <code>Cancel</code> holds an atomic flag and a list of weak references to the registry connections a pull is reading (<code>cancel.rs:34-43</code>). <code>cancel</code> sets the flag and shuts every connection down, so a read that is waiting ends at once (<code>cancel.rs:57-63</code>). Each pull thread enters the token, and the connection code checks it before every read and write (<code>cancel.rs:71-126</code>). A cancelled pull ends with <code>Error::Cancelled</code> before it records anything, and the blobs it finished stay for the next pull (<code>cancel.rs:1-7</code>).</p>
-<p><code>b64.rs</code> is base64 as Docker uses it. It writes the standard alphabet with padding. It reads the standard or Uniform Resource Locator (URL) safe alphabet, padded or not, because the CLI sends <code>X-Registry-Auth</code> URL-safe (<code>b64.rs:1-51</code>). <code>jsonfile.rs</code> is the crash-safe list-file writer. It writes a temporary file, syncs it when asked, renames it over the target, and syncs the folder. It also keeps damaged files as <code><name>.corrupt-*</code> copies and salvages their complete leading records (<code>jsonfile.rs:1-11</code>, <code>53-160</code>).</p>
+<p><code>archive.rs</code> handles both archive families. The Docker family has <code>manifest.json</code> with <code>Config</code>, <code>RepoTags</code> and <code>Layers</code>. The OCI family has <code>index.json</code> and <code>oci-layout</code>, and its blobs live under <code>blobs/sha256/</code>.</p>
+<p>A load walks a nested OCI index down to image manifests. Each call to <code>oci_candidates</code> is one step and walks one descriptor. <code>steps</code> starts at 0. A step count of 1024 or more stops with <code>OCI index has too many entries</code>. Each descent from an index to a nested index adds one to <code>depth</code>. A depth over 8 stops with <code>OCI index is nested too deeply</code>. A cycle re-enters with a larger depth and stops at that bound, and the step cap also bounds a wide graph (<code>archive.rs:20-24</code>, <code>286-319</code>).</p>
+<p>Provenance attestation records, which name an <code>unknown</code> platform or an artifact type, are skipped (<code>archive.rs:203-209</code>). <code>media_type_of</code> reads up to four bytes in order: gzip, then zstd, then uncompressed tar (<code>archive.rs:446-455</code>).</p>
+<pre><code class="language-rust">use std::io::{self, Read};
+
+fn media_type_of(path: &amp;std::path::Path) -&gt; io::Result&lt;&amp;&#x27;static str&gt; {
+    let mut magic = [0u8; 4];
+    let n = std::fs::File::open(path)?.read(&amp;mut magic)?;
+    Ok(match &amp;magic[..n] {
+        [0x1f, 0x8b, ..] =&gt; &quot;application/vnd.oci.image.layer.v1.tar+gzip&quot;,
+        [0x28, 0xb5, 0x2f, 0xfd] =&gt; &quot;application/vnd.oci.image.layer.v1.tar+zstd&quot;,
+        _ =&gt; &quot;application/vnd.oci.image.layer.v1.tar&quot;,
+    })
+}
+</code></pre>
+<p>Adapted from <code>crates/kiri-image/src/archive.rs:446-455</code>, with its import added.</p>
+<table><tr><th>Module</th><th>Role</th></tr><tr><td>`storage.rs`</td><td>Keeps the chosen data folder in `~/.kiri/storage.json`. The folder counts only while it holds the `.kiri-storage` marker. Without the marker, as when a drive is unplugged, `resolve` returns `Unavailable` instead of making an empty store (`storage.rs:1-10`, `112-118`). The write uses the same atomic replace as the index (`storage.rs:77-83`).</td></tr><tr><td>`cancel.rs`</td><td>Holds an atomic flag and weak references to the pull's connections. `cancel` sets the flag and shuts them down, so a waiting read ends at once (`cancel.rs:34-63`). A cancelled pull ends with `Error::Cancelled` before it records anything; finished blobs stay (`cancel.rs:1-7`).</td></tr><tr><td>`b64.rs`</td><td>Writes the standard base64 alphabet with padding. Reads the standard or Uniform Resource Locator (URL) safe alphabet, padded or not, because the CLI sends `X-Registry-Auth` URL-safe (`b64.rs:1-51`).</td></tr><tr><td>`jsonfile.rs`</td><td>Crash-safe list files: a temporary file, an optional sync, a rename, then a folder sync. Keeps damaged files as `<name>.corrupt-*` and salvages their complete leading records (`jsonfile.rs:1-11`, `53-160`).</td></tr></table>
+<p>Disk usage for <code>docker system df</code>, and reclaim of the guest's unpacked layers, live in the daemon and not in this crate (<code>crates/kiri/src/daemon/ops.rs:29</code>).</p>
 <h2>Multi-platform images</h2>
-<p>An image index lists one manifest per platform. <code>resolve</code> reads the index, matches <code>os</code> and <code>architecture</code>, and fetches exactly that manifest. The image record keeps both digests: <code>digest</code> for the platform manifest and <code>index_digest</code> for the index it came from (<code>registry.rs:1149-1179</code>, <code>store.rs:55-81</code>). <code>Image::matches</code> accepts a pull by either digest, so a later <code>kindest/node@<index digest></code> finds the image (<code>store.rs:117-123</code>).</p>
-<p><code>--platform</code> sets the <code>Platform</code> the client wants. Without it, the daemon uses <code>Platform::host_linux()</code>, which is Linux on the host's architecture. On Apple silicon that is <code>linux/arm64</code>. If the repository has no arm64 image, the daemon checks whether an amd64 image exists and whether this machine can run amd64 programs. On a Mac, that means Rosetta is installed. The daemon then pulls <code>linux/amd64</code> and tells the client it is using Rosetta (<code>crates/kiri/src/daemon/api.rs:1506-1513</code>, <code>2667-2677</code>). Rosetta is shared into the guest and registered with <code>binfmt_misc</code>, so the Linux kernel hands amd64 binaries to it (<code>crates/kiri-init/src/linux/mod.rs:727-748</code>). The share itself is described in <a href="07-vm-boot.html">VM boot</a>.</p>
+<p><code>resolve</code> reads the index, matches <code>os</code> and <code>architecture</code>, and fetches that manifest. The image record keeps both digests: <code>digest</code> for the platform manifest and <code>index_digest</code> for the index it came from (<code>registry.rs:1149-1179</code>, <code>store.rs:55-81</code>). <code>Image::matches</code> accepts a pull by either digest, so a later <code>kindest/node@<index digest></code> finds the image (<code>store.rs:117-123</code>).</p>
+<p><code>--platform</code> sets the <code>Platform</code> the client wants. Without it, the daemon uses <code>Platform::host_linux()</code>, which is Linux on the host's architecture. On Apple silicon that is <code>linux/arm64</code>. If the repository has no arm64 image, the daemon checks whether an amd64 image exists and whether this machine can run amd64 programs. On macOS it calls <code>kiri_vmm::rosetta_installed()</code>. On a Linux host, including the Windows engine in WSL, it reads <code>/proc/sys/fs/binfmt_misc</code> for an enabled rule whose magic is an x86-64 Executable and Linkable Format (ELF) header (<code>crates/kiri/src/daemon/api.rs:1506-1513</code>, <code>2667-2683</code>).</p>
+<p>Rosetta is Apple's translator for amd64 code on Apple silicon. The guest registers it with <code>binfmt_misc</code>, a Linux kernel feature that passes a file to a registered interpreter by its magic bytes. <code>kiri-init</code> mounts the Mac's <code>rosetta</code> share read-only at <code>/run/rosetta</code>, mounts <code>binfmt_misc</code> at <code>/proc/sys/fs/binfmt_misc</code>, and writes one rule for x86-64 ELF files that runs <code>/run/rosetta/rosetta</code> (<code>crates/kiri-init/src/linux/mod.rs:727-748</code>). The share itself is described in <a href="07-vm-boot.html">VM boot</a>.</p>
+<p>A third architecture has no fallback: without an arm64 or a runnable amd64 image, the pull ends with <code>NoPlatform</code>. The daemon tries amd64 only when it is available and <code>amd64_runs</code> is true.</p>
 <p>A mirror stands in for Docker Hub, so a mirror image for another platform is not Hub's answer. The client fetches the config and checks its <code>os</code> and <code>architecture</code> before any layer download. A mismatch hands the pull to the next target (<code>registry.rs:1227-1238</code>).</p>
-<p><strong>Aha:</strong> The store keeps every layer exactly as the registry served it, still compressed, and the host never unpacks it. That is the reason <code>blobs/sha256/<hex></code> holds "compressed layers and configs, exactly as the registry served them" (<code>store.rs:6</code>). The host may be macOS, and macOS cannot unpack a Linux root file system with its file owners, device nodes and whiteout deletion markers. The guest is Linux, and it unpacks each layer once, at container start. So the host does no work it cannot do, and the work is done once in the only place that can do it. The cost is a contract with the guest: the guest must decode both gzip and zstd. <code>kiri-init</code> meets it with <code>flate2::read::MultiGzDecoder</code> and <code>ruzstd</code>, and it caps expansion at 256 times the compressed size, clamped between 1 gibibyte (GiB) and 64 gibibytes, so a small digest-valid blob cannot fill the disk (<code>crates/kiri-init/src/linux/layers.rs:183-220</code>). A layer that the host cannot decode is therefore not a failure at pull time. It is a failure at start time, in the guest, with the limit that the guest enforces.</p>
+<p><strong>Aha:</strong> The store keeps every layer exactly as the registry served it, still compressed, and the host never unpacks it. That is the reason <code>blobs/sha256/<hex></code> holds "compressed layers and configs, exactly as the registry served them" (<code>store.rs:6</code>). The host may be macOS, and macOS cannot unpack a Linux root file system with its file owners, device nodes and whiteout deletion markers. The guest is Linux, and it unpacks each layer once, at container start. So the host does no unpacking, and the guest does it once. The cost is a contract with the guest: the guest must decode both gzip and zstd. <code>kiri-init</code> meets it with <code>flate2::read::MultiGzDecoder</code> and <code>ruzstd</code>, and it caps expansion at 256 times the compressed size, clamped between 1 gibibyte (GiB) and 64 gibibytes, so a small digest-valid blob cannot fill the disk (<code>crates/kiri-init/src/linux/layers.rs:183-220</code>). A layer the host cannot decode is a start failure in the guest, not a pull failure.</p>
 <h2>Source map</h2>
-<table><tr><th>Area</th><th>Source</th></tr><tr><td>Crate surface and re-exports</td><td>`crates/kiri-image/src/lib.rs`</td></tr><tr><td>Reference parsing, Docker Hub shorthand, `via`, `short`</td><td>`crates/kiri-image/src/reference.rs`</td></tr><tr><td>Client, credentials, tokens, pull, push, search, tags</td><td>`crates/kiri-image/src/registry.rs`</td></tr><tr><td>Blob store, image index, locks, recovery, `MAX_CONFIG`</td><td>`crates/kiri-image/src/store.rs`</td></tr><tr><td>Tag list paging and version order</td><td>`crates/kiri-image/src/tags.rs`</td></tr><tr><td>Mirrors</td><td>`crates/kiri-image/src/mirror.rs`</td></tr><tr><td>Insecure hosts and networks, `Reach`, `usable_mirrors`</td><td>`crates/kiri-image/src/config.rs`</td></tr><tr><td>System and bundled roots, distrust, `tls_config`</td><td>`crates/kiri-image/src/roots.rs`, `crates/kiri-image/src/connect.rs`</td></tr><tr><td>Archive save and load</td><td>`crates/kiri-image/src/archive.rs`</td></tr><tr><td>Data folder choice and marker</td><td>`crates/kiri-image/src/storage.rs`</td></tr><tr><td>Cancellation</td><td>`crates/kiri-image/src/cancel.rs`</td></tr><tr><td>Base64 and crash-safe JSON files</td><td>`crates/kiri-image/src/b64.rs`, `crates/kiri-image/src/jsonfile.rs`</td></tr><tr><td>Root and TLS tests</td><td>`crates/kiri-image/tests/host_roots.rs`, `localhost_tls.rs`, `ssl_cert_file.rs`, `webpki_mode.rs`</td></tr></table>
+<table><tr><th>Area</th><th>Source</th></tr><tr><td>Crate surface and re-exports</td><td>`crates/kiri-image/src/lib.rs`</td></tr><tr><td>Reference grammar, parsing, `via`, `short`</td><td>`crates/kiri-image/src/reference.rs`</td></tr><tr><td>Client, caches, credentials, tokens, pull, push, search, tags</td><td>`crates/kiri-image/src/registry.rs`</td></tr><tr><td>Blob store, image index and schema, locks, recovery, pins</td><td>`crates/kiri-image/src/store.rs`</td></tr><tr><td>Tag list paging and version order</td><td>`crates/kiri-image/src/tags.rs`</td></tr><tr><td>Mirrors</td><td>`crates/kiri-image/src/mirror.rs`</td></tr><tr><td>Insecure hosts and networks, `Reach`, `usable_mirrors`</td><td>`crates/kiri-image/src/config.rs`</td></tr><tr><td>System and bundled roots, distrust, `tls_config`</td><td>`crates/kiri-image/src/roots.rs`, `crates/kiri-image/src/connect.rs`</td></tr><tr><td>Archive save and load, media types, index limits</td><td>`crates/kiri-image/src/archive.rs`</td></tr><tr><td>Data folder choice and marker</td><td>`crates/kiri-image/src/storage.rs`</td></tr><tr><td>Cancellation</td><td>`crates/kiri-image/src/cancel.rs`</td></tr><tr><td>Base64 and crash-safe JSON files</td><td>`crates/kiri-image/src/b64.rs`, `crates/kiri-image/src/jsonfile.rs`</td></tr><tr><td>Root and TLS tests</td><td>`crates/kiri-image/tests/host_roots.rs`, `localhost_tls.rs`, `ssl_cert_file.rs`, `webpki_mode.rs`</td></tr></table>
 <h2>What to read next</h2>
 <ul><li><a href="01-architecture.html">Architecture</a> places <code>kiri-image</code> among the crates.</li><li><a href="07-vm-boot.html">VM boot</a> explains the Rosetta share and how the guest starts.</li><li><a href="08-guest-pid1.html">Guest PID 1</a> covers the guest that unpacks the layers.</li><li><a href="09-container-start.html">Container start</a> shows how a recorded image becomes a running container.</li><li><a href="04-docker-engine-api.html">Docker Engine API</a> maps pull, push, save, load, search and history to endpoints.</li><li><a href="13-builds-and-buildkit.html">Builds and BuildKit</a> uses the raw manifest blobs and the mirrors.</li><li><a href="12-storage-and-binds.html">Storage and binds</a> covers the data folder and reclaim in more detail.</li><li><a href="18-security-model.html">Security model</a> covers credentials, redirects and insecure hosts.</li><li><a href="00-overview.html">Overview</a> and <a href="README.html">README</a> give the whole set.</li></ul>
   </article>

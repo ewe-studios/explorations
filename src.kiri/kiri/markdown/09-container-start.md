@@ -4,7 +4,7 @@ title: Container Start
 
 # Container Start
 
-Kiri has two sides. The **daemon** is the host process that serves the Docker Engine API. The **guest** is the Linux side: a small virtual machine (VM) on macOS, or the host kernel on Linux. Its first process is a single program called the agent, and it runs as Process Identifier (PID) 1. The two sides talk over a virtual socket (vsock) in the VM, or over unix sockets on a Linux host.
+Kiri has two sides. The **daemon** is the host process that serves the Docker Engine API. The **agent** is one Rust program on the Linux side. On macOS the Linux side is a small virtual machine (VM), and the agent is its Process Identifier (PID) 1. On Linux the agent is a separate process beside the daemon, with root rights in whatever user namespace the engine has. The two sides talk over a virtual socket (vsock) in the VM, or over unix sockets in `KIRI_AGENT_DIR` on a Linux host. This document calls the Linux side and its agent the guest.
 
 A container start is one `clone3` system call from that agent straight into fresh Linux namespaces and the container's Control Group (cgroup). There is no `runc` and no container shim. `runc` is the reference program Docker normally uses to make a container, and a shim is a helper that supervises one. Kiri removes both. The cloned child is a direct child of the agent. It mounts its own root file system, drops capabilities, installs its secure computing mode (seccomp) filter and calls `execve`. Every process the agent starts, container or `docker exec`, stays its direct child, so one `waitpid` loop, the system call that collects a finished child and its status, sees every exit.
 
@@ -12,7 +12,7 @@ The source for this chapter is `crates/kiri-init/src/linux/container.rs` with it
 
 ## The Run Request and RunSpec
 
-The daemon sends one `Msg::Run(RunSpec)` for each container start (`crates/kiri-proto/src/lib.rs:92`). `RunSpec` is the complete start request. The guest receives no Docker Engine Application Programming Interface (API) objects and no command line. It receives a flat, borrowed structure. `StrList` is a borrowed string list: a count and a byte slice, read in place. Every string in `RunSpec` points into the received frame, so decoding copies nothing.
+The daemon sends one `Msg::Run(RunSpec)` for each container start (`crates/kiri-proto/src/lib.rs:92`). `RunSpec` is the complete start request: a flat, borrowed structure, with no Docker Engine Application Programming Interface (API) object and no command line. `StrList` is a borrowed string list: a count and a byte slice, read in place. Every string in `RunSpec` points into the received frame, so decoding copies nothing.
 
 ```rust
 // crates/kiri-proto/src/lib.rs:582
@@ -60,20 +60,30 @@ pub struct RunSpec<'a> {
 | `hostname` | Container hostname | `sethostname` in its UTS namespace |
 | `flags` | Start flags | Read by `prepare`, the helper that fills `Prepared` (`container.rs:1486`) |
 | `net` | Bridge, address, gateway, hosts, DNS names, options | Network setup and `/etc` files |
-| `mounts` | Bind mounts and volumes, tab separated | Applied before `pivot_root` |
+| `mounts` | Bind mounts and volumes, tab separated. The common form has three fields; a volume entry can add four | Applied before `pivot_root` |
 | `limits` | Memory, CPU, pids, shared memory, swap | Written into the cgroup |
 | `caps` | Capability mask, 0 means Docker's default | Bounding set and seccomp relaxation; the bounding set is the maximum the process may later gain |
 | `opts` | Ulimits, sysctls, devices, groups, masked paths | Parsed by `hostopts::parse` into ulimits, kernel settings, device nodes and groups |
 | `seccomp` | Compiled classic Berkeley Packet Filter (BPF) program, or empty | Installed before or after the user switch |
 
+| Type | What it is | Source |
+|------|------------|--------|
+| `NetSpec` | Network part of `RunSpec` | `lib.rs:516` |
+| `Paths` | Data directories and the cgroup root | `container.rs:63` |
+| `NetCtx` | Mutable network state given to `spawn` | `container.rs:50` |
+| `Prepared` | Everything the child needs, built before the clone | `container.rs:293` |
+| `Process` | A started container or exec, as the agent tracks it | `container.rs:74` |
+| `Teardown` | What to undo when the container exits | `container.rs:284` |
+
 Two things never reach the guest. There is no root file system path, because the guest builds the root from `layers`. Docker labels stay on the daemon, because no guest decision depends on them.
 
 The flags are a bit set (`crates/kiri-proto/src/lib.rs:481` to `:513`). `NET_HOST` removes the network namespace and `PID_HOST` removes the PID namespace. `TTY` gives the container a pseudo-terminal. `STDIN` keeps its input open; without it, the child opens `/dev/null` as file descriptor 0. `PRIVILEGED` and `NO_SECCOMP` remove the default seccomp profile but keep the host boundary, the part of the filter that protects the host. `READONLY_ROOTFS`, `REMOVE`, `INIT`, `NET_NONE` and `DNS_GATEWAY` set the behaviour their names describe.
 
-Limits have their own structure (`crates/kiri-proto/src/lib.rs:618`).
+Limits have their own structure (`crates/kiri-proto/src/lib.rs:617`).
 
 ```rust
-// crates/kiri-proto/src/lib.rs:618
+// crates/kiri-proto/src/lib.rs:617
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     pub memory_max: u64,
     /// CPU time allowed per `cpu_period` microseconds (`--cpus 1.5` is 150000/100000).
@@ -89,7 +99,7 @@ pub struct Limits {
 }
 ```
 
-The daemon has already done the Docker translation. For example, `--cpus 1.5` becomes `cpu_quota = 150000` and `cpu_period = 100000`. `--cpu-shares` is a relative weight, and the daemon converts it to `cpu_weight`. `NO_LIMIT` is `u64::MAX` (`crates/kiri-proto/src/lib.rs:633`). The guest only writes the numbers.
+The daemon has already done the Docker translation. For example, `--cpus 1.5` becomes `cpu_quota = 150000` and `cpu_period = 100000`. `--cpu-shares` is a relative weight, and the daemon converts it to `cpu_weight`. `NO_LIMIT` is `u64::MAX` (`crates/kiri-proto/src/lib.rs:633`). The guest only writes the numbers. Each zero has its own meaning: `memory_max` 0 becomes `max`, `pids_max` 0 becomes `max`, `cpu_quota` 0 becomes `max` with `cpu_period` 0 taken as 100000, `cpu_weight` 0 becomes 100, `shm_size` 0 leaves the 64 MiB default, and `swap_max` 0 means no swap while `NO_LIMIT` means `max`.
 
 ## The Start Sequence
 
@@ -98,7 +108,7 @@ The daemon has already done the Docker translation. For example, `--cpus 1.5` be
 ```mermaid
 sequenceDiagram
     participant D as Daemon
-    participant A as Agent PID 1
+    participant A as Agent
     participant K as Linux Kernel
     participant C as Container Child
     D->>A: Msg Run with RunSpec
@@ -147,7 +157,7 @@ pub fn spawn(spec: &RunSpec<'_>, paths: &Paths, net: NetCtx<'_>) -> io::Result<P
     let undo = Teardown { base: base.clone(), cgroup: cgroup.clone(), remove, loop_mounts: Vec::new() };
 ```
 
-The cgroup is made next. A previous run can leave sub-cgroups, because Kubernetes and Docker in Docker create them. The agent removes the old tree first (`container.rs:562`). It then creates the directory, writes the limits and opens a descriptor on the directory.
+The cgroup is made next. Kubernetes and Docker in Docker leave sub-cgroups, so the agent removes the old tree first (`container.rs:562`). It creates the directory, writes the limits and opens a descriptor on it.
 
 ```rust
 // crates/kiri-init/src/linux/container.rs:562
@@ -187,9 +197,11 @@ The start therefore waits only `ROOT_READY_WAIT`, which is 20 milliseconds (`con
         Ok(RootWord::NotYet) if prepared.tty => {
 ```
 
+`RootWord` is what the pipe reports: `Ready`, `Ended` or `NotYet` (`container.rs:386`). `Root` is the container's public standing: `Ready`, `Starting` or `Ended` (`container.rs:128`). `Root::Ended` is set when `RootWord::Ended` arrives or the child reports a failure.
+
 Past that wait, the daemon gets `Started` with `starting: true`. It asks again with `Msg::AwaitStart { id }`, which the agent answers from `await_start` (`agent.rs:1129`). An unentered process accepts no exec or copy, and its output is not read.
 
-Two more rules protect the fill. `Process::wait_root` waits without a timeout for a child that has said it is filling a volume, so a stop never leaves the volume half full (`container.rs:157`). A half-full volume is never filled again. `CancelStart` calls `Process::cancel` (`container.rs:170`). That function stops every process in the cgroup by writing `cgroup.freeze`, kills a child that has not begun a fill at once, and only sets the `cancelled` flag on a filling child. `settle_roots` then kills that child when the fill is done (`agent.rs:1085`).
+Two more rules protect the fill. `Process::wait_root` both answers and, for one case, blocks (`container.rs:157`). It first polls with a zero timeout through `Process::root`. If the child is still starting and has said it is filling a volume, it waits with no timeout until the fill ends. The `Kill` handler uses it as a predicate, `p.run.wait_root() != Root::Ended` (`agent.rs:593`). A normal process answers at once; a filling child stalls the single-threaded loop until the fill is done, and that stall is accepted so the fill is never cut short. The volume's record is its own directory: `apply_mount` calls `copy_tree` only when `fs::read_dir(src_path).next().is_none()` (`container.rs:2256`). A fill that stopped half-way leaves files there, so the check refuses a second fill. `CancelStart` calls `Process::cancel` (`container.rs:170`). That function stops every process in the cgroup by writing `cgroup.freeze`, kills a child that has not begun a fill at once, and only sets the `cancelled` flag on a filling child. `settle_roots` then kills that child when the fill is done (`agent.rs:1085`).
 
 ## clone3 and CLONE_INTO_CGROUP
 
@@ -211,6 +223,29 @@ The clone call is short, but every flag matters (`container.rs:679`).
     }
     let args = CloneArgs { flags, exit_signal: libc::SIGCHLD as u64, cgroup: cgroup_fd.as_raw_fd() as u64, ..Default::default() };
 ```
+
+The argument structure is a direct copy of the kernel's `struct clone_args`.
+
+```rust
+// crates/kiri-init/src/linux/sys.rs:500
+#[repr(C)]
+#[derive(Default)]
+pub struct CloneArgs {
+    pub flags: u64,
+    pub pidfd: u64,
+    pub child_tid: u64,
+    pub parent_tid: u64,
+    pub exit_signal: u64,
+    pub stack: u64,
+    pub stack_size: u64,
+    pub tls: u64,
+    pub set_tid: u64,
+    pub set_tid_size: u64,
+    pub cgroup: u64,
+}
+```
+
+`#[repr(C)]` keeps the field order and `u64` width that the kernel reads. `clone3` passes `size_of::<CloneArgs>()` as the size, so the kernel reads exactly these fields.
 
 `CLONE_INTO_CGROUP` is the value `0x2_0000_0000` (`sys.rs:516`). The `cgroup` field of `clone_args` holds a descriptor on the container's cgroup directory. The kernel places the new process in that cgroup before the child runs one instruction. `prepared.cgroupns_host` says `--cgroupns host`. `prepared.net_join` holds the network namespace descriptor to join, and `pid_join` holds the PID namespace descriptor to join; both are empty when the container gets its own.
 
@@ -262,7 +297,7 @@ A kernel without `clone3`, or a seccomp filter on the agent that answers `ENOSYS
 
 `CLONE3_STATE` caches the answer for the whole process: 1 means `clone3` works, 2 means it does not. Later starts read it through `clone3_works()` and skip the fallback pipe (`sys.rs:562`).
 
-`clone(2)` cannot place the child in a cgroup and cannot create a cgroup namespace. The parent then writes the child's PID into `cgroup.procs` and signals a pipe, and the child unshares the cgroup namespace itself.
+`clone(2)` cannot place the child in a cgroup before the child runs, so a cgroup namespace made at the clone would be rooted at the agent's cgroup. The wrapper therefore removes `CLONE_NEWCGROUP` (`sys.rs:536`). The parent writes the child's PID into `cgroup.procs`, signals the pipe, and the child then calls `unshare(CLONE_NEWCGROUP)`.
 
 ```rust
 // crates/kiri-init/src/linux/container.rs:779
@@ -285,7 +320,7 @@ A kernel without `clone3`, or a seccomp filter on the agent that answers `ENOSYS
 flowchart TD
     A[Agent calls clone3] --> B{clone3 accepted}
     B -->|yes| C[Child in cgroup and namespaces]
-    B -->|no ENOSYS or EPERM| D[Parent uses clone2]
+    B -->|no ENOSYS or EPERM| D[Parent uses clone syscall]
     D --> E[Parent writes pid to cgroup.procs]
     E --> F[Parent writes one byte to cgroup pipe]
     F --> G[Child unshares cgroup namespace]
@@ -321,7 +356,24 @@ The network namespace has two escapes. `--network host` shares the virtual machi
     }
 ```
 
-`net.join_pid` is how the target's PID reaches the guest. The agent loop looks up the target in its process table by id with `netns_pid` (`agent.rs:1064`) and puts that PID in `NetCtx.join_pid` before it calls `spawn`. The child calls `setns` on the opened `/proc/<pid>/ns/net` after the clone (`container.rs:2601`). The `/etc/hosts`, `/etc/resolv.conf` and `/etc/hostname` files are the target's files, as Docker does (`container.rs:1539`). The `netns` inode tells teardown whether the namespace outlives this container. The agent compares it with every live process: `p.run.netns != 0 && procs.values().any(|o| o.exited.is_none() && o.run.netns == p.run.netns)` (`agent.rs:1376`). A shared namespace keeps its addresses, so the veths are deleted here (`container.rs:1296`).
+The agent loop looks up the target by id with `netns_pid` and passes its PID in `NetCtx.join_pid` before it calls `spawn` (`agent.rs:1064`). The child calls `setns` on the opened `/proc/<pid>/ns/net` after the clone (`container.rs:2601`). For `/etc/hosts`, `/etc/resolv.conf` and `/etc/hostname`, the guest does not copy the target's files. `write_etc_files` returns each target's generated source, `/run/kiri/<target>/{hosts,resolv.conf,hostname}`, and the destination `etc/<name>` (`container.rs:1539`). The child bind-mounts each source over that file in its root (`bind_file`, `container.rs:2468`). The target's own `/etc/hosts` is a bind of the same source, so both containers see one file.
+
+Before teardown, the agent checks whether the namespace outlives this container by comparing the `netns` inode with every live process: `p.run.netns != 0 && procs.values().any(|o| o.exited.is_none() && o.run.netns == p.run.netns)` (`agent.rs:1376`). The decision has two branches.
+
+```rust
+// crates/kiri-init/src/linux/container.rs:1296
+pub fn teardown(p: &Process, netns_shared: bool) {
+    if netns_shared {
+        for (_, v) in &p.veths {
+            let _ = net::detach(v);
+        }
+    } else {
+        let host_veths: Vec<String> = p.veths.iter().map(|(_, v)| v.clone()).collect();
+        net::retire(&host_veths);
+    }
+```
+
+`netns_shared` is true when another live process still uses this network namespace. Then the veths are detached now, because that namespace would otherwise keep their addresses alive. When no one shares it, they are retired: the next container plugged into that bridge deletes them.
 
 `--pid container:<name>` is different. A `setns` on a PID namespace changes only where the caller's next children go. The agent enters the target namespace just around the clone, then restores its own (`container.rs:696`).
 
@@ -369,9 +421,9 @@ The child does the mount work, not the parent (`container.rs:2568`).
     }
 ```
 
-`close_first` is computed before the clone by `sys::close_ranges(&child_fds(...))`: it lists the descriptor ranges the child must close. `report_fd` names where the child reports a failure: its standard error, or the terminal socket. `child_fail` writes `kiri: cannot start container: <reason>` there and exits 127. `p.host` is a `HostApplied` value that holds the ulimits, supplementary groups, device nodes and masked paths parsed from `opts`.
+`child_fds` names every field of `Prepared` and lists the descriptors the child keeps: its standard streams, the network namespace to join, and the three pipes (`container.rs:2518`). A field added to `Prepared` makes the compiler ask about it there. `sys::close_ranges` turns that keep list into ranges, and `close_first` holds them. `report_fd` names where the child reports a failure: its standard error, or the terminal socket. `child_fail` writes `kiri: cannot start container: <reason>` there and exits 127. `p.host` is a `HostApplied` value that holds the ulimits, supplementary groups, device nodes and masked paths parsed from `opts`. The agent's lock on the data directory is `agent.lock`, an `flock` taken at boot by `take_over` (`mod.rs:341`). A cloned child inherits the locked descriptor, so the lock stays held until the child execs or dies.
 
-The close comes first. The child inherited a copy of every agent descriptor. A held DNS socket keeps an address bound after its network is removed, other containers' stdin never ends, and the agent's lock on the data directory stays taken. So the child keeps only its standard streams and the pipes it needs.
+The close comes first. The child inherited every agent descriptor: a held DNS socket keeps an address bound after its network is removed, other containers' stdin never ends, and the data-directory lock stays taken. So it keeps only its standard streams and pipes.
 
 Then it makes mount events private, joins the target network namespace if given, enters the root directory and opens it for confined lookups.
 
@@ -412,7 +464,7 @@ pub(super) fn mount_rootfs(paths: &Paths, id: &str, image_layers: &[&str], writa
     let (upper, work, rootfs) = (base.join("upper"), base.join("work"), base.join("rootfs"));
 ```
 
-The three directories are `upper`, `work` and `rootfs` under `<containers>/<id>`. The lowers are the layer directories, made relative to the agent's working directory so the option string stays short (`container.rs:1062`). A layer that appears twice in the image is used once, because overlayfs refuses a repeated lower with `ELOOP` (`container.rs:1074`). An image with no layers gets an empty folder as its lower, so the container fails at exec as Docker's does, not at mount (`container.rs:1083`).
+The directories are `upper`, `work` and `rootfs` under `<containers>/<id>`. The lowers are layer directories, relative to the agent's working directory so the option string stays short (`container.rs:1062`). A repeated layer is used once, because overlayfs refuses it with `ELOOP` (`container.rs:1074`). An image with no layers gets an empty folder as its lower, so it fails at exec as Docker's does (`container.rs:1083`).
 
 ```rust
 // crates/kiri-init/src/linux/container.rs:1008
@@ -421,7 +473,7 @@ fn overlay_features(plain: bool) -> &'static str {
 }
 ```
 
-`plain` is a property of the writable layer. A fresh base is marked at creation (`container.rs:1090`); an existing base is marked by `plain_upper` while its upper directory is empty (`container.rs:970`). The marker means the upper directory holds whole files and whole renamed directories. A layer with redirects or metadata-only copies cannot be read that way by `docker diff` and `docker commit`, so it keeps the kernel's defaults.
+`plain` is a property of the container's writable layer, the `upper` directory. It is not an image layer. The marker is an empty file named `upper-plain` in `<containers>/<id>/`, beside `upper`, `work` and `rootfs`. A fresh base writes it at creation (`container.rs:1090`); an existing base gets it from `plain_upper`, which returns true when `marker.exists()` or writes it while `upper` is empty (`container.rs:970`). The marker means the upper directory holds whole files and whole renamed directories. A writable layer with redirects or metadata-only copies cannot be read that way by `docker diff` and `docker commit`, so it keeps the kernel's defaults.
 
 `index=off` is always set. With `index` on, a second mount of an upper directory still in use fails with `EBUSY`, and a copy into a created container mounts it while the last mount is being let go.
 
@@ -433,7 +485,7 @@ fn overlay_features(plain: bool) -> &'static str {
 
 `sys::mount_overlay` handles a long lower list. The kernel copies mount options into one page and cuts the rest, so an overlay of many layers would lose the lowest ones (`sys.rs:38`). When the options do not fit, the function names the lowers by short links in a folder beside the target. It then forks a helper process, not the container child, that changes to that folder and makes the mount (`sys.rs:50`).
 
-Writable containers get an extra check. Linux overlayfs can fall back to a read-only mount and still return success when its work directory fails (`container.rs:1012`). Kiri checks the backing directory and the mounted root for `ST_RDONLY` or `emergency_ro`. On a fresh base it also calls `is_statvfs_readonly`, which catches the silent fallback. A read-only result unmounts the root and fails the start (`container.rs:1101`).
+Writable containers get an extra check. Linux overlayfs can fall back to a read-only mount and still return success when its work directory fails (`container.rs:1012`). Kiri checks the backing directory and the mounted root for `ST_RDONLY` or `emergency_ro`, and calls `is_statvfs_readonly` on a fresh base. A read-only result unmounts the root and fails the start (`container.rs:1101`).
 
 After the mounts, the child switches its root.
 
@@ -597,7 +649,7 @@ pub fn apply_limits(dir: &Path, l: &Limits) -> io::Result<()> {
 }
 ```
 
-`--memory` becomes `memory.max`. `--memory-swap` becomes `memory.swap.max`, where the protocol's `NO_LIMIT` becomes `max`. `--cpus` becomes the quota and period in `cpu.max`. `--cpu-shares` becomes `cpu.weight`, clamped to 1 through 10000, with 100 as the default. `--pids-limit` becomes `pids.max`. A zero field means no limit. `swap_max` is the exception: `0` means no swap, and `NO_LIMIT`, which is `u64::MAX`, means no limit.
+`--memory` becomes `memory.max`. `--memory-swap` becomes `memory.swap.max`, where the protocol's `NO_LIMIT` becomes `max`. `--cpus` becomes the quota and period in `cpu.max`. `--cpu-shares` becomes `cpu.weight`, clamped to 1 through 10000, with 100 as the default. `--pids-limit` becomes `pids.max`. Zero follows the per-field rules given with `Limits`: `memory_max`, `cpu_quota` and `pids_max` mean no limit, `cpu_period`, `cpu_weight` and `shm_size` fall back to a default, and `swap_max` 0 means no swap.
 
 `docker update` reaches the same function (`agent.rs:739`). `docker pause` uses `cgroup::freeze`, which writes `cgroup.freeze` and waits for `cgroup.events` to report `frozen 1` (`cgroup.rs:58`).
 
@@ -648,6 +700,8 @@ The child drops every capability not in its mask from the bounding set while it 
     }
 ```
 
+The code drops only the bounding set. It never calls `capset`, and the inheritable and ambient sets start empty and stay empty. Until `execve` the child still holds the agent's full set, but it runs only Kiri's own code. Linux computes the sets again at `execve`: for a root container the file's permitted set counts as all ones, so the new permitted and effective sets become the kept mask. A non-root user switch clears permitted, effective and ambient. A default root container therefore holds the fourteen Docker capabilities and no others; a non-root container holds none.
+
 The seccomp choice has three branches.
 
 ```rust
@@ -663,9 +717,9 @@ The seccomp choice has three branches.
     .unwrap_or_else(|e| fail("seccomp", e));
 ```
 
-`Prepared` keeps two things apart. `p.seccomp` is a boolean: apply the built-in default filter. `p.profile` holds a custom program's bytes and is empty when there is none. An empty profile means `p.seccomp` decides between the built-in default and only the boundary. `install` builds a deny list from `denied()` (`seccomp.rs:113`). A denied call is allowed again when the container holds the capability that makes it legitimate; `mount` needs `CAP_SYS_ADMIN`. `install` with `None` installs only the boundary, as for `--privileged`.
+`Prepared` keeps two things apart. The two `seccomp` fields share a name but not a type: `RunSpec.seccomp` carries the program's bytes; `Prepared.seccomp` is a boolean that `prepare` derives from the flags (`container.rs:1520`), and it means apply the built-in default filter. `p.profile` holds a custom program's bytes and is empty when there is none. An empty profile means `p.seccomp` decides between the built-in default and only the boundary. `install` builds a deny list from `denied()` (`seccomp.rs:113`). A denied call is allowed again when the container holds the capability that makes it legitimate; `mount` needs `CAP_SYS_ADMIN`. `install` with `None` installs only the boundary, as for `--privileged`.
 
-A custom profile is a program the daemon compiled for the guest's architecture. `install_profile` decodes it and stacks it on top of the boundary.
+A custom profile is a program the daemon compiled for the guest. `install_profile` decodes it and stacks it on the boundary.
 
 ```rust
 // crates/kiri-init/src/linux/seccomp.rs:321
@@ -678,13 +732,13 @@ pub fn install_profile(program: &[u8]) -> io::Result<()> {
 
 Filters stack, and the most restrictive answer wins. The boundary goes first and the profile last, so a profile that denies `seccomp` still starts. `no-new-privileges` moves the profile to just before `execve`; the boundary stays early.
 
-The boundary always refuses vsock sockets with `EAFNOSUPPORT` (`seccomp.rs:238`), because vsock is not namespaced and a socket would reach the host's relay ports past `--network none`. The default program also answers `ENOSYS` to `clone3` for a container without `CAP_SYS_ADMIN` (`seccomp.rs:271`). That filter runs in the container, after the clone that made it, so a program inside that calls `clone3` through libc gets `clone(2)`, whose flags a filter can read. The install also asks the kernel to skip the Speculative Store Bypass mitigation, which guards a process against itself and not containers against each other (`seccomp.rs:31`).
+The boundary always refuses vsock sockets with `EAFNOSUPPORT` (`seccomp.rs:238`), because vsock is not namespaced and a socket would reach the host's relay ports past `--network none`. The default program also answers `ENOSYS` to `clone3` for a container without `CAP_SYS_ADMIN` (`seccomp.rs:271`). That filter runs in the container, after the clone that made it, so a program inside that calls `clone3` through libc gets `clone(2)`, whose flags a filter can read. The install passes `SECCOMP_FILTER_FLAG_SPEC_ALLOW`. The source comment gives the reason: without it the kernel turns on the Speculative Store Bypass mitigation for every filtered task, which is a firmware call on each context switch in a VM, and that mitigation guards a process against itself rather than containers against each other (`seccomp.rs:31`).
 
 The policy itself, its honest limits and the trust boundaries are in [18-security-model.md](18-security-model.md).
 
 ## Terminals
 
-A pseudo-terminal (pty) is allocated inside the container, not by the agent, so `tty`, job control and `/dev/console` see a terminal in the container's own `/dev/pts` mount.
+A pseudo-terminal (pty) is allocated inside the container, not by the agent, so `tty`, job control and `/dev/console` see a terminal in the container's own `/dev/pts` mount. (`libc::Ioctl` is libc's integer type for an `ioctl` request number.)
 
 When the TTY flag is set, `stdio` makes a socket pair and no pipes (`container.rs:458`). The child opens the pty after its mount work in `finish_child` and sends the master descriptor back over the socket. `console` is true for a container start and false for an exec. `bind_console` bind-mounts the pty slave over `/dev/console`, so what an init program writes there reaches the terminal.
 
@@ -773,7 +827,7 @@ The mount namespace is last in the array, because entering it also moves the pro
     let mut cloned = unsafe { sys::clone3(&args) };
 ```
 
-A container that manages its own cgroups, such as Docker in Docker or BuildKit, moves its processes into sub-cgroups. Its own cgroup then takes no processes, and the clone fails with `ResourceBusy`. The agent retries with the cgroup where the init lives, as runc does (`container.rs:1174`). `proc_cgroup` finds it: it reads `/proc/<pid>/cgroup`, takes the `0::` line and joins the relative path to the cgroup root (`container.rs:1252`).
+A container that manages its own cgroups, such as Docker in Docker or BuildKit, moves its processes into sub-cgroups. Its own cgroup then takes no processes, and the clone fails with `EBUSY`, which Rust reports as `io::ErrorKind::ResourceBusy`. The agent retries with the cgroup where the init lives, as runc does (`container.rs:1174`). `proc_cgroup` finds it: it reads `/proc/<pid>/cgroup`, takes the `0::` line and joins the relative path to the cgroup root (`container.rs:1252`).
 
 The child calls `exec_child`, which joins the remaining namespaces, changes to `/`, and then runs the same `finish_child` path as a container start, without a console (`container.rs:2692`). The container's ulimits and supplementary groups apply to an exec too.
 
@@ -801,7 +855,9 @@ A signal from the host is one `Msg::Kill { id, signal }` frame. The agent finds 
                 }
 ```
 
-The signal reaches the container's PID 1. If that process runs with `--init`, the agent's own init code in `pid1::run` blocks the forwardable signals, waits, forwards them to the program and reaps orphans (`container.rs:2862`, `pid1.rs:15`). Without `--init`, the program is PID 1, and the kernel discards a signal that PID 1 has no handler for. `settle_roots` runs once per agent loop: it checks starting roots, tears down a start that failed, and kills a cancelled fill (`agent.rs:1085`).
+The signal reaches the container's first process. In its own PID namespace that process is PID 1. With `--pid host` it holds a PID in the agent's namespace, and with `--pid container:` a PID in the other container's namespace; it is still the process the agent cloned for this container.
+
+With `--init`, the program is not exec'd directly. In `finish_child`, `console && p.init` calls `super::pid1::run` in place of `execve` (`container.rs:2862`). `pid1::run` forks: the child execs the program, and the cloned process stays as PID 1, blocks the forwardable signals, takes them with `sigtimedwait`, forwards them to the program, reaps orphans and exits with the program's status (`pid1.rs:15`). Without `--init`, the program itself is the first process, and the kernel discards a signal it has no handler for. `settle_roots` runs once per agent loop: it checks starting roots, tears down a start that failed, and kills a cancelled fill (`agent.rs:1085`).
 
 The wait and the escalation live in the daemon, not the guest. Docker's stop sends the image's `STOPSIGNAL`, or `SIGTERM` when the image has none (`engine.rs:5738`). It waits for the container's `stop_timeout`, or `DEFAULT_STOP_TIMEOUT`, which is 10 seconds (`engine.rs:1615`). It then sends `SIGKILL` and waits up to 10 more seconds for the exit to be recorded (`engine.rs:5753`).
 
@@ -835,7 +891,7 @@ fn reap(procs: &mut HashMap<libc::pid_t, Proc>) {
 }
 ```
 
-Every process the agent creates, including copy children and the disk trim child, is its direct child, so one loop reaps all of them. After reaping, `finish` sends `Msg::Exited` with the code and timings, unregisters DNS names, drops the container's DNS listener and tears the container down (`agent.rs:1361`). A process killed by a signal reports `128 + signal`, which is Docker's convention.
+Every process the agent creates, including copy and trim children, is its direct child, so one loop reaps all of them. After reaping, `finish` sends `Msg::Exited` with the code and timings, unregisters DNS names, drops the container's DNS listener and tears the container down (`agent.rs:1361`). A process killed by a signal reports `128 + signal`, which is Docker's convention.
 
 ## File Copy Without a Shell
 
@@ -858,7 +914,7 @@ pub struct CopySpec<'a> {
 
 `CopySpec.op` selects the work (`crates/kiri-proto/src/lib.rs:284`): `IN` (1) unpacks an archive, `OUT` (2) sends one out, `STAT` (3) sends metadata, `DIFF` (4) lists changes, `EXPORT` (5) sends the whole filesystem, `COMMIT` (6) sends the writable layer as an OCI tar, and `UPPER` (7) installs a writable layer from another engine.
 
-The agent forks a child for each connection, so a large archive never stalls the event loop (`copy.rs:45`). The fork is safe because the agent is single-threaded, so the child gets a consistent copy of memory; the trim note below forbids a thread, not a process. The child does not mount an overlay. It asks the agent over a private socket pair, and the agent answers with `roots::acquire` or `roots::hold` (`copy.rs:103`). The letter `m` means mount the root from the given layers, or share an existing mount. The letter `h` means hold a running container's mount. `acquire` mounts for the first user; `hold` fails when nothing is mounted.
+The agent forks a child for each connection, so a large archive never stalls the event loop (`copy.rs:45`). The fork is safe because the agent is single-threaded, so the child gets a consistent copy of memory; the trim note below forbids a thread, not a process. The child does not mount an overlay. It asks the agent over a private socket pair (`copy.rs:103`). `m` means mount from the given layers or share an existing mount; `h` means hold a running container's mount. `acquire` mounts for the first user; `hold` fails when nothing is mounted.
 
 ```rust
 // crates/kiri-init/src/linux/copy.rs:285
@@ -887,9 +943,9 @@ Path escape gets three defences.
 
 A final symlink that points outside is therefore replaced, not followed, and an absolute link in a parent component is resolved inside the chroot.
 
-The native window's file browser uses `fsview`, which opens every path with `openat2` and `RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS` (`fsview.rs:39`), so the container's root is `/` even for its symlinks. It hides the kernel's filesystems, such as `/proc` and `/sys`, and reads only regular files, because opening a FIFO or a device could block the agent.
+The file browser in Kiri's desktop window uses `fsview`, which opens every path with `openat2` and `RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS` (`fsview.rs:39`), so the container's root is `/` even for its symlinks. It hides the kernel's filesystems, such as `/proc` and `/sys`, and reads only regular files, because opening a FIFO or a device could block the agent.
 
-`tarnum` is the fourth helper. Some archives leave number fields empty. `GoNumbers` writes them as zero and recomputes the checksum, only for a header whose checksum is already right (`tarnum.rs:22`).
+`tarnum` is the fourth helper of this section, after `copy`, `inroot` and `fsview`. Some archives leave number fields empty. `GoNumbers` writes them as zero and recomputes the checksum, only for a header whose checksum is already right (`tarnum.rs:22`).
 
 ## Volumes and Mounts at Start
 
@@ -899,13 +955,13 @@ Mounts are parsed before the clone and applied by the child before `pivot_root` 
 
 A new volume is filled from the image at the mount point. `apply_mount` finds the image's folder through a detached copy of the root made with `open_tree`, so the copy comes from the image and not from a bind over it (`container.rs:2227`). `copy_tree` uses descriptors only: `mkdirat`, `openat` with `O_EXCL | O_NOFOLLOW`, `symlinkat`, `fchown` and `fchmod` (`container.rs:2333`). What is already in the volume wins.
 
-`transport` chooses the channel. In the VM it is vsock; on a Linux host the same ports are unix sockets named `g<port>.sock` and `h<port>.sock` in `KIRI_AGENT_DIR` (`transport.rs:41`, `transport.rs:67`).
+`transport` chooses the channel. In the VM it is vsock; on a Linux host the same ports are unix sockets in `KIRI_AGENT_DIR` (`transport.rs:41`, `transport.rs:67`). The agent listens for the host on `g<port>.sock`, with `g` for guest side. It dials the daemon on `h<port>.sock`, with `h` for host side.
 
 `devices` attaches a cgroup device filter before the clone (`devices.rs:177`). It is an extended Berkeley Packet Filter (eBPF) program of type `BPF_PROG_TYPE_CGROUP_DEVICE`. Its rules allow making any node and using the standard character devices, but deny block device reads and writes, which would otherwise expose the host's disks. If the kernel cannot attach it, the agent drops `CAP_MKNOD` and remounts the root `nodev`.
 
 `disk` grows the ext4 file system on the data disk to its backing device's size. It reads the superblock, compares the block count with the device size, and calls `EXT4_IOC_RESIZE_FS` when there is more space (`disk.rs:38`).
 
-`trim` returns unused ext4 blocks to the Mac's sparse VM disk. It runs `FITRIM` in a forked child, first after 15 seconds and then hourly (`trim.rs:9`, `trim.rs:30`). It is a child, not a thread: a process with more than one thread cannot safely call `setuid`.
+`trim` returns unused ext4 blocks to the Mac's sparse VM disk. It runs `FITRIM` in a forked child, first after 15 seconds and then hourly (`trim.rs:9`, `trim.rs:30`). It is a child, not a thread, because the agent must stay single-threaded: container children are made with `clone3` without `CLONE_VM`, and a copied agent that still counts a thread fails or hangs in `setuid` (`trim.rs:26`). A fork adds no thread.
 
 `usb` makes a Universal Serial Bus (USB) device captured on the Mac appear in the VM. The Mac speaks USB over Internet Protocol (USB/IP) on one vsock connection. The agent picks a free `vhci_hcd` port, answers with its number, and hands the socket to the kernel through vhci's `attach` file (`usb.rs:52`).
 
@@ -915,7 +971,7 @@ A new volume is filled from the image at the mount point. `apply_mount` finds th
 
 On macOS the benefit is large: a host that unpacked layers itself would need a Linux file system implementation on the Mac, or a shared folder that loses ownership and extended attributes. Kiri avoids both. The cost is guest CPU and disk during unpack, bounded four ways: `LayerQuery` makes each layer cross once, a temporary directory and a rename keep a half-written layer from looking complete, `sync_fs`, which calls `syncfs`, and a `.done` marker make it durable, and the expansion cap stops a decompression bomb.
 
-**Aha:** `clone3` with `CLONE_INTO_CGROUP` puts the process in its cgroup before it executes a single instruction. A separate write to `cgroup.procs` after a fork leaves a window: the process has no memory limit, no PID limit and no device filter, and another process could move it. The atomic clone removes that window. It is why the filter is in force for the first instruction, and why the limits apply from the start. The fallback pays for the window with a pipe and a wait.
+**Aha:** `clone3` with `CLONE_INTO_CGROUP` puts the process in its cgroup before it executes a single instruction. A separate write to `cgroup.procs` after a fork leaves a window: the process has no memory limit, no PID limit and no device filter, and another process could move it. The atomic clone removes that window: the filter is in force for the first instruction, and the limits apply from the start. The fallback pays for the window with a pipe and a wait.
 
 ## Source Map
 
@@ -924,11 +980,9 @@ On macOS the benefit is large: a host that unpacked layers itself would need a L
 | Start entry and cleanup | `crates/kiri-init/src/linux/container.rs` | 543, 552, 562, 579 |
 | clone3 flags and arguments | `crates/kiri-init/src/linux/container.rs` | 679 to 711 |
 | clone3 wrapper and fallback | `crates/kiri-init/src/linux/sys.rs` | 502 to 594 |
-| Child setup order | `crates/kiri-init/src/linux/container.rs` | 2568 to 2686 |
-| Shared finish path | `crates/kiri-init/src/linux/container.rs` | 2725 to 2881 |
+| Child setup and finish | `crates/kiri-init/src/linux/container.rs` | 2568 to 2686, 2725 to 2881 |
 | Capability drop and seccomp choice | `crates/kiri-init/src/linux/container.rs` | 2783 to 2811 |
 | Root overlay and pivot | `crates/kiri-init/src/linux/container.rs` | 1008, 1039 to 1118, 2641 |
-| One mount per container | `crates/kiri-init/src/linux/roots.rs` | 113 |
 | Layers: receive, decoders, whiteouts | `crates/kiri-init/src/linux/layers.rs` | 36 to 269 |
 | Cgroup limits | `crates/kiri-init/src/linux/cgroup.rs` | 19 to 55 |
 | Seccomp deny list and install | `crates/kiri-init/src/linux/seccomp.rs` | 113 to 189, 311 to 349 |
@@ -937,11 +991,9 @@ On macOS the benefit is large: a host that unpacked layers itself would need a L
 | Exit reporting and reaping | `crates/kiri-init/src/linux/agent.rs` | 1361, 1434 |
 | File copy | `crates/kiri-init/src/linux/copy.rs` | 45, 103, 267, 355, 395, 492 |
 | Confined path lookup | `crates/kiri-init/src/linux/inroot.rs` | 63 to 114 |
-| Browser path lookup | `crates/kiri-init/src/linux/fsview.rs` | 39, 127, 169 |
+| Browser path lookup | `fsview.rs` | 39 |
 | Tar number repair | `crates/kiri-init/src/linux/tarnum.rs` | 1 to 29 |
-| Volume mount | `crates/kiri-init/src/linux/volmount.rs` | 390 |
-| Device filter | `crates/kiri-init/src/linux/devices.rs` | 177 |
-| Transport | `crates/kiri-init/src/linux/transport.rs` | 41, 67 |
+| Volume, device and transport helpers | `volmount.rs`, `devices.rs`, `transport.rs` | `volmount.rs` 390, `devices.rs` 177, `transport.rs` 41 |
 | Disk, trim and USB helpers | `disk.rs`, `trim.rs`, `usb.rs` | `disk.rs` 34, `trim.rs` 30, `usb.rs` 52 |
 
 ## What to read next

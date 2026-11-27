@@ -20,7 +20,7 @@ The window has a native half and a page half. The native half owns the operating
 | The engine thread and its socket client | The command strings it sends |
 | Window drag and zoom | Keyboard shortcuts inside the page |
 
-The native half is small in code. `mac.rs` is 987 lines and `gtk.rs` is 545 lines. Both contain the same entry points: `run`, `eval`, `quit`, `copy`, `paste`, `drag`, `zoom` and the dialogs. The page is large: `index.html` is 12,629 lines.
+The native half is small in code. `mac.rs` is 987 lines and `gtk.rs` is 545 lines. Both contain the same entry points: `run`, `eval`, `quit`, `copy`, `paste`, `drag`, `zoom` and the dialogs. `index.html` is 12,629 lines.
 
 The build selects the native half by target. On macOS, `mac.rs` is the `window` module. On Linux, `gtk.rs` is the `window` module. The rest of `ui/mod.rs` compiles once for both (`crates/kiri/src/ui/mod.rs:20-42`):
 
@@ -36,6 +36,8 @@ use gtk as window;
 pub use window::run;
 ```
 
+Windows is not in that `#[cfg]` selection. Its window is `crates/kiri-win/src/app.rs`, which includes the same `PAGE` and calls the same `assemble::page` (`app.rs:49`, `app.rs:60-62`). A shim injected before the page defines `window.webkit.messageHandlers.kiri.postMessage` over `chrome.webview.postMessage`, so the page's `send` helper is unchanged (`app.rs:76-88`). Events go through `Handle::eval(self, js: String)` (`app.rs:118`). The engine thread is `crates/kiri-win/src/engine.rs`, the terminal uses a Windows pseudo console in `crates/kiri-win/src/term.rs`, the tray is the notification area (`app.rs:32`), and first-run setup is `setup.html` and `setup.rs`.
+
 The page itself is a compile-time constant. `mod.rs` includes it into the binary:
 
 ```rust
@@ -44,7 +46,7 @@ const PAGE: &str = include_str!("index.html");
 
 That line is `crates/kiri/src/ui/mod.rs:59`. The constant is the raw page. `assemble::page` turns it into the string at run time, when the window makes its webview. The page does not live on disk after the build. It does not come from a web server. It is part of the executable.
 
-One thread in the window is the engine thread. It is the window's only client of the daemon. The daemon is the long-running process that owns the VM and the Docker Engine API. The engine thread waits on its command channel with a two-second timeout (`TICK`); each timeout runs the VM panel. Every thirty seconds (`LIST_EVERY`) it also sends the lists. A page command or a daemon event wakes it earlier (`crates/kiri/src/ui/mod.rs:62-65`, `crates/kiri/src/ui/mod.rs:236-240`).
+The engine thread is the window's command path to the daemon; a separate watch thread reads the daemon's event stream. The daemon owns the Virtual Machine (VM) and the Docker Engine Application Programming Interface (API). The engine thread waits on its channel with a two-second timeout (`TICK`); each timeout runs the VM panel, and every thirty seconds (`LIST_EVERY`) it also sends the lists. A page command or a daemon event wakes it earlier (`mod.rs:62-65`, `mod.rs:236-240`).
 
 ## 2. The bridge protocol
 
@@ -73,7 +75,7 @@ unsafe impl WKScriptMessageHandler for MessageHandler {
 }
 ```
 
-On Linux, WebKitGTK has the same message handler under the same name. The registration and the callback are one short block (`crates/kiri/src/ui/gtk.rs:97-112`):
+The excerpt is inside the `define_class!` block for `MessageHandler`, and the native entry point is `pub(super) fn eval(js: String)` (`crates/kiri/src/ui/mac.rs:436`). On Linux, WebKitGTK has the same message handler under the same name. The registration and the callback are one short block (`crates/kiri/src/ui/gtk.rs:97-112`):
 
 ```rust
 let content = UserContentManager::new();
@@ -87,7 +89,14 @@ content.connect_script_message_received(Some("kiri"), move |_, message| {
 });
 ```
 
-On Linux a user script runs before the page's own scripts. It sets `window.KIRI_OS = "linux"`, so the page knows its platform (`crates/kiri/src/ui/gtk.rs:39-40`, `crates/kiri/src/ui/gtk.rs:99`). macOS needs no such shim.
+On Linux a user script runs before the page's own scripts. It sets `window.KIRI_OS` (a global that names the platform) to `"linux"` (`crates/kiri/src/ui/gtk.rs:39-40`, `crates/kiri/src/ui/gtk.rs:99`). Here `message.js_value()` returns an optional JavaScript value, and `to_str()` gives its text.
+
+Windows also needs the `webkit` object. A shim injected before the page supplies it over `chrome.webview.postMessage`, so the page's `send` helper is unchanged (`crates/kiri-win/src/app.rs:76-88`):
+
+```js
+window.webkit = { messageHandlers: { kiri: { postMessage: m =>
+  window.chrome.webview.postMessage(typeof m === "string" ? m : JSON.stringify(m)) } } };
+```
 
 The page receives events through a global object. `window.kiri` has one method, `on`, with a switch on `e.type` (`crates/kiri/src/ui/index.html:8762`). The host sends each event as JavaScript. The sender is one function (`crates/kiri/src/ui/mod.rs:186-190`):
 
@@ -133,11 +142,23 @@ The two paths are separate: a command goes through a Rust channel, and an event 
 
 ## 3. The command set
 
-`handle` deserialises the text into `PageCmd` and matches on `cmd` (`crates/kiri/src/ui/mod.rs:2151-2160`). `PageCmd` has seven fields: `cmd`, `name`, `id`, `action`, `ports`, `path` and `value` (`crates/kiri/src/ui/mod.rs:126-145`). The `id` field accepts a string or a number, because a share has a number and a container has a string (`crates/kiri/src/ui/mod.rs:147-154`). Each arm turns the page's command into a `Cmd` value and sends it on the channel; `Cmd` is defined at `crates/kiri/src/ui/mod.rs:68-99`. A command that acts on a named thing puts the name in `name`; a command with a verb puts the verb in `action`.
+`handle` deserialises the text into `PageCmd` and matches on `cmd` (`crates/kiri/src/ui/mod.rs:2151-2160`). `PageCmd` has seven fields (`crates/kiri/src/ui/mod.rs:126-145`). The `id` field accepts a string or a number, because a share has a number and a container has a string (`crates/kiri/src/ui/mod.rs:147-154`). Each arm turns the page's command into a `Cmd` value and sends it on the channel; `Cmd` is defined at `crates/kiri/src/ui/mod.rs:68-99`. Its variants are `Start`, `Stop`, `Connect`, `Quit`, `Refresh`, `Pull`, `RemoveImage`, `Run`, `Container`, `RemoveVolume`, `RemoveNetwork`, `About`, `Domains`, `TakeSocket`, `Ports` and `Env`.
+
+| `PageCmd` field | Type | Meaning |
+|---|---|---|
+| `cmd` | string | the command name |
+| `name` | string | a target, or a subcommand for `term` |
+| `id` | string, from text or number | a container identifier or a share number |
+| `action` | string | a verb for `container` and `k8s` |
+| `ports` | JSON value | published ports |
+| `path` | string | a path in a container, or a command line |
+| `value` | JSON value | the arguments |
+
+The fields follow no single rule. `container` and `k8s` put a verb in `action`; `term` puts its subcommand in `name` and its session in `id`; most other commands put a target in `name`.
 
 Text that is not valid JSON is logged with `diag::warn!`. A valid command with an unknown name reaches the final `_ => Ok(())` arm and does nothing (`crates/kiri/src/ui/mod.rs:2154-2156`, `crates/kiri/src/ui/mod.rs:3105`).
 
-It divides into families.
+The commands divide into families.
 
 | Family | Commands |
 |---|---|
@@ -148,7 +169,7 @@ It divides into families.
 | Volumes, networks, builds | `rmvol`, `rmnet`, `builds`, `build`, `rmbuild`, `buildlayers`, `buildprune`, `buildwith`, `buildersettings`, `setbuildersettings` |
 | Compose | `composeprojects`, `composefile`, `composeplan`, `composeapply`, `composelogs`, `composeforget`, `composecancel`, `composerestore`, `composeaction`, `composeopen` |
 | Kubernetes | `k8s` with `action` of `list`, `start`, `stop`, `deletecluster`, `set`, `manifests`, `delete`, `logs`, `logsstop` or `copy` |
-| Share | `shares`, `share`, `k8sshare`, `shareusage`, `sharetraffic`, `sharetunnels`, `sharestop`, `sharebrowse`, `unshare`, `shareopen`, `sharelogin`, `sharecancel`, `sharelogout` |
+| Share (public links through Kiri's edge, `15-share.md`) | `shares`, `share`, `k8sshare`, `shareusage`, `sharetraffic`, `sharetunnels`, `sharestop`, `sharebrowse`, `unshare`, `shareopen`, `sharelogin`, `sharecancel`, `sharelogout` |
 | Registries | `logins`, `login`, `logout`, `weblogin`, `webloginopen`, `webloginmfa`, `webloginsso`, `weblogincancel`, `awsprofiles` |
 | Terminal | `term` with `name` of `shells`, `open`, `input`, `resize`, `close`, `closeall`, `copy`, `paste` or `link` |
 | Settings | `setpref`, `fonts`, `proxy`, `setproxy`, `registryconfig`, `setregistryconfig`, `routerports`, `setrouterports`, `resources`, `setresources`, `vmnet`, `setvmnet`, `shellpath`, `setshellpath`, `uninstall` |
@@ -159,7 +180,9 @@ It divides into families.
 | Window and page | `ready`, `drag`, `zoom`, `closewindow`, `copy`, `langwords`, `open`, `needs`, `usb`, `usbattach`, `usbdetach`, `toolsretry` |
 | Onboarding | `onbcheck`, `onbfix`, `onbskip`, `onbopen`, and on Linux `onblogout` and `onbrestart` |
 
-`handle` only translates and sends. The engine thread does the work; its `Start` arm shows the shape (`crates/kiri/src/ui/mod.rs:246-274`):
+Some arms send no `Cmd`. `drag`, `zoom`, `closewindow` and `copy` call the native window directly, because they act on the window itself. The `term` subcommands `copy`, `paste` and `link` use the native clipboard and opener before `term::handle` runs (`crates/kiri/src/ui/mod.rs:2438-2456`).
+
+Most arms translate and send. The engine thread does the work; its `Start` arm shows the shape (`crates/kiri/src/ui/mod.rs:246-274`):
 
 ```rust
 Ok(Cmd::Start) => {
@@ -177,7 +200,7 @@ Ok(Cmd::Start) => {
 }
 ```
 
-A lifecycle command sends a page state first, calls the engine, and sends the lists after.
+A lifecycle command sends a page state first, calls the engine, and sends the lists after. On Linux `ensure_daemon` returns the service error, so this arm reports the `systemctl` command instead of starting the daemon.
 
 The events are a matching vocabulary, built by Rust and switched by the page.
 
@@ -213,7 +236,7 @@ The events are a matching vocabulary, built by Rust and switched by the page.
 | `storage`, `storagecheck`, `storagereclaimed`, `storagepruned` | storage |
 | `proxy`, `registryconfig`, `routerports`, `resources`, `vmnet`, `shellpath` | settings |
 
-A few commands are deliberately narrow. The `open` command opens only a local container address, a Docker documentation rule page, or one of a fixed list of Kiri and partner links (`crates/kiri/src/ui/mod.rs:3006-3013`). The page cannot ask the host to open an arbitrary Uniform Resource Locator (URL). The `copy` command accepts at most 4096 bytes. The terminal's `link` action accepts only Hypertext Transfer Protocol (HTTP) and Hypertext Transfer Protocol Secure (HTTPS) links through `termwire::web_link` (`crates/kiri/src/ui/termwire.rs:58-61`). These three checks guard the host's own facilities. Every other command is one of the fixed names in the table above, so the page cannot invent a new kind of action.
+Three commands are narrow. `open` opens only a local container address, a Docker rule page, or one of a fixed list of Kiri links (`mod.rs:3006-3013`); the page cannot open an arbitrary Uniform Resource Locator (URL). `copy` accepts at most 4096 bytes. The terminal's `link` accepts only Hypertext Transfer Protocol (HTTP) and Hypertext Transfer Protocol Secure (HTTPS) through `termwire::web_link` (`termwire.rs:58-61`). Every other command is one of the fixed names above, so the page cannot invent a new kind of action.
 
 ## 4. View assembly
 
@@ -238,13 +261,13 @@ pub fn page(index: &str, lang: Option<&str>) -> String {
 
 That is `crates/kiri/src/ui/assemble.rs:30-44`. Six placeholders become content: the brand icons, the language step, the terminal stylesheet, four terminal scripts, the system language list and one language's words.
 
-Four reduction passes run before the splice. `without_css_comments` deletes CSS comments, keeps the all-uppercase markers such as `/*XTERM_CSS*/`, and runs `tight_css` on the text between them; `tight_css` removes space after `;` and `{` and before `{`, outside strings and custom properties (`crates/kiri/src/ui/assemble.rs:65-121`). `without_js_comment_lines` removes only whole lines that start with `// `, so a `//` inside a string or a URL is safe (`crates/kiri/src/ui/assemble.rs:166-176`). `without_indent` removes leading whitespace from lines that its scanner reads as code; it leaves strings, template literals, comments, regular expressions and markup such as `<pre>` alone (`crates/kiri/src/ui/assemble.rs:322-355`).
+Four passes run before the splice. `without_css_comments` deletes CSS comments, keeps markers such as `/*XTERM_CSS*/`, and runs `tight_css`, which removes space after `;` and `{` and before `{` outside strings and custom properties (`assemble.rs:65-121`). `without_js_comment_lines` removes only whole lines starting `// `, so a `//` in a string or URL is safe (`assemble.rs:166-176`). `without_indent` trims lines its scanner reads as code, leaving strings, templates, comments, regular expressions and markup such as `<pre>` alone (`assemble.rs:322-355`).
 
-The size budget explains the one-language page. With xterm.js and the English keys the page is about 1.5 million UTF-16 units. One language adds 40 to 60 thousand units. All of them would add about 2 million units to every start (`crates/kiri/src/ui/assemble.rs:13-18`). The test ceiling of 8,000,000 units is only a sanity guard (`crates/kiri/src/ui/assemble.rs:573-578`). The cost that matters is the memory and parse time of every start, so the page carries only the language it opens with.
+With xterm.js and the English keys the page is about 1.5 million UTF-16 units; one language adds 40 to 60 thousand, and all of them about 2 million to every start (`assemble.rs:13-18`). The test ceiling of 8,000,000 units is only a guard (`assemble.rs:573-578`). The real cost is memory and parse time, so the page carries only the language it opens with.
 
-A single file is better than a web server for four reasons. First, there is no server to bind, authorise or shut down: macOS calls `loadHTMLString_baseURL` with no base address (`crates/kiri/src/ui/mac.rs:152`), and Linux calls `load_html` (`crates/kiri/src/ui/gtk.rs:130`). Second, there is no origin to protect; a local server would expose the UI to any process and need a token. Third, the page and the code cannot drift, because the page is inside the binary. Fourth, a test compares the Python stripper's output with the Rust stripper's, byte for byte, so the two cannot drift (`crates/kiri/src/ui/assemble.rs:498-526`).
+A single file is better than a web server for three reasons. First, there is no server to bind or shut down: macOS calls `loadHTMLString_baseURL` with no base address (`crates/kiri/src/ui/mac.rs:152`), and Linux calls `load_html` (`crates/kiri/src/ui/gtk.rs:130`). Second, there is no reachable site to protect; a local server would expose the UI to any process and need a token. Third, the page and the code cannot drift, because the page is inside the binary.
 
-Windows uses the same function. `kiri-win` includes `ui/assemble.rs` by path, so the page is identical on all three systems (`crates/kiri/src/ui/assemble.rs:1-5`). WebView2's string-loading call has a size limit, so Kiri serves the assembled bytes from memory at a local address of its own.
+Windows uses the same function; `kiri-win` includes `ui/assemble.rs` by path, so the page is identical on all three systems (`crates/kiri/src/ui/assemble.rs:1-5`). WebView2 needs a URL, so Kiri answers `https://kiri.invalid/` from an in-process `add_WebResourceRequested` handler, and the page has that origin (`crates/kiri-win/src/page.rs:1-30`). `.invalid` never resolves, the handler answers only that address, and no server listens. `NavigateToString` is limited to about 1.57 megabytes of UTF-8, so it now loads only the small error page (`crates/kiri-win/src/page.rs:5-11`).
 
 ## 5. The terminal
 
@@ -262,7 +285,7 @@ type term: shells, data (output, base64), exit, paste.
 
 Output and input travel as base64. A read can end in the middle of a UTF-8 character, and a program can send bytes that are not text at all (`crates/kiri/src/ui/termwire.rs:12-13`). Two small guards keep the page honest. A session name must be short and alphanumeric: `!id.is_empty() && id.len() <= 16 && id.bytes().all(|b| b.is_ascii_alphanumeric())` (`crates/kiri/src/ui/termwire.rs:27-29`). A size is clamped to 2 through 1000, with defaults of 80 columns and 24 rows (`crates/kiri/src/ui/termwire.rs:32-35`).
 
-The host side is `term.rs`. One session holds the master side of the PTY, the shell's process identifier, an input channel, a done flag and the last size (`crates/kiri/src/ui/term.rs:22-33`). A single mutex-guarded map holds every session (`crates/kiri/src/ui/term.rs:35-39`). The command handler is one function with six arms:
+The host side is `term.rs`. One session holds the master side of the PTY, the shell's process identifier, an input channel, a done flag and the last size (`crates/kiri/src/ui/term.rs:22-33`). A single mutex-guarded map holds every session (`crates/kiri/src/ui/term.rs:35-39`). `term::handle` has six arms:
 
 ```rust
 pub fn handle(action: &str, id: &str, value: &Value, emit: fn(String)) {
@@ -280,7 +303,7 @@ pub fn handle(action: &str, id: &str, value: &Value, emit: fn(String)) {
 
 The `open` value carries the shell identifier in `shell` and the session identifier in `id`. The host looks the shell identifier up in its own list. If it is unknown, the host uses the default shell. The page can never name a program (`crates/kiri/src/ui/term.rs:48-56`). The list comes from `/etc/shells`, plus Homebrew's folders, minus a fixed set: `nologin`, `false`, `true`, `rbash`, `git-shell`, `screen`, `tmux` and `sh` (`crates/kiri/src/ui/term.rs:199-230`). The user's own login shell comes first.
 
-A new PTY uses three C library calls: `posix_openpt`, `grantpt` and `unlockpt` (`crates/kiri/src/ui/term.rs:266-281`). The parent opens the other side with `O_NOCTTY`, so the window process does not acquire the PTY as its controlling terminal (`crates/kiri/src/ui/term.rs:141-152`). The child calls `setsid` and `ioctl(TIOCSCTTY)` before it runs, so the shell leads its own session and process group (`crates/kiri/src/ui/term.rs:366-376`):
+A new PTY uses `posix_openpt`, `grantpt` and `unlockpt`; `ptsname_r` on Linux, or `ptsname` on macOS, gives the slave's path (`crates/kiri/src/ui/term.rs:266-301`). The parent opens that path with `O_NOCTTY` and gives the child clones as stdin, stdout and stderr with `Stdio::from` (`crates/kiri/src/ui/term.rs:343-365`), so no `dup2` is needed and the window process does not acquire the PTY as its controlling terminal. The child calls `setsid` and `ioctl(TIOCSCTTY)`, so the shell leads its own session and process group (`crates/kiri/src/ui/term.rs:366-376`):
 
 ```rust
 unsafe {
@@ -293,9 +316,9 @@ unsafe {
 }
 ```
 
-Flow control has two halves. Input goes through a channel to a writer thread. The comment states why: "a shell that stops reading can't hold up the window" (`crates/kiri/src/ui/term.rs:386-396`). Output comes from a reader thread that asks for 64 kilobytes at a time and sends each read to the page (`crates/kiri/src/ui/term.rs:412-436`). Closing a session sends a hang-up signal to the whole process group, then a kill signal after two seconds if the group still exists (`crates/kiri/src/ui/term.rs:91-105`). That reaches a background job that the shell started.
+Input goes through a channel to a writer thread, so "a shell that stops reading can't hold up the window" (`term.rs:386-396`). Output comes from a reader thread that asks for 64 kilobytes at a time (`term.rs:412-436`). Closing sends a hang-up signal to the process group, then a kill signal after two seconds if the group remains, which reaches a background job (`term.rs:91-105`).
 
-On macOS a resize that arrives as a command finishes is accepted and then put back. `keep_size` reads the size again at 1, 2, 4, 8, 16 and 32 milliseconds and sets it again if it moved back, unless the session's stored size changed (`crates/kiri/src/ui/term.rs:309-334`).
+A resize is `ioctl(TIOCSWINSZ)` on the master (`crates/kiri/src/ui/term.rs:310-314`). On macOS a resize that arrives as a command finishes is accepted and then put back. `keep_size` reads the size again at 1, 2, 4, 8, 16 and 32 milliseconds and sets it again if it moved back, unless the session's stored size changed (`crates/kiri/src/ui/term.rs:309-334`).
 
 The guest side of a container terminal is not here. The container's own shell starts in the guest, and `09-container-start.md` explains that path. The window's terminal is a host shell, with Kiri's tools first on the `PATH` (`crates/kiri/src/ui/term.rs:251-263`).
 
@@ -313,7 +336,7 @@ The page is not the only consumer. The menu bar and the tray icon read the same 
 
 `hub.rs` is not the bridge. It is the Docker Hub suggestion cache: it answers `hubsearch` and `hubtags`, keeps answers in `~/Library/Caches/Kiri/hub.json`, treats one as fresh for 24 hours and keeps 300 per kind (`crates/kiri/src/ui/hub.rs:1-4`, `crates/kiri/src/ui/hub.rs:12-15`). It emits the cached answer first and then a fresh one, so a search seen before appears at once (`crates/kiri/src/ui/hub.rs:152-172`). The bridge is the command channel plus `emit`.
 
-A background thread reaches the page safely because `emit` is the only door, and it defers to the main thread. macOS keeps the webview in a thread-local and touches it only on the main queue; a new page takes the events held in `QUEUED` when it sends `ready` (`crates/kiri/src/ui/mac.rs:32-37`, `crates/kiri/src/ui/mac.rs:436-452`). Linux does the same with `glib::MainContext::invoke` (`crates/kiri/src/ui/gtk.rs:34-36`, `crates/kiri/src/ui/gtk.rs:249-265`). No worker thread touches a webview directly.
+A background thread reaches the page because `emit` is the only door, and it defers to the main thread. macOS keeps the webview in a thread-local, touched only on the main queue. `QUEUED` is a `RefCell<Option<Vec<String>>>`: `Some(Vec::new())` while a new page loads; `ready` takes it and evaluates each script in order (`mac.rs:32-37`, `mac.rs:436-452`). There is no bound. Linux uses the same shape with `glib::MainContext::invoke` (`gtk.rs:34-36`, `gtk.rs:249-265`). No worker thread touches a webview directly.
 
 ## 7. The Linux tray icon
 
@@ -321,7 +344,7 @@ On Linux the tray icon uses the Status Notifier Item (SNI) protocol over the Des
 
 The item is available only when a watcher accepts it. Kiri exports `org.kde.StatusNotifierItem` at `/StatusNotifierItem` and `com.canonical.dbusmenu` at `/MenuBar`, then watches `org.kde.StatusNotifierWatcher` on the session bus (`crates/kiri/src/ui/sni.rs:48-62`). `tray_available()` is true only after `RegisterStatusNotifierItem` succeeds, and false again when the watcher leaves the bus (`crates/kiri/src/ui/sni.rs:214-240`, `crates/kiri/src/ui/sni.rs:320-343`).
 
-That flag controls what closing the window means. In `run`, the delete event checks it. With a tray, the window hides and, when Settings → Closing the window is set to Close, releases its webview too. Without a tray, the window sends `Cmd::Quit` and ends `kiri ui` (`crates/kiri/src/ui/gtk.rs:79-88`). The header gives the rule: "the window never hides behind a tray icon that isn't there" (`crates/kiri/src/ui/sni.rs:11-14`).
+In `run`, the delete event checks the flag. With a tray, the window hides and, when Settings → Closing the window is Close, releases its webview too. Without a tray, it sends `Cmd::Quit` and ends `kiri ui` (`gtk.rs:79-88`). The header's rule: "the window never hides behind a tray icon that isn't there" (`sni.rs:11-14`).
 
 The menu matches the macOS menu bar item. It has the VM state, up to twelve running containers, Open Kiri, Start, Stop and Quit Kiri. The identifiers are fixed constants (`crates/kiri/src/ui/sni.rs:65-77`):
 
@@ -351,11 +374,11 @@ The macOS window is AppKit through `objc2`. `run` sets the activation policy to 
 
 The window is 1280 by 800 points, and never more than nine tenths of the screen. Its minimum is 760 by 480 (`crates/kiri/src/ui/mac.rs:90-122`). It uses `FullSizeContentView`, a transparent title bar and a hidden title. The page draws its own header. The title only names the window in Mission Control. The traffic lights (the close, minimise and zoom buttons) are placed inside a 44-point strip (`crates/kiri/src/ui/mac.rs:210`, `crates/kiri/src/ui/mac.rs:227`).
 
-The main menu carries the standard shortcuts. The app menu has Check for Updates…, Settings… (Command-comma), Hide, Close Window and Quit. The Edit menu supplies the standard text keys, and the View menu sizes the text (`crates/kiri/src/ui/mac.rs:363-418`). Close Window sends `{"type":"closekey"}` to the page first (`crates/kiri/src/ui/mac.rs:817-820`). The page closes the terminal pane when the terminal has focus. Otherwise it sends `{"cmd":"closewindow"}`, and the host defers `performClose` to the next main-queue turn, so the page is not released inside its own callback (`crates/kiri/src/ui/mac.rs:506-515`).
+The main menu carries the standard shortcuts: Check for Updates…, Settings… (Command-comma), Hide, Close Window and Quit; the text keys in Edit; Actual Size, Zoom In and Zoom Out in View (`mac.rs:363-418`). Close Window sends `{"type":"closekey"}` to the page first (`mac.rs:817-820`). The page closes the terminal pane if the terminal has focus; otherwise it sends `{"cmd":"closewindow"}`, and the host defers `performClose` to the next main-queue turn, so the page is not released in its own callback (`mac.rs:506-515`).
 
 The dock icon obeys the same rule as the Linux tray. When the last window closes, the app switches to `Accessory`, so the dock icon goes and Kiri lives in the menu bar. Open Kiri in the menu bar item brings the window and the dock icon back (`crates/kiri/src/ui/mac.rs:731-743`, `crates/kiri/src/ui/mac.rs:795-800`). Quit sends `Cmd::Quit` and joins the engine thread. The daemon keeps running and sleeps when idle (`crates/kiri/src/ui/mac.rs:744-770`).
 
-The menu bar item is a template image, 22 by 18 points, so macOS tints it for a light or dark menu bar (`crates/kiri/src/ui/mac.rs:271-300`). Its menu is rebuilt every time it opens. `fill_menu` adds the VM line, up to twelve containers, "and N more…", Open Kiri, Settings…, Start or Stop Linux VM, and Quit Kiri (`crates/kiri/src/ui/mac.rs:867-915`). A container item carries a tag. The action reads the tag back from the list of containers the menu drew, so a click reaches the right container after the menu was rebuilt (`crates/kiri/src/ui/mac.rs:846-864`).
+The menu bar item is a 22 by 18 template image, which macOS tints (`mac.rs:271-300`). Its menu is rebuilt each time it opens: the VM line, up to twelve containers, "and N more…", Open Kiri, Settings…, Start or Stop Linux VM, and Quit Kiri (`mac.rs:867-915`). A container item's tag maps back to the container the menu drew (`mac.rs:846-864`).
 
 The page covers the title bar, and WebKit does not honour CSS drag regions. The page asks for a drag on mouse-down over the empty part of the title bar. The host starts it from the last real press, and only while the button is still held, so a quick click cannot hold the window (`crates/kiri/src/ui/mac.rs:475-504`).
 
@@ -386,23 +409,29 @@ pub fn projects(containers: &Value) -> Vec<Project> {
         // the newest container supplies dir, files and env files
         // every container adds a Member
     }
-    // sort members by service, then name
+    let mut out: Vec<Project> = by.into_values().collect();
+    for p in &mut out {
+        p.members.sort_by(|a, b| a.service.cmp(&b.service).then(a.name.cmp(&b.name)));
+    }
+    out
 }
 ```
 
-The project name is the label value. That is the name Compose itself gave the project. For a file that has never run, the page sends a name and Kiri keeps the opened file in `~/.kiri/compose.json` (`crates/kiri/src/ui/mod.rs:174-177`). The name comes from the file's top-level `name:` when that name is safe. It never comes from a secret-named variable. A secret-named variable is one that `secret_name` reads as a credential, such as `POSTGRES_PASSWORD` or `API_TOKEN` (`crates/kiri/src/ui/compose.rs:1055`). When the name would use one, Kiri uses the folder's name and says so (`crates/kiri/src/ui/compose.rs:521-552`, `crates/kiri/src/ui/compose.rs:620-631`).
+This is an excerpt: the loop body that fills `by` is summarised by its comments, and the function returns `out`.
+
+The project name is the label value, the name Compose gave the project. For a file that has never run, the page sends a name and Kiri keeps the opened file in `~/.kiri/compose.json` (`mod.rs:174-177`). The name comes from the file's top-level `name:` when safe, never from a secret-named variable—one that `secret_name` reads as a credential, such as `POSTGRES_PASSWORD` (`compose.rs:1055`). When it would, Kiri uses the folder's name and says so (`compose.rs:521-552`, `compose.rs:620-631`).
 
 What a compose file means comes from `docker compose config --format json`, not a second parser. That keeps extends, overrides, profiles and `.env` interpolation as Compose defines them (`crates/kiri/src/ui/compose.rs:6-12`). Apply writes the page's draft back to the project's own compose file, then runs `docker compose up -d`, so only changed services are recreated (`crates/kiri/src/ui/compose.rs:1-5`).
 
-`composetech.rs` gives each service a logo and a role, such as Database or Cache. It tries the build context first: the Dockerfile's FROM lines, then the folder's manifest files. Next it tries the image's environment and start command. Last it tries a distroless or scratch image's own build information (`crates/kiri/src/ui/composetech.rs:6-18`). The result is cached per Dockerfile and change time, or per image identifier, so the list costs nothing after the first look.
+`composetech.rs` gives each service a logo and a role, such as Database or Cache. It tries the build context first (the Dockerfile's FROM lines, then the folder's manifests), then the image's environment and start command, then a distroless or scratch image's own build information (`composetech.rs:6-18`). The result is cached per Dockerfile or image, so the list costs nothing after the first look.
 
 ## 10. Needs and onboarding
 
 Two features produce checklists, in different files.
 
-`needs.rs` is the Run-time check. Before Run, the page asks what the image needs. Kiri reads the image's entrypoint script, found from `Entrypoint` and `Cmd` past init wrappers. It creates a container with `Entrypoint: ["true"]`, reads the script through `/containers/{id}/archive`, then removes the container (`crates/kiri/src/ui/needs.rs:41-59`). The scanner counts only checks that stop the script: a `[ -z "$VAR" ]` block that exits or calls a function that exits, and `${VAR:?message}` (`crates/kiri/src/ui/needs.rs:335-427`). It also records alternatives, such as Postgres's `POSTGRES_HOST_AUTH_METHOD=trust`. The event is `{"type":"needs","image":…,"id":…,"vars":[…]}` (`crates/kiri/src/ui/needs.rs:31-39`).
+`needs.rs` is the Run-time check. Before Run, the page asks what the image needs. Kiri reads `/images/{name}/json`. `script_of` skips init wrappers (`tini`, `dumb-init`, `gosu`, `su-exec`, `catatonit`) and their flags; a shell with `-c` makes the next argument the script text, any other command its path (`needs.rs:61-88`). `read_script` tries the absolute path, the working directory or each `PATH` directory, reads `/containers/{id}/archive?path=…`, follows a symlink up to four times, and accepts the file only if its first line starts with `#!` and contains `sh` (`needs.rs:90-118`). A scratch image has no such script, so the event carries no `vars`. Kiri creates a container with `Entrypoint: ["true"]`, reads the script, then removes it (`needs.rs:41-59`). The scanner counts only checks that stop the script: a `[ -z "$VAR" ]` block that exits or calls a function that exits, and `${VAR:?message}` (`needs.rs:335-427`). It also records alternatives, such as Postgres's `POSTGRES_HOST_AUTH_METHOD=trust`. The event is `{"type":"needs","image":…,"id":…,"vars":[…]}` (`needs.rs:31-39`).
 
-The onboarding checklist is separate. On Linux it is `linux::onboarding`. Each check has one state: `ok`, `no` for something to fix, `bad` for something broken, `off` when an earlier check must pass first, or `restart` when a fix applies after the next sign-in (`crates/kiri/src/ui/linux.rs:235-246`). The checks are `engine`, `running`, `access`, `docker` and `builds`. `ready` is true when the engine is installed and this account can reach it. `complete` is true when `ready` is true and the two optional checks, `docker` and `builds`, pass or are skipped (`crates/kiri/src/ui/linux.rs:240-268`).
+The onboarding checklist is separate. On Linux it is `linux::onboarding`. Each check is `ok`, `no` (fix it), `bad` (broken), `off` (waiting on an earlier check) or `restart` (after a new sign-in) (`linux.rs:235-246`). The checks are `engine`, `running`, `access`, `docker` and `builds`. `ready` means the engine is installed and this account can reach it; `complete` adds the optional `docker` and `builds` passing or skipped (`linux.rs:240-268`).
 
 On macOS the checklist is `macsetup::checks`. It uses `crate::setup::FIRST_STEPS` and marks each step `ok` or `no` with an error message (`crates/kiri/src/ui/macsetup.rs:19-39`). Either platform shows the checklist only while `complete` is not true (`crates/kiri/src/ui/macsetup.rs:42-44`, `crates/kiri/src/ui/linux.rs:274-276`).
 
@@ -422,7 +451,7 @@ pub fn event() -> String {
 }
 ```
 
-On macOS the parts are `Window`, `Page`, `Graphics`, `Network` and `Helpers`. WebKit's processes are children of launchd, so the code asks macOS which application each works for (`crates/kiri/src/ui/usage.rs:61-101`). Linux reads the tree from `/proc`.
+On macOS the parts are `Window`, `Page`, `Graphics`, `Network` and `Helpers`. WebKit's processes are children of launchd, macOS's service manager, so the code asks macOS which application each works for (`crates/kiri/src/ui/usage.rs:61-101`). Linux reads the tree from `/proc`.
 
 The sidebar's memory panel is a different event: `vm_panel` reads `/info` and sends `type: "vm"` (`crates/kiri/src/ui/mod.rs:1622-1649`). Disk figures come from `storage` and `volumesizes`, not `usage.rs`.
 
@@ -439,25 +468,25 @@ A container's page has four tabs: Overview, Logs, Terminal and Files (`crates/ki
 
 The Logs tab streams and batches. Docker's log stream has an 8-byte frame header unless the container has a terminal. The reader strips the header and sends batches every 60 milliseconds or 400 chunks, so a chatty container cannot flood the page (`crates/kiri/src/ui/detail.rs:80-103`). One stream exists at a time; a generation counter silences a replaced one (`crates/kiri/src/ui/detail.rs:18-25`).
 
-The Overview tab computes CPU as a share of all the CPUs the container can use, so 100 percent means every CPU is busy. Docker's own per-core figure reads 250 percent on a busy four-CPU engine (`crates/kiri/src/ui/detail.rs:162-183`).
+The Overview tab computes CPU as `(cpu_delta / sys_delta * 100).min(100)`, from the container's `total_usage` change and the host's `system_cpu_usage` change (`detail.rs:162-183`). That is a share of all CPUs; Docker's per-core figure reads 250 percent on a four-CPU engine.
 
-The Files tab reads through a host mount. The engine mounts each container's root at `~/Kiri/<name>` with Network File System (NFS); on Linux that folder is the storage. On macOS the mount must be present; if `~/Kiri` holds the person's files, Kiri leaves them alone and reports that the files are not mounted (`crates/kiri/src/ui/detail.rs:246-267`). A preview is limited to 256 KiB of valid UTF-8 text. A larger file opens in Finder; a binary file is reported (`crates/kiri/src/ui/detail.rs:28`, `crates/kiri/src/ui/detail.rs:305-314`).
+The Files tab reads through a host mount: the engine mounts each container's root at `~/Kiri/<name>` (NFS on macOS); on Linux that folder is the storage. On macOS the mount must be present; if `~/Kiri` holds the person's files, Kiri leaves them alone and reports that the files are not mounted (`detail.rs:246-267`). `host_path` rejects an empty name, a name with `/` or a leading `.`, and any component that is not a plain name, so a request cannot leave that folder (`detail.rs:246-267`). A preview is 256 KiB of UTF-8 text; a larger file opens in Finder, and a binary file is reported (`detail.rs:28`, `detail.rs:305-314`).
 
 ## 13. Kubernetes, Share, logins, brands and Linux specifics
 
-The Kubernetes section reads and writes through `kubectl` inside the `kiri-k8s` container, using the engine's exec Application Programming Interface (API). The Mac needs no `kubectl` and no kube configuration file (`crates/kiri/src/ui/k8s.rs:1-8`). The action set is `list`, `start`, `stop`, `deletecluster`, `set`, `manifests`, `delete`, `logs`, `logsstop` and `copy` (`crates/kiri/src/ui/k8s.rs:51-94`). Lists are read only while the node container runs, and the requests carry `X-Kiri-Background: 1`, so they do not keep an idle VM awake. `k8s_items.rs` turns `kubectl get pods,services -A -o json` into the rows the page draws (`crates/kiri/src/ui/k8s_items.rs:17-60`).
+The Kubernetes section reads and writes through `kubectl` inside the `kiri-k8s` container, by the engine's exec API, so the Mac needs no `kubectl` and no kube configuration file (`k8s.rs:1-8`). The actions are `list`, `start`, `stop`, `deletecluster`, `set`, `manifests`, `delete`, `logs`, `logsstop` and `copy` (`k8s.rs:51-94`). Lists are read only while the node runs, and carry `X-Kiri-Background: 1`, so they do not wake an idle VM. `k8s_items.rs` turns `kubectl get pods,services -A -o json` into the page's rows (`k8s_items.rs:17-60`).
 
-The Share view keeps a map of open links. The tunnels come from `crate::share`, the same library as `kiri share`, so the window and the command share one implementation (`crates/kiri/src/ui/sharing.rs:1-8`). Commands cover listing, opening, traffic, tunnels, stop, browse, close and sign-in. Events are `share`, `shares`, `shareaccount`, `shareusage`, `sharetraffic`, `sharetunnels` and `sharelogin`.
+Share publishes a local port or container through Kiri's edge as a public URL; a tunnel is that live connection. `15-share.md` covers the protocol. The tunnels come from `crate::share`, the same library as `kiri share`, so the window and the command share one implementation (`sharing.rs:1-8`). Commands cover listing, opening, traffic, tunnels, stop, browse, close and sign-in. Events are `share`, `shares`, `shareaccount`, `shareusage`, `sharetraffic`, `sharetunnels` and `sharelogin`.
 
-Registry sign-in is in `logins.rs` and `weblogin.rs`. `logins.rs` finds a sign-in the way the `docker` Command Line Interface (CLI) does: `credHelpers`, then `credsStore`, then `auths` in `config.json`. It saves with the configured helper, or in the macOS Keychain or Windows Credential Manager; a password never goes into `config.json`, a log or an event (`crates/kiri/src/ui/logins.rs:1-8`). `weblogin.rs` signs in through the registry's own page. Docker Hub uses the `docker login` browser flow on a PTY, GitHub uses `gh auth`, and Amazon Elastic Container Registry (ECR) uses `aws` (`crates/kiri/src/ui/weblogin.rs:1-19`). Its states are `code`, `waiting`, `done`, `failed`, `notool` and `sso`.
+Registry sign-in is in `logins.rs` and `weblogin.rs`. `logins.rs` finds a sign-in as the `docker` Command Line Interface (CLI) does: `credHelpers`, then `credsStore`, then `auths` in `config.json`; it saves with the configured helper, or in the macOS Keychain or Windows Credential Manager, and a password never enters `config.json`, a log or an event (`logins.rs:1-8`). `weblogin.rs` uses the registry's own page: the `docker login` browser flow on a PTY, `gh auth`, or `aws` for Amazon Elastic Container Registry (ECR) (`weblogin.rs:1-19`). Its states are `code`, `waiting`, `done`, `failed`, `notool` and `sso`.
 
 `brands.rs` is generated by `scripts/ui-icons.py`. It holds two sorted tables: `BRANDS` as (slug, colour, path) and `IMAGES` as (repository, slug) (`crates/kiri/src/ui/brands.rs:1-6`, `crates/kiri/src/ui/brands.rs:135`). `brand` looks up the full repository first, then its last part (`crates/kiri/src/ui/mod.rs:1725-1740`).
 
-`linux.rs` makes the Linux window behave like a Linux program. The engine is a system service, not something the window starts. When the engine is unreachable, `engine_down` gives the right next step: log out and back in for a new group, restart the service with `sudo systemctl restart kiri`, or enable it with `sudo systemctl enable --now kiri` (`crates/kiri/src/ui/linux.rs:1-15`). The GTK view is drawn on the CPU, not through OpenGL, because WebKit's OpenGL compositing redrew the whole window for every animation and cost 26 percent of a core when idle (`crates/kiri/src/ui/gtk.rs:114-123`). `whole_frames` then turns off `PropagateDamagingInformation` through a run-time symbol lookup, because that feature made GTK 3 clear the rest of the view on every partial repaint (`crates/kiri/src/ui/gtk.rs:152-188`).
+`linux.rs` makes the Linux window behave like a Linux program. The daemon is a systemd service, not something the window starts: `ensure_daemon` returns `linux::engine_down`, which names the command—log out and back in for a new group, `sudo systemctl restart kiri`, or `sudo systemctl enable --now kiri` (`mod.rs:1545-1558`, `linux.rs:1-15`). The GTK view is drawn on the CPU, not OpenGL, because WebKit's OpenGL compositing redrew the whole window for every animation and cost 26 percent of a core when idle (`gtk.rs:114-123`). `whole_frames` turns off `PropagateDamagingInformation`, because that feature made GTK 3 clear the rest of the view on every partial repaint (`gtk.rs:152-188`).
 
 ## 14. Languages
 
-The window speaks 42 languages. English is the key language and has no file. The other 41 each have one JSON file under `crates/kiri/src/ui/lang/` (`crates/kiri/src/ui/lang.rs:22-66`).
+The window speaks 42 languages; the chosen one is the `lang` field in `~/.kiri/ui.json`. English is the key language and has no file. The other 41 each have one JSON file under `crates/kiri/src/ui/lang/` (`crates/kiri/src/ui/lang.rs:22-66`).
 
 English is the key. Every entry in a translation file maps one English string to its translation. A word that is missing from a file stays English (`crates/kiri/src/ui/lang.rs:1-12`). `tr` makes that rule literal:
 
@@ -473,11 +502,11 @@ pub fn tr(lang: &str, en: &str) -> String {
 
 That is `crates/kiri/src/ui/lang.rs:210-216`. The page has the same rule in its own `tr()`.
 
-The set of keys is the union of every English key in every file, sorted once (`crates/kiri/src/ui/lang.rs:68-76`). Each language is sent as a list in that order, with `null` for a missing word. The page opens with English keys plus one language (`strings_js`). Another language arrives later, when the page sends `langwords`; the host evaluates `words_js`, which calls `kiriWords` with that language's words. That is JavaScript evaluation, not an event (`crates/kiri/src/ui/lang.rs:88-103`).
+The key set is the union of every English key in every file, sorted once (`lang.rs:68-76`). Each language is a list in that order, `null` for a missing word. The page opens with the keys plus one language (`strings_js`). Another language arrives when the page sends `langwords`; the host evaluates `words_js`, which calls `kiriWords` with that language's words—JavaScript evaluation, not an event (`lang.rs:88-103`).
 
 `resolve` turns the `lang` setting into a language tag. `"system"` reads the operating system's preferred languages; the first one that `lang_for` knows wins, and if none is known the window uses English (`crates/kiri/src/ui/lang.rs:143-149`). `lang_for` maps common variants: a `zh-Hant` tag, or Chinese written in Taiwan, Hong Kong or Macao, reads Traditional, any other Chinese reads Simplified, any Portuguese reads Brazilian, `in` reads Indonesian, `no` and `nn` read Norwegian Bokmål, and `ku-Arab` reads Central Kurdish (`crates/kiri/src/ui/lang.rs:117-140`).
 
-Arabic, Persian and Central Kurdish read right to left. `rtl` names them (`crates/kiri/src/ui/lang.rs:175-177`). A right-to-left sentence that opens with a Latin name gets a right-to-left mark in front, so it is laid out in the right direction. A `{placeholder}` is filled as its own island, so a size or an address keeps its order inside the sentence (`crates/kiri/src/ui/lang.rs:195-245`).
+Arabic, Persian and Central Kurdish read right to left; `rtl` names them (`lang.rs:175-177`). A right-to-left sentence that opens with a Latin name gets a right-to-left mark in front. A `{placeholder}` is filled as its own island, so a size or address keeps its order (`lang.rs:195-245`).
 
 `should_ask` decides whether the first-start language card appears. It appears once on a fresh start, and after an update only for a person whose computer is in a language Kiri now speaks and who never picked one (`crates/kiri/src/ui/lang.rs:156-166`).
 
@@ -487,11 +516,11 @@ Three pieces keep a long-running window current.
 
 `recheck.rs` asks for a newer release every six hours. The timer wakes every ten minutes, because a monotonic sleep stops while the computer sleeps. A laptop that wakes after a night therefore checks within minutes (`crates/kiri/src/ui/recheck.rs:1-16`, `crates/kiri/src/ui/recheck.rs:35-49`).
 
-`lastlogs.rs` reads a stopped container's last lines, so the page can say why it stopped. The page gets 60; the Logs tab starts from 5000 (`crates/kiri/src/ui/lastlogs.rs:5-10`). The reader removes Docker's frame headers unless the container has a terminal (`crates/kiri/src/ui/lastlogs.rs:14-31`).
+`lastlogs.rs` reads a stopped container's last lines, so the page can say why it stopped. The page gets 60 lines, the Logs tab 5000 lines (`crates/kiri/src/ui/lastlogs.rs:5-10`). The reader removes Docker's frame headers unless the container has a terminal (`crates/kiri/src/ui/lastlogs.rs:14-31`).
 
-The engine can die under the window. The watch thread notices that `client::alive()` is false, stops sending refreshes, and retries every second. `refresh` reports failure by clearing the connection flag, resetting the menu state to "Not running", and sending `state: stopped` (`crates/kiri/src/ui/mod.rs:1564-1601`). The page keeps its last lists and shows the stopped state. When the daemon returns, the next refresh replaces the lists with no user action.
+The daemon can die under the window. The watch thread notices that `client::alive()` is false, stops sending refreshes, and retries every second. `refresh` reports failure by clearing the connection flag, resetting the menu state to "Not running", and sending `state: stopped` (`crates/kiri/src/ui/mod.rs:1564-1601`). The page keeps its last lists and shows the stopped state. When the daemon returns, the next refresh replaces the lists with no user action.
 
-Closing the window is not the same as stopping Kiri. On macOS, Quit stops the engine thread and leaves the daemon running. On Linux without a tray, closing `kiri ui` quits the window, and the engine is a system service that keeps running. Only a person who turns on "Stop engine on quit" gets the full stop sequence: close the shares, stop the containers, write the stopped marker `~/.kiri/stopped`, and stop the daemon (`crates/kiri/src/ui/mod.rs:578-592`). The setting is `stopOnQuit` in `~/.kiri/ui.json`, and it is off by default (`crates/kiri/src/ui/mod.rs:523-524`).
+Closing the window is not stopping Kiri. On macOS, Quit stops the engine thread and leaves the daemon running; on Linux without a tray, closing `kiri ui` quits the window, and the daemon keeps running as a system service. Only "Stop engine on quit" runs the full sequence: close the shares, stop the containers, write `~/.kiri/stopped`, and stop the daemon (`mod.rs:578-592`). The setting is `stopOnQuit` in `~/.kiri/ui.json`, off by default (`mod.rs:523-524`).
 
 ```mermaid
 flowchart TD
@@ -512,13 +541,7 @@ flowchart TD
 
 ## 16. Aha
 
-**Aha:** The page is inside the binary, assembled at run time, and the window reaches the daemon only through the same JSON socket that the command line uses. It buys three things.
-
-First, there is one protocol. The window's `client::request`, `client::get`, `client::get_background` and `client::events` speak the daemon's Hypertext Transfer Protocol-like API over a Unix socket (`crates/kiri/src/client.rs:306-330`, `crates/kiri/src/client.rs:611-625`). The `docker` CLI uses the same socket. So does `kiri share`. A route added for the window is a route the CLI can use, and a bug fixed in one is fixed in both.
-
-Second, there is no second privileged path. The window gets no private control channel and cannot call a daemon route the command line cannot call. The page's power is limited further: it sends JSON strings, and the host decides which names are commands, which shells exist, which URLs may open and which paths may be read. The webview is loaded from memory with no base address, so it has no site origin and no files of its own.
-
-Third, the window is the same on three platforms. macOS, Linux and Windows load the same assembled page. They share the modules that `kiri-win` mounts by path: `assemble.rs`, `lang.rs`, `termwire.rs`, `compose.rs`, `needs.rs`, `sharing.rs`, `logins.rs`, `weblogin.rs`, `lastlogs.rs`, `recheck.rs` and `usage.rs`. Only the shell differs: AppKit, GTK 3 or WebView2. A change to a list, a tab or a word reaches every platform in one commit, and the tests prove the page bytes and the command strings still match.
+**Aha:** The page is inside the binary, assembled at run time, and the window reaches the daemon only through the same JSON socket as the command line. That buys three things. One protocol: the window, `docker` and `kiri share` use one socket and one route set, so a route or a bug is shared, not duplicated. No second privileged path: the window gets no private channel, and the page sends strings that the host checks; macOS and Linux load the page from memory, and Windows answers `https://kiri.invalid/` from memory, with no server listening. One window on three platforms: all three load the same assembled page and share the modules mounted by path; only the shell differs—AppKit, GTK 3 or WebView2.
 
 ## Source map
 
@@ -539,6 +562,11 @@ Third, the window is the same on three platforms. macOS, Linux and Windows load 
 | assembly, splice points, stripping | `crates/kiri/src/ui/assemble.rs:20-44`, `crates/kiri/src/ui/assemble.rs:65-176`, `crates/kiri/src/ui/assemble.rs:322-355` |
 | page size budget and test ceiling | `crates/kiri/src/ui/assemble.rs:13-18`, `crates/kiri/src/ui/assemble.rs:573-578` |
 | single-file load calls | `crates/kiri/src/ui/mac.rs:152`, `crates/kiri/src/ui/gtk.rs:130` |
+| Windows page address and resource handler | `crates/kiri-win/src/page.rs:1-30` |
+| Windows shim, message handler and eval | `crates/kiri-win/src/app.rs:76-88`, `crates/kiri-win/src/app.rs:118`, `crates/kiri-win/src/app.rs:835-850` |
+| Windows engine, terminal, tray and setup | `crates/kiri-win/src/engine.rs:1-6`, `crates/kiri-win/src/term.rs:1-5`, `crates/kiri-win/src/app.rs:32`, `crates/kiri-win/src/setup.rs:1-6` |
+| file path validation and preview limit | `crates/kiri/src/ui/detail.rs:246-267`, `crates/kiri/src/ui/detail.rs:28` |
+| CPU formula | `crates/kiri/src/ui/detail.rs:162-183` |
 | terminal wire vocabulary | `crates/kiri/src/ui/termwire.rs:6-13`, `crates/kiri/src/ui/termwire.rs:27-64` |
 | PTY creation, session, signals | `crates/kiri/src/ui/term.rs:22-39`, `crates/kiri/src/ui/term.rs:91-105`, `crates/kiri/src/ui/term.rs:266-281`, `crates/kiri/src/ui/term.rs:366-396` |
 | macOS resize re-check | `crates/kiri/src/ui/term.rs:309-334` |

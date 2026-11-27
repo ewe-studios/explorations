@@ -158,11 +158,11 @@ checked.
 | Source revision read | `7df2881e47f19d263e2b5442904fc19e8f1672d8` |
 | Source position | `v0.2.2-247-g7df2881`, 247 commits after tag `v0.2.2` |
 | Documents written | 21, plus the README index |
-| Total words | about 107,300 |
+| Total words | about 117,500 |
 | HTML pages | 23 (22 pages plus `index.html`) |
 | Mermaid diagrams | at least 2 in every document, 2 in the README |
 | Automated check | every `path:line` reference resolves, and every declaration line in a code block exists verbatim in the source |
-| Fresh-reader gate | run by every writer; an independent second reader ran on 00 and 20, and both passed after the fixes |
+| Fresh-reader gate | every document was read by a fresh agent with no source access; every gap it named was fixed by the document's writer or shown to be wrong from the source |
 | Library answer | no crates.io publication; four crates usable from Git or path; the three program crates cannot be called as libraries |
 
 ## Resume Point

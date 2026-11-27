@@ -133,27 +133,18 @@
   </nav>
   <article class="prose">
 <h1>Command Line Dispatch</h1>
-<p>The <code>kiri</code> program is the command line of the Kiri container runtime. It is a thin dispatcher with two jobs. It runs Kiri's own subcommands, and it forwards the Docker commands in its list to the Docker command line interface (CLI), which talks to Kiri's engine over a socket with the Docker Engine Application Programming Interface (API). <code>Command::parse</code> builds one value from the argument vector, and one <code>match</code> in <code>main</code> runs it. Rust <code>#[cfg]</code> attributes select code per platform at compile time, and the same gates shape the help text.</p>
-<h2>One file, two jobs</h2>
-<p>The help text is a constant. <code>usage()</code> joins its lines; some carry a platform gate.</p>
-<pre><code class="language-rust">// crates/kiri/src/main.rs:112
-const USAGE_LINES: &amp;[&amp;str] = &amp;[
-    &quot;usage: kiri COMMAND          docker&#x27;s commands, on Kiri: kiri run, ps, exec,&quot;,
-    &quot;                             logs, stop, rm, images, pull, build, compose…&quot;,
-    &quot;       kiri start                 start Kiri after a Stop (the window&#x27;s Start)&quot;,
-    #[cfg(unix)]
-    &quot;       kiri daemon&quot;,
+<p>The <code>kiri</code> program is the command line of the Kiri container runtime. It is a thin dispatcher with two jobs. It runs Kiri's own subcommands, and forwards the Docker commands in its list to the Docker command line interface (CLI), which talks to the engine over a socket with the Docker Engine Application Programming Interface (API). The engine is Kiri's daemon. Names in capitals, such as <code>KIRI_DATA_DIR</code>, are environment variables. <code>Command::parse</code> builds one value from the argument vector, and a <code>match</code> in <code>main</code> runs it. Rust <code>#[cfg]</code> attributes select code per platform at compile time.</p>
+<p><code>main</code> initialises the flavor, collects the arguments, parses them, handles help or version, starts the log system, runs the dispatch match, and maps the result to an exit code. The flavor is the build variant: Kiri, Kiri Dev or a feature app. <code>flavor::init()</code> must run first, because Kiri Dev, a side-by-side build, sets the environment variable <code>KIRI_DATA_DIR</code> before any thread starts (<code>crates/kiri/src/flavor.rs:101</code>); it does nothing for the installed Kiri.</p>
+<h2>Parsing: one value from the first word</h2>
+<p><code>parse</code> takes the argument slice and returns an optional borrowed command. The scrutinee converts the first <code>Option<&String></code> into <code>Option<&str></code>, so string literals match.</p>
+<pre><code class="language-rust">// crates/kiri/src/main.rs:268
+    fn parse(args: &amp;&#x27;a [String]) -&gt; Option&lt;Command&lt;&#x27;a&gt;&gt; {
+        match args.first().map(String::as_str) {
+            Some(&quot;-h&quot; | &quot;--help&quot; | &quot;help&quot;) =&gt; Some(Command::Help),
+            Some(&quot;--version&quot; | &quot;-V&quot; | &quot;-v&quot;) if args.len() == 1 =&gt; Some(Command::Version),
+            // … the other arms, ending with `_ =&gt; None,`
 </code></pre>
-<p><code>main</code> then runs a fixed order: initialise the flavor, collect the arguments, parse them, handle help or version, start the log system, run the dispatch match, and turn the result into an exit code.</p>
-<pre><code class="language-rust">// crates/kiri/src/main.rs:343
-fn main() -&gt; ExitCode {
-    flavor::init();
-    let args: Vec&lt;String&gt; = std::env::args().skip(1).collect();
-    let parsed = Command::parse(&amp;args);
-</code></pre>
-<p><code>flavor::init()</code> must run first, because Kiri Dev, a side-by-side development build, sets <code>KIRI_DATA_DIR</code> before any thread starts (<code>crates/kiri/src/flavor.rs:101</code>). It does nothing for the installed Kiri. The engine is Kiri's daemon, the process that owns the containers and serves the socket.</p>
-<h2>Parsing is one match over the first word</h2>
-<p><code>Command::parse</code> chooses the variant from <code>args.first()</code>, and every arm carries its platform gate. Some guards also read the remaining words. Each variant keeps the arguments its handler needs.</p>
+<p>Every arm carries its platform gate; some guards also read <code>args[1..]</code>. Each variant keeps what its handler needs.</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:201
 #[derive(Debug, PartialEq, Eq)]
 enum Command&lt;&#x27;a&gt; {
@@ -166,9 +157,11 @@ enum Command&lt;&#x27;a&gt; {
     HostRelay(&amp;&#x27;a [String]),
     #[cfg(target_os = &quot;linux&quot;)]
     HostAccess(&amp;&#x27;a [String]),
-    // (the other variants follow: Share, Start, Update, Docker, Wsl, and the rest)
+    // … Share, Start, Update, Docker, Wsl, and every app command
+}
 </code></pre>
-<p>Two-word commands keep their verb in the slice. <code>parse</code> matches the <code>raw</code> verbs itself, and <code>diag</code>, <code>share</code>, <code>k8s</code> and <code>machine</code> match their own verb inside their <code>run</code> function. The name arms for <code>start</code> show the guard style:</p>
+<p>Two-word commands keep the verb in the slice. <code>parse</code> matches the <code>raw</code> verbs <code>run</code>, <code>pull</code>, <code>images</code> and <code>rmi</code>. The <code>run</code> function of <code>diag</code> matches <code>logs</code> and <code>report</code>; of <code>share</code>, <code>login</code>, <code>logout</code>, <code>status</code>, <code>names</code>, <code>reserve</code>, <code>release</code> and a target; of <code>k8s</code>, <code>start</code>, <code>stop</code>, <code>status</code>, <code>delete</code> and <code>set</code>; of <code>machine</code>, <code>create</code>, <code>list</code>, <code>shell</code>, <code>start</code>, <code>stop</code>, <code>restart</code> and <code>delete</code>; of <code>usb</code>, <code>list</code>, <code>attach</code> and <code>detach</code>.</p>
+<p>The <code>start</code> arms show the guard style:</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:296
             // `kiri 3000`: share a port straight away.
             #[cfg(any(unix, windows))]
@@ -179,7 +172,7 @@ enum Command&lt;&#x27;a&gt; {
             #[cfg(windows)]
             Some(&quot;start&quot;) if args[1..].iter().all(|a| matches!(a.as_str(), &quot;-h&quot; | &quot;--help&quot;)) =&gt; Some(Command::Start(args)),
 </code></pre>
-<p>The final arms are the passthroughs. A name outside both lists gives <code>None</code>, and <code>main</code> prints the usage text. On Windows the second list sends the engine's commands to the <code>kiri</code> inside the Windows Subsystem for Linux (WSL). The Docker list is a whitelist, not every Docker command.</p>
+<p>The final arms are the passthroughs. The Docker list is <code>docker::COMMANDS</code>, not every Docker command. A name outside both lists gives <code>None</code>.</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:327
             #[cfg(any(target_os = &quot;macos&quot;, target_os = &quot;linux&quot;))]
             Some(&quot;update&quot;) if !docker::is_container_update(&amp;args[1..]) =&gt; Some(Command::Update(&amp;args[1..])),
@@ -193,31 +186,70 @@ enum Command&lt;&#x27;a&gt; {
             #[cfg(windows)]
             Some(c) if wsl::COMMANDS.contains(&amp;c) =&gt; Some(Command::Wsl(args)),
             _ =&gt; None,
+        }
+    }
 </code></pre>
 
 <div class="mermaid">
 flowchart TD
-    A[arguments after the program name] --&gt; B{first word}
-    B --&gt; C[help flags or version flags]
-    C --&gt; C1[print to stdout and exit 0 before logging starts]
-    B --&gt; D[Kiri subcommand or two-word verb]
-    D --&gt; D1[main match calls that module run function]
-    B --&gt; E[share or a bare port]
-    E --&gt; E1[Command Share]
-    B --&gt; F[start with nothing or only help flags]
-    F --&gt; F1[Command Start]
-    B --&gt; G[update unless is_container_update]
-    G --&gt; G1[Command Update]
-    B --&gt; H[update that names a container]
-    H --&gt; H1[Command Docker]
-    B --&gt; I[version without a dash or a name in docker COMMANDS]
-    I --&gt; I1[Command Docker]
-    B --&gt; J[a name in wsl COMMANDS on Windows]
-    J --&gt; J1[Command Wsl]
-    B --&gt; K[no arguments or no match]
-    K --&gt; K1[window when launched from the app, else usage and exit 1]
+    A[first word] --&gt; B{help or version flags}
+    B --&gt;|yes| C[print and exit 0]
+    B --&gt;|no| D{a name Kiri claims}
+    D --&gt;|yes| E[the matching Command variant]
+    D --&gt;|no| F{a name in docker or WSL list}
+    F --&gt;|yes| G[Command Docker or Command Wsl]
+    F --&gt;|no| H[no match]
+    H --&gt; I[app launch with no args]
+    H --&gt; J[usage and exit 1]
 
 </div>
+<h2>The dispatch match</h2>
+<p><code>main</code> matches <code>Option<Command></code>; each arm returns <code>std::io::Result<()></code>. These arms show four kinds: a module handler, a variant with logic, the passthroughs, and the two <code>None</code> paths.</p>
+<pre><code class="language-rust">// crates/kiri/src/main.rs:343
+fn main() -&gt; ExitCode {
+    flavor::init();
+    let args: Vec&lt;String&gt; = std::env::args().skip(1).collect();
+    let parsed = Command::parse(&amp;args);
+    // … help and version print and return; diag::init starts the log part
+    let result: std::io::Result&lt;()&gt; = match parsed {
+        Some(Command::Help | Command::Version) =&gt; unreachable!(),
+        #[cfg(unix)]
+        Some(Command::RawRun(rest)) =&gt; run::run(rest),
+</code></pre>
+
+<pre><code class="language-rust">// crates/kiri/src/main.rs:448
+        Some(Command::Start(rest)) =&gt; {
+            if !rest.is_empty() {
+                println!(&quot;{START_USAGE}&quot;);
+                Ok(())
+            } else {
+                engine_start()
+            }
+        }
+        #[cfg(windows)]
+        Some(Command::Start(all)) =&gt; wsl::run(all),
+</code></pre>
+
+<pre><code class="language-rust">// crates/kiri/src/main.rs:504
+        Some(Command::Docker(all)) =&gt; {
+            engine_version_check();
+            docker::run(all)
+        }
+        #[cfg(windows)]
+        Some(Command::Wsl(all)) =&gt; wsl::run(all),
+        // Opening Kiri.app: set up on first launch, then the window.
+        #[cfg(target_os = &quot;macos&quot;)]
+        None if args.is_empty() &amp;&amp; setup::launched_from_app() =&gt; {
+            setup::first_launch();
+            ui::run(true, None)
+        }
+        None =&gt; {
+            eprintln!(&quot;{}&quot;, usage());
+            return ExitCode::FAILURE;
+        }
+    };
+</code></pre>
+<p>The order of the two <code>None</code> arms is the precedence. On macOS, an empty argument list that came from the app bundle runs <code>first_launch</code> and then the window. Any other <code>None</code> prints the usage text to standard error and returns <code>ExitCode::FAILURE</code>, which is 1. A returned <code>io::Result</code> is handled after the match (see Exit codes).</p>
 <h2>The collision rules, and the tests that prove them</h2>
 <p>Three names and one number need a rule. Each rule is a pure function of the arguments with a test.</p>
 <p><strong><code>kiri update</code></strong> is Kiri's update, unless an argument is not <code>--check</code>, <code>-h</code> or <code>--help</code>. Docker's <code>update</code> always changes a container, so any other word makes the command Docker's.</p>
@@ -231,26 +263,49 @@ pub fn handles(command: &amp;str) -&gt; bool {
 }
 </code></pre>
 
-<pre><code class="language-rust">// crates/kiri/src/docker.rs:88
+<pre><code class="language-rust">// crates/kiri/src/docker.rs:85
+    #[test]
+    fn update_alone_is_kiris_and_with_a_container_is_dockers() {
+        let a = |v: &amp;[&amp;str]| v.iter().map(|s| s.to_string()).collect::&lt;Vec&lt;_&gt;&gt;();
         assert!(!is_container_update(&amp;a(&amp;[])));
         assert!(!is_container_update(&amp;a(&amp;[&quot;--check&quot;])));
         assert!(!is_container_update(&amp;a(&amp;[&quot;--help&quot;])));
         assert!(is_container_update(&amp;a(&amp;[&quot;--memory&quot;, &quot;256m&quot;, &quot;web&quot;])));
         assert!(is_container_update(&amp;a(&amp;[&quot;web&quot;])));
+        assert!(is_container_update(&amp;a(&amp;[&quot;--restart&quot;, &quot;always&quot;, &quot;web&quot;])));
+    }
 </code></pre>
 <p>So <code>kiri update --memory 256m web</code> falls through to <code>Command::Docker</code>, because <code>"update"</code> is in the Docker list. On Windows <code>Command::Update</code> does not exist, so <code>kiri update</code> and <code>kiri update --check</code> are Docker's there.</p>
 <p><strong><code>kiri start</code></strong> is Kiri's Start only when the other arguments are help flags. <code>all</code> is true for an empty slice, so bare <code>kiri start</code> and <code>kiri start -h</code> reach <code>Command::Start</code>; <code>kiri start web</code> becomes <code>Command::Docker</code>.</p>
-<pre><code class="language-rust">// crates/kiri/src/main.rs:741
+<pre><code class="language-rust">// crates/kiri/src/main.rs:741, in every_advertised_command_dispatches_in_main
         assert!(matches!(Command::parse(&amp;[&quot;start&quot;.to_owned(), &quot;--help&quot;.to_owned()]), Some(Command::Start(_))));
         assert!(matches!(Command::parse(&amp;[&quot;start&quot;.to_owned(), &quot;-h&quot;.to_owned()]), Some(Command::Start(_))));
         assert!(matches!(Command::parse(&amp;[&quot;start&quot;.to_owned(), &quot;web&quot;.to_owned(), &quot;--help&quot;.to_owned()]), Some(Command::Docker(_))));
 </code></pre>
-<p>On Unix the arm keeps <code>&args[1..]</code>, so <code>kiri start -h</code> prints <code>START_USAGE</code> instead of waking the engine (<code>crates/kiri/src/main.rs:448</code>). On Windows it keeps all arguments and calls <code>wsl::run</code>, which wakes the engine over the pipe or runs the Linux <code>kiri start</code> in the distribution.</p>
-<p><strong><code>kiri 3000</code></strong> is the Share shorthand, because a bare number is not a Docker command. <code>share::is_shorthand</code> accepts a port above zero that fits <code>u16</code>, or a <code>host:port</code> pair (<code>crates/kiri/src/share.rs:869</code>).</p>
-<p>The arm passes the full vector, so <code>kiri 3000 myapp</code> keeps <code>myapp</code> as the name asked for in the share.</p>
+<p><code>kiri start -h</code> keeps <code>["-h"]</code>, so the arm prints <code>START_USAGE</code>; bare <code>kiri start</code> keeps an empty slice and reaches <code>engine_start</code>, which on macOS first removes the <code>stopped</code> marker and starts an engine that is not alive, then checks it and asks it to wake.</p>
+<pre><code class="language-rust">// crates/kiri/src/main.rs:571
+fn engine_start() -&gt; std::io::Result&lt;()&gt; {
+    #[cfg(target_os = &quot;macos&quot;)]
+    if !client::alive() {
+        if let Ok(d) = daemon::state_dir() {
+            let _ = std::fs::remove_file(d.join(&quot;stopped&quot;));
+        }
+        update::start_engine()?;
+    }
+    client::check_alive_with(engine_start_not_running_message())?;
+    let r = client::request(&quot;POST&quot;, &quot;/kiri/wake&quot;, None)?;
+    // 404: a Linux host&#x27;s engine, which has no VM to wake and no Stop.
+    if !r.ok() &amp;&amp; r.status != 404 {
+        return Err(std::io::Error::other(r.error()));
+    }
+    println!(&quot;Kiri is started&quot;);
+    Ok(())
+}
+</code></pre>
+<p><strong><code>kiri 3000</code></strong> is the Share shorthand, because a bare number is not a Docker command. <code>share::is_shorthand</code> accepts a port above zero that fits <code>u16</code>, or a <code>host:port</code> pair (<code>crates/kiri/src/share.rs:869</code>). The arm passes the full vector, so <code>kiri 3000 myapp</code> keeps <code>myapp</code> as the name asked for in the share. The Share service is Kiri Cloud.</p>
 <p><strong><code>kiri version</code></strong> without a dash stays Docker's. The dash forms are Kiri's only when they are the sole argument; the plain word is in the Docker list and prints Docker's client and server versions (<code>crates/kiri/src/main.rs:738</code>).</p>
 <h2>Docker passthrough</h2>
-<p>The Unix passthrough points a Docker CLI at Kiri's socket and replaces the <code>kiri</code> process. <code>exec</code> replaces the process, so it returns only when the new program cannot start; output, signals and the exit code then belong to Docker.</p>
+<p>On Unix the passthrough replaces <code>kiri</code> with <code>exec</code>; <code>exec</code> returns only when the new program cannot start, and output, signals and the exit code belong to Docker. On Windows the code exits with the child's status.</p>
 <div class="mermaid">
 sequenceDiagram
     participant U as User
@@ -268,15 +323,28 @@ sequenceDiagram
     D--&gt;&gt;U: output and exit code
 
 </div>
-<p>The forwarded names are fixed. Docker's <code>import</code> is left out, because <code>kiri import</code> is Kiri's own import from OrbStack or Docker Desktop.</p>
+<p>This is the Unix path. On Windows, <code>client::check_alive</code> probes the named pipe, <code>engine_version_check</code> is an empty stub, and the final step is <code>std::process::exit</code>.</p>
+<p><code>client::alive</code> answers a boolean from <code>GET /_ping</code>. <code>client::check_alive</code> returns an error when the engine does not answer, with an operating-system-specific message.</p>
+<pre><code class="language-rust">// crates/kiri/src/client.rs:469
+pub fn alive() -&gt; bool {
+    send(&quot;GET&quot;, &quot;/_ping&quot;, None, &quot;X-Kiri-Background: 1\r\n&quot;).is_ok_and(|r| r.ok())
+}
+</code></pre>
+
+<pre><code class="language-rust">// crates/kiri/src/client.rs:531
+pub fn check_alive() -&gt; io::Result&lt;()&gt; {
+    check_alive_with(not_running_message())
+}
+</code></pre>
+<p>The Docker names are a constant. Docker's <code>import</code> is left out, because <code>kiri import</code> is Kiri's own.</p>
 <pre><code class="language-rust">// crates/kiri/src/docker.rs:15
 pub const COMMANDS: &amp;[&amp;str] = &amp;[
     &quot;attach&quot;, &quot;build&quot;, &quot;builder&quot;, &quot;buildx&quot;, &quot;commit&quot;, &quot;compose&quot;, &quot;container&quot;, &quot;cp&quot;, &quot;create&quot;, &quot;diff&quot;, &quot;events&quot;, &quot;exec&quot;, &quot;export&quot;, &quot;history&quot;, &quot;image&quot;, &quot;images&quot;,
-    &quot;info&quot;, &quot;inspect&quot;, &quot;kill&quot;, &quot;load&quot;, &quot;login&quot;, &quot;logout&quot;, &quot;logs&quot;, &quot;manifest&quot;, &quot;network&quot;, &quot;pause&quot;, &quot;port&quot;, &quot;ps&quot;, &quot;pull&quot;, &quot;push&quot;, &quot;rename&quot;, &quot;restart&quot;, &quot;rm&quot;, &quot;rmi&quot;,
+    // … 48 names in all, from attach to wait; &quot;import&quot; is not one
     &quot;run&quot;, &quot;save&quot;, &quot;search&quot;, &quot;start&quot;, &quot;stats&quot;, &quot;stop&quot;, &quot;system&quot;, &quot;tag&quot;, &quot;top&quot;, &quot;unpause&quot;, &quot;update&quot;, &quot;version&quot;, &quot;volume&quot;, &quot;wait&quot;,
 ];
 </code></pre>
-<p>On Unix, <code>docker::run</code> sets <code>DOCKER_HOST</code> to Kiri's socket, removes <code>DOCKER_CONTEXT</code>, and checks that the engine answers. It also names Kiri's buildx builder, Docker's build plugin, when buildx knows it and the person has not chosen one.</p>
+<p>On Unix, <code>docker::run</code> sets the environment variable <code>DOCKER_HOST</code> to Kiri's socket, removes <code>DOCKER_CONTEXT</code>, and checks that the engine answers. It also sets <code>BUILDX_BUILDER</code> to <code>builds::BUILDER.get()</code>, which is <code>"kiri-build"</code> for Kiri, when buildx knows that builder and the person has not chosen one.</p>
 <pre><code class="language-rust">// crates/kiri/src/docker.rs:36
 pub fn run(args: &amp;[String]) -&gt; io::Result&lt;()&gt; {
     let docker = client::docker_cli().ok_or_else(|| io::Error::other(&quot;no docker CLI found; open Kiri once to set it up&quot;))?;
@@ -290,8 +358,10 @@ pub fn run(args: &amp;[String]) -&gt; io::Result&lt;()&gt; {
     Err(cmd.exec())
 }
 </code></pre>
-<p><code>client::check_alive</code> fails early with an operating-system-specific message when the engine does not answer (<code>crates/kiri/src/client.rs:531</code>). On Windows the process is not replaced, because the engine is reached through the named pipe of Kiri's Windows engine, <code>kiri-win</code>. <code>docker::run</code> repairs the plugin and context entries in <code>%USERPROFILE%\.docker\config.json</code>, runs <code>docker.exe --context kiri</code>, and exits with the child's code.</p>
-<pre><code class="language-rust">// crates/kiri/src/docker.rs:58
+
+<pre><code class="language-rust">// crates/kiri/src/docker.rs:56
+#[cfg(windows)]
+pub fn run(args: &amp;[String]) -&gt; io::Result&lt;()&gt; {
     crate::setup_win::heal_quietly();
     let beside = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(&quot;docker.exe&quot;))).filter(|d| d.is_file());
     let status = std::process::Command::new(beside.unwrap_or_else(|| &quot;docker.exe&quot;.into()))
@@ -302,10 +372,13 @@ pub fn run(args: &amp;[String]) -&gt; io::Result&lt;()&gt; {
         .status()
         .map_err(|e| io::Error::other(format!(&quot;could not run docker.exe ({e}); open Kiri once to set it up&quot;)))?;
     std::process::exit(status.code().unwrap_or(1))
+}
 </code></pre>
-<p>On Unix, <code>client::docker_cli</code> looks on <code>PATH</code>, then in <code>../Resources/bin/docker</code> beside the executable, then in Kiri Lite's download folder; Kiri Lite is the download-only Kiri (<code>crates/kiri/src/client.rs:693</code>). Each tool is pinned with a Secure Hash Algorithm 256 (SHA-256) digest: Docker CLI <code>29.9.2</code>, Compose <code>v5.8.0</code>, buildx <code>v0.38.1</code> (<code>crates/kiri/src/cli_pins.rs:7</code>).</p>
-<p><code>tools::ensure</code> downloads the missing files into Kiri's data store under <code>cli</code> on first launch, checks each digest and installs it; a wrong digest deletes the file (<code>crates/kiri/src/tools.rs:72</code>, <code>:109</code>). The pins differ by architecture (<code>crates/kiri/src/cli_pins.rs:45</code>).</p>
-<p>Before the Docker passthrough, <code>main</code> calls <code>engine_version_check</code> (<code>crates/kiri/src/main.rs:505</code>). It speaks only when the engine reports a different Kiri version, and writes to standard error so Docker's output stays clean.</p>
+<p><code>flavor::CONTEXT</code> is <code>Name("kiri", "kiri-dev")</code>; <code>.get()</code> is <code>&'static str</code> and gives <code>"kiri"</code> for the installed Kiri, the value behind <code>--context kiri</code> (<code>crates/kiri/src/flavor.rs:95</code>). <code>builds::BUILDER</code> is <code>Name("kiri-build", "kiri-dev-build")</code> (<code>crates/kiri/src/builds.rs:18</code>). Both the <code>--context</code> array and the <code>BUILDX_BUILDER</code> <code>env</code> call take that <code>&str</code>.</p>
+<p>On Unix, <code>client::docker_cli</code> looks on <code>PATH</code>, then in <code>../Resources/bin/docker</code>, then in Kiri Lite's folder; Kiri Lite is the download-only build (<code>crates/kiri/src/client.rs:693</code>). It keeps tools in <code><data root>/cli</code>, such as <code>~/Library/Application Support/Kiri/cli</code> on macOS or <code>~/.local/share/kiri/cli</code> on Linux (<code>crates/kiri-image/src/store.rs:288</code>). Each tool is pinned:</p>
+<table><tr><th>Tool</th><th>Version</th><th>Pinned by</th></tr><tr><td>Docker CLI</td><td>`29.9.2`</td><td>SHA-256 digest</td></tr><tr><td>Compose</td><td>`v5.8.0`</td><td>SHA-256 digest</td></tr><tr><td>buildx</td><td>`v0.38.1`</td><td>SHA-256 digest</td></tr></table>
+<p>Four sets exist: Apple Silicon and Intel (<code>MacArch::HOST</code> picks one), Linux x86-64 and arm64, Windows x86-64, and Windows on Arm (<code>crates/kiri/src/cli_pins.rs:45</code>). <code>tools::ensure</code> downloads the missing files on first launch, checks each digest and installs it; a wrong digest deletes the file (<code>crates/kiri/src/tools.rs:72</code>, <code>:109</code>).</p>
+<p><code>engine_version_check</code> is Unix-only and called only from the Docker arm. It speaks only when the engine reports a different Kiri version, to standard error.</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:596
 fn engine_version_check() {
     let me = env!(&quot;CARGO_PKG_VERSION&quot;);
@@ -319,13 +392,15 @@ fn engine_version_check() {
     }
 }
 </code></pre>
-<p>A <code>0.0.0</code> checkout, a <code>0.0.0</code> engine and an engine that does not answer stay quiet. On Windows the function is an empty stub, so a mismatch is never reported there (<code>crates/kiri/src/main.rs:590</code>).</p>
+<p>A checkout builds <code>0.0.0</code>, and an engine may too; both, and an engine that does not answer, stay quiet. On Windows the function is an empty stub, so a mismatch is never reported there (<code>crates/kiri/src/main.rs:590</code>).</p>
 <h2>Every subcommand</h2>
-<p>The table lists every parseable command. Paths are relative to <code>crates/kiri/src/</code>. Two commands, <code>hostrelay</code> and <code>host-access</code>, are not advertised.</p>
-<table><tr><th>Command</th><th>Platform</th><th>What it does</th><th>Entry function</th><th>Source</th></tr><tr><td>`help`, `-h`, `--help`</td><td>all</td><td>Usage to stdout, exit 0</td><td>parse arm, handled early in `main`</td><td>`main.rs:348`</td></tr><tr><td>`--version`, `-V`, `-v`</td><td>all</td><td>`kiri <version>`, exit 0</td><td>parse arm, handled early in `main`</td><td>`main.rs:352`</td></tr><tr><td>`daemon`</td><td>Unix; errors on Windows</td><td>Runs the engine here</td><td>`daemon::run`</td><td>`daemon/mod.rs:172`</td></tr><tr><td>`bridge`</td><td>Linux</td><td>WSL 2 end of the `kiri-win` relay; `--socket PATH`</td><td>`bridge::run`</td><td>`bridge.rs:108`</td></tr><tr><td>`hostrelay`</td><td>Linux</td><td>The relay on standard input and output</td><td>`hostrelay::run`</td><td>`hostrelay.rs:1077`</td></tr><tr><td>`host-access`</td><td>Linux</td><td>Root onboarding; exit 10 asks for a new sign-in</td><td>`hostaccess::run`</td><td>`hostaccess.rs:132`</td></tr><tr><td>`raw run`</td><td>Unix</td><td>Boots its own guest, runs one container</td><td>`run::run`</td><td>`run.rs:118`</td></tr><tr><td>`raw pull`, `raw images`, `raw rmi`</td><td>Unix</td><td>Image store with no daemon</td><td>`images::pull`, `list`, `remove`</td><td>`images.rs:17`, `:65`, `:92`</td></tr><tr><td>`bench`</td><td>macOS</td><td>Lifecycle benchmark</td><td>`bench::run`</td><td>`bench.rs:41`</td></tr><tr><td>`boot`</td><td>macOS</td><td>Boots the guest, prints timings</td><td>`boot::run`</td><td>`boot.rs:10`</td></tr><tr><td>`setup`</td><td>macOS, Windows</td><td>Context, shell path, agent, domains; Windows `.docker` config</td><td>`setup::run`, `setup_win::run`</td><td>`setup.rs:175`, `setup_win.rs:55`</td></tr><tr><td>`share`</td><td>Unix, Windows</td><td>Tunnel for a port or container; login, status</td><td>`share::run`</td><td>`share.rs:2045`</td></tr><tr><td>`start`</td><td>all</td><td>Kiri's Start: wakes the engine</td><td>`engine_start`; `wsl::run`</td><td>`main.rs:571`, `wsl.rs:349`</td></tr><tr><td>`build-with`</td><td>Unix, Windows</td><td>Builder for plain `docker build`</td><td>`buildwith::cli`</td><td>`buildwith.rs:444`</td></tr><tr><td>`domains`</td><td>Unix; Windows via WSL</td><td>Router ports: show, set, reset</td><td>`domains_cli::run`</td><td>`domains_cli.rs:79`</td></tr><tr><td>`doctor`</td><td>Unix, Windows</td><td>One line per check, with the fix</td><td>`doctor::run`</td><td>`doctor.rs:67`</td></tr><tr><td>`storage`</td><td>Unix; Windows via WSL</td><td>Location, usage, reclaim</td><td>`storage_cli::run`</td><td>`storage_cli.rs:150`</td></tr><tr><td>`registry`</td><td>Unix; Windows via WSL</td><td>`daemon.json` registries and mirrors</td><td>`registry_cli::run`</td><td>`registry_cli.rs:39`</td></tr><tr><td>`scan`</td><td>Unix; Windows via WSL</td><td>Grype scan; `--json`, `--history`</td><td>`scan_cli::run`</td><td>`scan_cli.rs:288`</td></tr><tr><td>`k8s`</td><td>Unix; Windows via WSL</td><td>k3s cluster: start, stop, status, delete, set</td><td>`k8s::run`</td><td>`k8s.rs:505`</td></tr><tr><td>`machine`</td><td>Unix; Windows via WSL</td><td>Linux machines: create, list, shell, start, stop, restart, delete</td><td>`machine::run`</td><td>`machine.rs:54`</td></tr><tr><td>`usb`</td><td>Unix; Windows via WSL</td><td>Universal Serial Bus (USB): list, attach, detach</td><td>`usb::run`</td><td>`usb.rs:31`</td></tr><tr><td>`import`</td><td>macOS, Windows</td><td>Imports from OrbStack (macOS) or Docker Desktop</td><td>`import::run`</td><td>`import.rs:1793`</td></tr><tr><td>`vm`</td><td>macOS</td><td>Virtual machine (VM) networking: status, set `--shared-nat`</td><td>`vm_cli::run`</td><td>`vm_cli.rs:127`</td></tr><tr><td>`update`</td><td>macOS, Linux</td><td>macOS installs and restarts; Linux prints the link; `--check` reports only</td><td>`update::run`</td><td>`update.rs:477`</td></tr><tr><td>`diag`</td><td>Unix; Windows via WSL</td><td>`logs` and `report`</td><td>`diag::run`</td><td>`diag/report.rs:70`</td></tr><tr><td>`ui`</td><td>macOS; Linux</td><td>Opens the native window</td><td>`ui::run`</td><td>`ui/mac.rs:47`, `ui/gtk.rs:46`</td></tr><tr><td>any Docker command</td><td>Unix, Windows</td><td>Replaces this process with the Docker CLI</td><td>`docker::run`</td><td>`docker.rs:36`, `:57`</td></tr><tr><td>engine command on Windows</td><td>Windows</td><td>Runs the Linux `kiri` inside WSL</td><td>`wsl::run`</td><td>`wsl.rs:349`</td></tr></table>
-<p>On Windows, <code>kiri daemon</code> parses to <code>Command::Daemon</code>, but the handler prints <code>START_USAGE</code> for help and returns <code>WINDOWS_DAEMON_ERROR</code> otherwise (<code>crates/kiri/src/main.rs:165</code>, <code>:389</code>); the engine runs in WSL. Windows also sends <code>diag</code>, <code>k8s</code>, <code>machine</code>, <code>usb</code>, <code>domains</code>, <code>registry</code>, <code>scan</code> and <code>storage</code> through <code>wsl.exe</code>, as listed in <code>wsl::COMMANDS</code> (<code>crates/kiri/src/wsl.rs:19</code>). On Linux without the <code>window</code> feature, <code>kiri ui</code> runs <code>/usr/lib/kiri/kiri-window</code>, or reports that the package has no window (<code>crates/kiri/src/main.rs:538</code>, <code>:543</code>).</p>
+<p><code>+</code> separates platforms in the table, and a trailing <code>error</code> means the command parses but fails there. "Unix" means Linux and macOS. "Windows via WSL" means Windows runs the Linux binary inside the Windows Subsystem for Linux (WSL). All paths are under <code>crates/kiri/src/</code>. Two commands, <code>hostrelay</code> and <code>host-access</code>, are not advertised. Grype is Anchore's vulnerability scanner; k3s is a small Kubernetes distribution.</p>
+<table><tr><th>Command</th><th>Platform</th><th>What it does</th><th>Entry function</th><th>Source</th></tr><tr><td>`help`, `-h`, `--help`</td><td>all</td><td>Usage, exit 0</td><td>parse arm, early in `main`</td><td>`main.rs:348`</td></tr><tr><td>`--version`, `-V`, `-v`</td><td>all</td><td>Version, exit 0</td><td>parse arm, early in `main`</td><td>`main.rs:352`</td></tr><tr><td>`daemon`</td><td>Unix + Windows error</td><td>Runs the engine</td><td>`daemon::run`</td><td>`daemon/mod.rs:172`</td></tr><tr><td>`bridge`</td><td>Linux</td><td>WSL 2 relay end, `--socket PATH`</td><td>`bridge::run`</td><td>`bridge.rs:108`</td></tr><tr><td>`hostrelay`</td><td>Linux</td><td>Relay on stdin and stdout</td><td>`hostrelay::run`</td><td>`hostrelay.rs:1077`</td></tr><tr><td>`host-access`</td><td>Linux</td><td>Root onboarding, exit 10</td><td>`hostaccess::run`</td><td>`hostaccess.rs:132`</td></tr><tr><td>`raw run`</td><td>Unix</td><td>One container, own guest</td><td>`run::run`</td><td>`run.rs:118`</td></tr><tr><td>`raw pull`, `raw images`, `raw rmi`</td><td>Unix</td><td>Image store, no daemon</td><td>`images::pull`, `list`, `remove`</td><td>`images.rs:17`, `:65`, `:92`</td></tr><tr><td>`bench`</td><td>macOS</td><td>Lifecycle benchmark</td><td>`bench::run`</td><td>`bench.rs:41`</td></tr><tr><td>`boot`</td><td>macOS</td><td>Boots the guest</td><td>`boot::run`</td><td>`boot.rs:10`</td></tr><tr><td>`setup`</td><td>macOS + Windows</td><td>Context, shell path, agent, domains</td><td>`setup::run`, `setup_win::run`</td><td>`setup.rs:175`, `setup_win.rs:55`</td></tr><tr><td>`share`</td><td>Unix + Windows</td><td>Tunnels a port or container</td><td>`share::run`</td><td>`share.rs:2045`</td></tr><tr><td>`start`</td><td>all</td><td>Wakes the engine</td><td>`engine_start`, `wsl::run`</td><td>`main.rs:571`, `wsl.rs:349`</td></tr><tr><td>`build-with`</td><td>Unix + Windows</td><td>Builder for `docker build`</td><td>`buildwith::cli`</td><td>`buildwith.rs:444`</td></tr><tr><td>`domains`</td><td>Unix + Windows via WSL</td><td>Router ports</td><td>`domains_cli::run`</td><td>`domains_cli.rs:79`</td></tr><tr><td>`doctor`</td><td>Unix + Windows</td><td>One line per check</td><td>`doctor::run`</td><td>`doctor.rs:67`</td></tr><tr><td>`storage`</td><td>Unix + Windows via WSL</td><td>Location, usage, reclaim</td><td>`storage_cli::run`</td><td>`storage_cli.rs:150`</td></tr><tr><td>`registry`</td><td>Unix + Windows via WSL</td><td>Registries and mirrors</td><td>`registry_cli::run`</td><td>`registry_cli.rs:39`</td></tr><tr><td>`scan`</td><td>Unix + Windows via WSL</td><td>Grype scan, `--json`, `--history`</td><td>`scan_cli::run`</td><td>`scan_cli.rs:288`</td></tr><tr><td>`k8s`</td><td>Unix + Windows via WSL</td><td>Kubernetes (k8s) from k3s</td><td>`k8s::run`</td><td>`k8s.rs:505`</td></tr><tr><td>`machine`</td><td>Unix + Windows via WSL</td><td>Linux machines</td><td>`machine::run`</td><td>`machine.rs:54`</td></tr><tr><td>`usb`</td><td>Unix + Windows via WSL</td><td>Universal Serial Bus (USB) devices</td><td>`usb::run`</td><td>`usb.rs:31`</td></tr><tr><td>`import`</td><td>macOS + Windows</td><td>OrbStack or Docker Desktop</td><td>`import::run`</td><td>`import.rs:1793`</td></tr><tr><td>`vm`</td><td>macOS</td><td>Virtual machine (VM) networking</td><td>`vm_cli::run`</td><td>`vm_cli.rs:127`</td></tr><tr><td>`update`</td><td>macOS + Linux</td><td>macOS installs, Linux prints the link</td><td>`update::run`</td><td>`update.rs:477`</td></tr><tr><td>`diag`</td><td>Unix + Windows via WSL</td><td>`logs` and `report`</td><td>`diag::run`</td><td>`diag/report.rs:70`</td></tr><tr><td>`ui`</td><td>macOS + Linux</td><td>`kiri ui`</td><td>`ui::run`, `window`</td><td>`main.rs:485`, `:543`</td></tr><tr><td>any Docker command</td><td>Unix + Windows</td><td>Replaces with the Docker CLI</td><td>`docker::run`</td><td>`docker.rs:36`, `:57`</td></tr><tr><td>engine command on Windows</td><td>Windows</td><td>Linux `kiri` in WSL</td><td>`wsl::run`</td><td>`wsl.rs:349`</td></tr></table>
+<p>On Windows, <code>kiri daemon</code> parses to <code>Command::Daemon</code>, but prints <code>START_USAGE</code> for help and <code>WINDOWS_DAEMON_ERROR</code> otherwise (<code>crates/kiri/src/main.rs:165</code>, <code>:389</code>); the engine is in WSL. Windows also sends <code>diag</code>, <code>k8s</code>, <code>machine</code>, <code>usb</code>, <code>domains</code>, <code>registry</code>, <code>scan</code> and <code>storage</code> through <code>wsl.exe</code>, as listed in <code>wsl::COMMANDS</code> (<code>crates/kiri/src/wsl.rs:19</code>).</p>
+<p>On Linux, <code>kiri ui</code> follows the build's <code>window</code> feature: with it, <code>ui::run</code> opens the window; without it, <code>main</code>'s <code>window</code> runs <code>/usr/lib/kiri/kiri-window</code>, or reports that the package has none (<code>crates/kiri/src/main.rs:538</code>, <code>:543</code>).</p>
 <h2><code>kiri raw</code>: the guest with no daemon</h2>
-<p><code>kiri raw run</code> is the smallest complete path from an image name to a running process. It boots Kiri's guest, the Linux virtual machine, opens the image store, sends the layers the guest lacks, runs one container, streams the output, shuts the guest down, and exits with the container's code.</p>
+<p><code>kiri raw run</code> is the smallest complete path from an image name to a running process. It boots Kiri's guest, the Linux virtual machine, opens the image store, sends missing layers, runs one container, streams output, shuts the guest down, and exits with its code.</p>
+<p><code>o</code> is the parsed <code>Options</code>; <code>image</code> is a <code>kiri_image::Image</code>; <code>id</code> is a fresh 12-hex-digit identifier; <code>layers</code> holds the digests, top layer first; <code>argv</code> is the entrypoint plus the command; <code>env</code> is the image environment plus the <code>-e</code> values. <code>flags</code> is a <code>u32</code> from <code>kiri_proto::run_flags</code>: <code>REMOVE</code> is 1, <code>NET_NONE</code> is 2 (<code>crates/kiri-proto/src/lib.rs:483</code>).</p>
 <pre><code class="language-rust">// crates/kiri/src/run.rs:140
     let req = RunRequest {
         id: &amp;id,
@@ -341,18 +416,23 @@ fn engine_version_check() {
 <p>The network flag is always <code>NET_NONE</code>, so a raw container gets only loopback; the usage text says bridged networking comes later (<code>crates/kiri/src/run.rs:12</code>). The guest is booted with <code>BootOptions { data_disk: true, ..Default::default() }</code> (<code>crates/kiri/src/run.rs:131</code>). <code>ensure_layers</code> sends only the layers that <code>guest.has_layer</code> does not report (<code>crates/kiri/src/run.rs:84</code>). The process ends with <code>std::process::exit(r.code)</code> (<code>crates/kiri/src/run.rs:174</code>).</p>
 <p>No Docker socket and no daemon take part; the only channel is Kiri's own link to the guest (see <a href="06-guest-wire-protocol.html">06-guest-wire-protocol.md</a>). <code>images.rs</code> keeps the same split for images: it calls <code>kiri_image::Client::pull</code> directly and reads or removes images through <code>Store</code>. <code>raw pull</code> takes exactly one name and rejects anything else with its usage text (<code>crates/kiri/src/images.rs:17</code>); <code>raw images</code> sorts by name and prints a table; <code>raw rmi</code> removes each named image through <code>store.remove_image</code> (<code>crates/kiri/src/images.rs:65</code>, <code>:92</code>).</p>
 <h2><code>kiri doctor</code>: a list of checks and one exit code</h2>
-<p><code>doctor</code> changes nothing. Each area becomes one <code>Check</code> with a <code>name</code>, <code>status</code> and <code>detail</code>; the status is <code>ok</code>, <code>warn</code> or <code>fail</code> (<code>crates/kiri/src/doctor.rs:26</code>). The argument match accepts an empty list, <code>--json</code>, or a help word that prints the usage text; anything else is an input error. A failed check calls <code>std::process::exit(1)</code>, so <code>main</code> cannot add a second <code>kiri:</code> line (<code>crates/kiri/src/doctor.rs:88</code>).</p>
+<p><code>doctor</code> changes nothing. <code>checks()</code> builds a <code>Vec<Check></code>, one per area, with a <code>name</code>, <code>status</code> and <code>detail</code>; the status is <code>ok</code>, <code>warn</code> or <code>fail</code> (<code>crates/kiri/src/doctor.rs:26</code>, <code>:107</code>). It accepts an empty list, <code>--json</code>, or a help word; anything else is an input error. A failed check calls <code>std::process::exit(1)</code>, so <code>main</code> cannot repeat the failure as a second <code>kiri:</code> line (<code>crates/kiri/src/doctor.rs:88</code>).</p>
 <p>The text form is one line per check: the name padded to 13 columns, the status word padded to 5, then the detail. The JavaScript Object Notation (JSON) form is one object with an <code>ok</code> flag and a <code>checks</code> array of <code>name</code>, <code>status</code> and <code>detail</code>; the flag is false when any check fails (<code>crates/kiri/src/doctor.rs:737</code>).</p>
-<p>On Unix the engine is asked four endpoints in order: <code>/_ping</code>, <code>/version</code>, <code>/info</code> and <code>/kiri/domains</code> (<code>crates/kiri/src/doctor.rs:104</code>). Nothing else is asked after <code>/_ping</code> fails. The requests use the <code>X-Kiri-Background: 1</code> header, so they neither wake the VM nor count as use (<code>crates/kiri/src/client.rs:312</code>). The engine part gives the lines <code>engine</code>, <code>http</code>, <code>https</code> and <code>storage</code> (<code>crates/kiri/src/doctor.rs:777</code>); <code>checks</code> then inserts <code>docker</code>, and macOS adds <code>names</code>. On Windows the engine lines come from the <code>kiri</code> inside WSL, asked without <code>kiri-start</code>, the helper that starts the engine, so a stopped engine stays stopped; the <code>docker</code> line comes from the user's own <code>docker.exe</code> (<code>crates/kiri/src/doctor.rs:626</code>).</p>
+<p>On Unix the engine is asked four endpoints in order: <code>/_ping</code>, <code>/version</code>, <code>/info</code> and <code>/kiri/domains</code> (<code>crates/kiri/src/doctor.rs:104</code>). Nothing else is asked after <code>/_ping</code> fails. The requests carry <code>X-Kiri-Background: 1</code>, so they do not count as use; use is activity that counts in usage accounting and keeps an idle VM awake (<code>crates/kiri/src/client.rs:312</code>). The engine part gives the lines <code>engine</code>, <code>http</code>, <code>https</code> and <code>storage</code> (<code>crates/kiri/src/doctor.rs:777</code>); <code>checks()</code> then inserts <code>docker</code>, and macOS adds <code>names</code>. <code>http</code> and <code>https</code> are the Hypertext Transfer Protocol and HTTP Secure routers. On Windows the engine lines come from the <code>kiri</code> inside WSL, asked without <code>kiri-start</code>, the helper that starts the engine, so a stopped engine stays stopped; the <code>docker</code> line comes from the user's own <code>docker.exe</code> (<code>crates/kiri/src/doctor.rs:626</code>).</p>
 <h2><code>kiri diag logs</code> and <code>kiri diag report</code></h2>
-<p><code>diag</code> has two verbs. <code>logs</code> reads Kiri's own files. <code>report</code> builds one redacted file to send to the Kiri team. Each process writes one JSON line per event to <code>~/.kiri/logs/<part>.log</code>. The parts are <code>ui</code>, <code>daemon</code> and <code>cli</code> (<code>crates/kiri/src/diag/mod.rs:47</code>). A line is <code>{"time","level","part","msg","fields"}</code>, with levels <code>error</code>, <code>warn</code>, <code>info</code> and <code>debug</code> (<code>crates/kiri/src/diag/mod.rs:264</code>).</p>
-<p><code>logs</code> takes <code>--ui</code> or <code>--window</code>, <code>--engine</code> or <code>--daemon</code>, and <code>--cli</code>; with no part flag it reads all three in the order <code>daemon</code>, <code>ui</code>, <code>cli</code> (<code>Part::ALL</code>). It keeps the last 50 lines by default. <code>--errors</code> keeps only <code>error</code> and <code>warn</code>. <code>-n N</code> sets the count, and the joined form <code>-n50</code> also works. <code>-f</code> follows the files, polling every 400 milliseconds.</p>
+<p><code>diag</code> has two verbs: <code>logs</code> reads Kiri's files, and <code>report</code> builds one redacted file for the Kiri team. Each process appends one event to <code>~/.kiri/logs/<part>.log</code>; an event is one JSON object, and a line is one text line. The parts are <code>ui</code>, <code>daemon</code> and <code>cli</code> (<code>crates/kiri/src/diag/mod.rs:47</code>).</p>
+<pre><code class="language-json">{&quot;time&quot;:&quot;2026-10-28T09:41:07.123Z&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;part&quot;:&quot;daemon&quot;,&quot;msg&quot;:&quot;container exited&quot;,&quot;fields&quot;:{&quot;id&quot;:&quot;3f2a9c1e0b7d&quot;,&quot;exit_code&quot;:&quot;137&quot;}}
+</code></pre>
+<p><code>time</code> is RFC 3339 in UTC with milliseconds, always the same width, so a text sort orders events. <code>level</code> is <code>error</code>, <code>warn</code>, <code>info</code> or <code>debug</code>; <code>fields</code> is present only when it has entries, and every value is a string (<code>crates/kiri/src/diag/mod.rs:264</code>).</p>
+<p><code>logs</code> takes <code>--ui</code> or <code>--window</code>, <code>--engine</code> or <code>--daemon</code>, and <code>--cli</code>; with no part flag it reads all three in the order <code>daemon</code>, <code>ui</code>, <code>cli</code> (<code>Part::ALL</code>). It keeps the last 50 events by default. <code>--errors</code> keeps only <code>error</code> and <code>warn</code>. <code>-n N</code> sets the count, and the joined form <code>-n50</code> also works. <code>-f</code> follows the files, polling every 400 milliseconds.</p>
 <p>A read covers the current file and its moved-aside <code>.1</code> file, takes the last 512 kibibytes of each, sorts by the <code>time</code> text and keeps the last <code>n</code> events (<code>crates/kiri/src/diag/report.rs:121</code>). Rotation keeps <code>x.log.1</code> and <code>x.log.2</code>; <code>diag</code> never reads <code>.2</code>.</p>
-<p>One log may reach 5 mebibytes (<code>crates/kiri/src/diag/mod.rs:279</code>). A new line past that size moves the file to <code>.1</code>, and an existing <code>.1</code> to <code>.2</code>, and two moved-aside files are kept (<code>crates/kiri/src/diag/mod.rs:281</code>). The append is one write per line under a process lock, so two commands do not interleave lines (<code>crates/kiri/src/diag/mod.rs:307</code>).</p>
-<p>Redaction happens on the way in: messages and fields pass through <code>redact::patterns</code> when the line is built (<code>crates/kiri/src/diag/mod.rs:256</code>). The report applies <code>Redactor::for_user</code> again because it leaves the machine, and printed paths use <code>Redactor::home_only</code> (<code>crates/kiri/src/diag/redact.rs:30</code>).</p>
-<p><code>report</code> writes one file with mode <code>0600</code>, owner only. The default name is <code>kiri-report-YYYYMMDD-HHMMSS.txt</code> on the Desktop, or the home folder when there is no Desktop (<code>crates/kiri/src/diag/report.rs:525</code>). <code>--out PATH</code> or <code>-o PATH</code> chooses another path; otherwise Kiri also reveals the file in the macOS file manager. <code>--send</code> uploads the same text to Kiri Cloud, the Share service, and prints the report identifier (<code>crates/kiri/src/diag/report.rs:566</code>). Upload bodies are cut to 1 mebibyte (<code>crates/kiri/src/diag/report.rs:54</code>).</p>
+<p>One log may reach 5 mebibytes (<code>crates/kiri/src/diag/mod.rs:279</code>). A line past that moves the file to <code>.1</code> and <code>.1</code> to <code>.2</code>; two moved-aside files are kept (<code>crates/kiri/src/diag/mod.rs:281</code>). One write per line under a process lock keeps two commands from interleaving (<code>crates/kiri/src/diag/mod.rs:307</code>).</p>
+<p>Redaction happens on the way in. Every message and field passes through <code>redact::patterns</code>, which replaces each match with <code>[redacted]</code> (<code>crates/kiri/src/diag/redact.rs:53</code>).</p>
+<table><tr><th>Rule</th><th>What it removes</th></tr><tr><td>Home</td><td>`$HOME`, written as `~`; Windows drives, doubled JSON, `/mnt/c/...` and WSL home forms</td></tr><tr><td>Known secret</td><td>the signed-in Kiri Cloud token, at least 8 characters, wherever it appears</td></tr><tr><td>Private key</td><td>a whole PEM block with `PRIVATE KEY`</td></tr><tr><td>URL user info</td><td>everything before `@` in `scheme://...@host`</td></tr><tr><td>Authorization</td><td>`Authorization` values and `Bearer` tokens</td></tr><tr><td>JSON values</td><td>values of keys that contain token, password, secret, api_key, access_key, private_key, credential, cookie, session or auth</td></tr><tr><td>Assignments</td><td>`KEY=value`, `key: value`, `key = value`, and `--flag value`</td></tr><tr><td>Tokens</td><td>JSON Web Tokens, email addresses, and 26 prefixes such as `ghp_`, `sk_live_`, `xoxb-`, `AKIA`, `AIza`, `npm_` and `pypi-`</td></tr></table>
+<p><code>Redactor::home_only()</code> applies the home rule and patterns to a printed path; <code>Redactor::for_user()</code> adds the signed-in token for a report (<code>crates/kiri/src/diag/redact.rs:30</code>).</p>
+<p><code>report</code> writes one file with mode <code>0600</code>, owner only, named <code>kiri-report-YYYYMMDD-HHMMSS.txt</code> on the Desktop or in the home folder (<code>crates/kiri/src/diag/report.rs:525</code>). <code>--out PATH</code> or <code>-o PATH</code> chooses another path; otherwise Kiri reveals the file on macOS. <code>--send</code> uploads the same text to Kiri Cloud and prints the identifier (<code>crates/kiri/src/diag/report.rs:566</code>). The report holds only the tail of each log: the last 300 events, at most 120 kibibytes per log, from a 512-kibibyte read (<code>crates/kiri/src/diag/report.rs:54</code>). The 1-mebibyte limit is a backstop: <code>body</code> cuts the text and appends <code>[… cut to fit 1 MB]</code>, so the cut is not silent (<code>crates/kiri/src/diag/report.rs:640</code>).</p>
 <h2>Log start-up happens before dispatch, and after help</h2>
-<p>On Unix, <code>main</code> starts the log system after the early help and version exit and before the dispatch match. It first decides which process this is:</p>
+<p>On Unix, <code>main</code> starts the log system after the early help and version exit and before the dispatch match. The part is <code>daemon</code> only for <code>kiri daemon</code> alone, <code>ui</code> for <code>kiri ui</code> and for an app launch, and <code>cli</code> otherwise. The <code>ui</code> arm exists only in a build with the window.</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:361
         let asking_help = args.iter().any(|a| matches!(a.as_str(), &quot;-h&quot; | &quot;--help&quot;))
             || matches!(args.get(1).map(String::as_str), Some(&quot;help&quot;));
@@ -365,7 +445,7 @@ fn engine_version_check() {
             _ =&gt; diag::Part::Cli,
         });
 </code></pre>
-<p>The <code>None</code> arm covers a launch from the app bundle.</p>
+
 <pre><code class="language-rust">// crates/kiri/src/diag/mod.rs:217
 pub fn init(part: Part) {
     let _ = PART.set(part);
@@ -380,11 +460,16 @@ pub fn init(part: Part) {
     }
 }
 </code></pre>
-<p>The part matters three times. It chooses the log file, because <code>append</code> writes <code>~/.kiri/logs/<part>.log</code>. It names the crash file, <code>~/.kiri/crashes/<unix seconds>-<part>.txt</code>. And it decides whether standard error becomes a log stream: <code>ui</code> and <code>daemon</code> send their standard error through a pipe, and <code>cli</code> does not, so a command's message reaches the terminal directly.</p>
-<p><code>KIRI_OP</code> identifies one window action. A command the window runs adopts it, and the guard is leaked so it lasts for the process; every line carries it, and <code>client</code> passes it to the engine in the <code>X-Kiri-Op</code> header (<code>crates/kiri/src/diag/mod.rs:198</code>).</p>
-<p>Help requests skip that treatment. Top-level help and version return before this block. For a subcommand, <code>asking_help</code> is true, so a help request is logged as <code>cli</code>, never as <code>daemon</code> or <code>ui</code>. This keeps a help message out of the engine's stderr pipe and stops a help request from leaving a daemon-shaped entry in the log.</p>
+<p>An op identifies one window action. <code>new_op</code> builds <code><kind>-<4 hex digits></code>. <code>valid_op</code> accepts a non-empty op of at most 40 ASCII letters, digits and hyphens. <code>enter_op(String) -> OpScope</code> sets it for the thread; <code>OpScope</code> is a tuple struct over the previous value, and it puts that value back when dropped; <code>std::mem::forget</code> keeps this one for the whole process.</p>
+<pre><code class="language-rust">// crates/kiri/src/diag/mod.rs:172
+pub fn valid_op(op: &amp;str) -&gt; bool {
+    !op.is_empty() &amp;&amp; op.len() &lt;= 40 &amp;&amp; op.bytes().all(|b| b.is_ascii_alphanumeric() || b == b&#x27;-&#x27;)
+}
+</code></pre>
+<p>The part matters three times. It chooses the log file, <code>~/.kiri/logs/<part>.log</code>. It names the crash file, <code>~/.kiri/crashes/<unix seconds>-<part>.txt</code>. And it decides whether standard error becomes a log stream: <code>ui</code> and <code>daemon</code> send their standard error through a pipe, and <code>cli</code> does not, so a command's message reaches the terminal directly.</p>
+<p>Help requests skip that treatment. Top-level help and version return before this block. For a subcommand, <code>asking_help</code> is true, so a help request is logged as <code>cli</code>, never as <code>daemon</code> or <code>ui</code>. This keeps a help message out of the engine's stderr pipe and out of the daemon log.</p>
 <h2>Exit codes and error printing</h2>
-<p>Most handlers return <code>std::io::Result<()></code>, and <code>main</code> turns the result into an exit code. Success is <code>ExitCode::SUCCESS</code>, which is 0. Failure is <code>ExitCode::FAILURE</code>, which is 1, and the error text goes to standard error with the <code>kiri: </code> prefix:</p>
+<p>Most handlers return <code>std::io::Result<()></code>, and <code>main</code> maps the result after the dispatch match. Success is <code>ExitCode::SUCCESS</code>, which is 0. Failure is <code>ExitCode::FAILURE</code>, which is 1, and the error text goes to standard error with the <code>kiri: </code> prefix.</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:521
     match result {
         Ok(()) =&gt; ExitCode::SUCCESS,
@@ -399,11 +484,12 @@ pub fn init(part: Part) {
             ExitCode::FAILURE
         }
     }
+}
 </code></pre>
-<p>A usage error already describes itself, so it is not logged again. The <code>command</code> field comes from the first argument only when it is at most 20 characters of ASCII letters, digits and hyphens; a stranger token leaves the field empty. With no argument the field says <code>open</code>. On Windows the warning branch does not exist, so nothing is logged for a failure.</p>
-<p>Some handlers take over the exit path themselves. <code>host-access</code> returns <code>ExitCode::from(code)</code>, where code 10 means done but a new sign-in is needed (<code>crates/kiri/src/main.rs:417</code>, <code>crates/kiri/src/hostaccess.rs:29</code>). <code>doctor</code> exits 1 directly. <code>raw run</code> exits with the container's code. <code>wsl::run</code> exits with the code from <code>wsl.exe</code>. <code>docker::run</code> replaces the process, so the exit code is Docker's own.</p>
+<p>The macro borrows <code>e</code> with <code>to_string(&e)</code>, so the next <code>eprintln!</code> can use it. A usage error is not logged again. The <code>command</code> field is the first argument only when it is at most 20 ASCII letters, digits or hyphens; a stranger token leaves it empty, and no argument gives <code>open</code>. The branch is Unix-only, so Windows logs nothing.</p>
+<p>Some handlers take over the exit path. <code>host-access</code> returns <code>ExitCode::from(code)</code>, where code 10 means done but a new sign-in is needed (<code>crates/kiri/src/main.rs:417</code>, <code>crates/kiri/src/hostaccess.rs:29</code>). <code>doctor</code> exits 1 directly. <code>raw run</code> exits with the container's code. <code>wsl::run</code> exits with the code from <code>wsl.exe</code>. <code>docker::run</code> replaces the process, so the exit code is Docker's own.</p>
 <h2>The Aha: the help text is a tested contract</h2>
-<p>The help text and the dispatcher are separate artefacts; tests hold them in step. A test reads every advertised line and proves that its command has a dispatch arm on that platform.</p>
+<p>The help text is the <code>USAGE_LINES</code> array (<code>crates/kiri/src/main.rs:112</code>), which <code>usage()</code> joins (<code>:160</code>). It and the dispatcher are separate artefacts; tests hold them in step. The test reads every advertised line, takes the first word after <code>kiri </code>, and requires a <code>Some</code> command that is not <code>Command::Docker</code>.</p>
 <pre><code class="language-rust">// crates/kiri/src/main.rs:618
     fn advertised_subcommands(help: &amp;str) -&gt; Vec&lt;&amp;str&gt; {
         help.lines()
@@ -412,19 +498,23 @@ pub fn init(part: Part) {
             .collect()
     }
 
+    // … (the other tests)
+
     #[test]
     fn every_advertised_command_dispatches_in_main() {
         let help = usage();
         let mut count = 0;
+        // … for each subcommand: require Some and not Docker; then assert!(count &gt; 0)
+    }
 </code></pre>
-<p>For each advertised word the test requires a <code>Some</code> result that is not <code>Command::Docker</code>. The second condition is sharp: a command that is advertised but swallowed by the passthrough would look correct and behave like Docker. Three cases are special-cased: <code>COMMAND</code> to <code>Docker</code>, <code>PORT</code> to <code>Share</code>, and each <code>raw</code> verb. The test also requires <code>count > 0</code>, so an empty help text fails.</p>
-<p>The companion test, <code>usage_lists_only_commands_for_this_os</code>, checks the other direction. Every platform lists <code>start</code>, <code>doctor</code>, <code>domains</code>, <code>storage</code>, <code>registry</code>, <code>scan</code>, <code>diag</code>, <code>PORT</code>, <code>share</code>, <code>k8s</code>, <code>usb</code> and <code>machine</code>. Unix adds <code>daemon</code>, <code>ui</code>, <code>build-with</code>, <code>update</code> and <code>raw</code>. macOS adds <code>setup</code>, <code>update</code>, <code>vm</code>, <code>import</code>, <code>bench</code>, <code>boot</code> and excludes <code>bridge</code>. Linux lists <code>bridge</code> and <code>update</code>, wants the usage line <code>kiri update --check</code> and not <code>kiri update [--check]</code>, and excludes the macOS-only commands. Windows lists <code>setup</code>, <code>build-with</code>, <code>import</code> and none of the Unix-only names (<code>crates/kiri/src/main.rs:633</code> to <code>:685</code>).</p>
-<p><strong>Aha:</strong> the help text and the dispatcher cannot drift apart silently. A platform cannot advertise a command it cannot run, because every advertised word must parse to a non-Docker arm. It cannot quietly drop an advertised command, because the platform test names the commands that must appear. The tests do not prove a hidden command exists, and <code>hostrelay</code> and <code>host-access</code> are hidden by design. Adding a subcommand means adding a usage line and an arm; a half change fails. That is why the help text carries <code>#[cfg]</code> attributes.</p>
+<p>The second condition is sharp: a command that is advertised but swallowed by the passthrough would look correct and behave like Docker. Three cases are special-cased: <code>COMMAND</code> to <code>Docker</code>, <code>PORT</code> to <code>Share</code>, and each <code>raw</code> verb. <code>count > 0</code> stops an empty help text from passing.</p>
+<p>The companion test, <code>usage_lists_only_commands_for_this_os</code>, checks the names that must appear and must not appear. Every platform lists <code>start</code>, <code>doctor</code>, <code>domains</code>, <code>storage</code>, <code>registry</code>, <code>scan</code>, <code>diag</code>, <code>PORT</code>, <code>share</code>, <code>k8s</code>, <code>usb</code> and <code>machine</code>. Unix adds <code>daemon</code>, <code>ui</code>, <code>build-with</code>, <code>update</code> and <code>raw</code>. macOS adds <code>setup</code>, <code>update</code>, <code>vm</code>, <code>import</code>, <code>bench</code>, <code>boot</code> and excludes <code>bridge</code>. Linux lists <code>bridge</code> and <code>update</code>, wants the usage line <code>kiri update --check</code> and not <code>kiri update [--check]</code>, and excludes the macOS-only commands. Windows lists <code>setup</code>, <code>build-with</code>, <code>import</code> and none of the Unix-only names (<code>crates/kiri/src/main.rs:633</code> to <code>:685</code>).</p>
+<p><strong>Aha:</strong> these tests prove that every advertised command has a dispatch arm that is not the Docker passthrough, and that each platform advertises its required set and not the other platform's names. They do not prove that a hidden command exists: <code>hostrelay</code> and <code>host-access</code> are hidden by design and have no usage line. Adding an advertised subcommand means a usage line and an arm; a usage line without an arm fails the first test, which is why the help lines carry <code>#[cfg]</code> attributes.</p>
 <h2>Source map</h2>
-<p>It lists the files cited here, all under <code>crates/kiri/src/</code>.</p>
-<table><tr><th>File</th><th>What it owns</th><th>Key lines</th></tr><tr><td>`main.rs`</td><td>Usage, `Command`, parse, dispatch, exit codes, tests</td><td>112, 201, 267, 343, 361, 521, 618</td></tr><tr><td>`docker.rs`, `cli_pins.rs`, `tools.rs`</td><td>Docker names, passthrough, pinned CLI</td><td>15, 36, 57, 7, 72, 109</td></tr><tr><td>`client.rs`, `flavor.rs`</td><td>Socket, liveness, CLI lookup, Dev names</td><td>35, 469, 693, 95, 101</td></tr><tr><td>`run.rs`, `images.rs`</td><td>`kiri raw`</td><td>84, 118, 140, 17</td></tr><tr><td>`doctor.rs`</td><td>Check model, output, exit 1</td><td>26, 67, 88, 104, 626, 737</td></tr><tr><td>`diag/mod.rs`, `diag/report.rs`, `diag/redact.rs`</td><td>Parts, rotation, logs, report, redaction</td><td>47, 217, 278, 39, 566, 30</td></tr><tr><td>`storage_cli.rs`, `registry_cli.rs`, `scan_cli.rs`, `domains_cli.rs`</td><td>Engine-backed commands</td><td>150, 39, 288, 79</td></tr><tr><td>`update.rs`, `vm_cli.rs`, `hostaccess.rs`</td><td>Update, VM networking, root onboarding</td><td>477, 127, 132</td></tr><tr><td>`setup_win.rs`, `buildwith.rs`, `wsl.rs`, `share.rs`</td><td>Windows setup, builder choice, WSL, Share</td><td>55, 444, 19, 869</td></tr></table>
+<p>All paths are under <code>crates/kiri/src/</code>.</p>
+<table><tr><th>File</th><th>Key lines</th></tr><tr><td>`main.rs`</td><td>112, 268, 343, 375, 448, 504, 521, 618, 688; `engine_version_check` 505 call, 596 definition</td></tr><tr><td>`docker.rs`</td><td>15, 24, 36, 57, 85</td></tr><tr><td>`cli_pins.rs`</td><td>7, 45</td></tr><tr><td>`tools.rs`</td><td>72, 109</td></tr><tr><td>`client.rs`</td><td>312, 469, 531, 693</td></tr><tr><td>`flavor.rs`</td><td>95, 101</td></tr><tr><td>`builds.rs`</td><td>18</td></tr><tr><td>`run.rs`</td><td>12, 84, 118, 140, 174</td></tr><tr><td>`images.rs`</td><td>17, 65, 92</td></tr><tr><td>`doctor.rs`</td><td>26, 67, 88, 104, 626, 737, 777</td></tr><tr><td>`diag/mod.rs`</td><td>47, 172, 217, 278, 281, 307</td></tr><tr><td>`diag/report.rs`</td><td>39, 54, 70, 121, 525, 566, 640</td></tr><tr><td>`diag/redact.rs`</td><td>30, 53</td></tr><tr><td>`share.rs`</td><td>869, 2045</td></tr><tr><td>`hostaccess.rs`</td><td>29, 132</td></tr><tr><td>`wsl.rs`</td><td>19, 349</td></tr><tr><td>`update.rs`</td><td>477</td></tr><tr><td>`vm_cli.rs`</td><td>127</td></tr><tr><td>`storage_cli.rs`</td><td>150</td></tr><tr><td>`registry_cli.rs`</td><td>39</td></tr><tr><td>`scan_cli.rs`</td><td>288</td></tr><tr><td>`domains_cli.rs`</td><td>79</td></tr><tr><td>`setup_win.rs`</td><td>55</td></tr><tr><td>`buildwith.rs`</td><td>444</td></tr></table>
 <h2>What to read next</h2>
-<ul><li><a href="01-architecture.html">01-architecture.md</a> places this binary among the crates.</li><li><a href="03-daemon-lifecycle.html">03-daemon-lifecycle.md</a> follows <code>kiri daemon</code> and <code>kiri start</code> into the engine.</li><li><a href="04-docker-engine-api.html">04-docker-engine-api.md</a> shows what the Docker CLI reaches over the socket.</li><li><a href="06-guest-wire-protocol.html">06-guest-wire-protocol.md</a> describes the guest link that <code>kiri raw</code> uses.</li><li><a href="15-share.html">15-share.md</a> covers the tunnel behind <code>kiri share</code> and <code>kiri PORT</code>.</li><li><a href="17-windows-wsl.html">17-windows-wsl.md</a> covers <code>kiri setup</code>, <code>kiri import</code> and <code>kiri diag</code> on Windows.</li><li><a href="19-build-test-release.html">19-build-test-release.md</a> shows how the dispatch tests run.</li><li><a href="README.html">README.md</a> lists the whole set.</li></ul>
+<ul><li><a href="01-architecture.html">01-architecture.md</a> places this binary among the crates.</li><li><a href="03-daemon-lifecycle.html">03-daemon-lifecycle.md</a> follows <code>kiri daemon</code> and <code>kiri start</code> into the engine.</li><li><a href="04-docker-engine-api.html">04-docker-engine-api.md</a> shows what the Docker CLI reaches over the socket.</li><li><a href="06-guest-wire-protocol.html">06-guest-wire-protocol.md</a> describes the guest link that <code>kiri raw</code> uses.</li><li><a href="15-share.html">15-share.md</a> covers the tunnel behind <code>kiri share</code> and <code>kiri PORT</code>.</li><li><a href="17-windows-wsl.html">17-windows-wsl.md</a> covers <code>kiri setup</code>, <code>kiri import</code> and <code>kiri diag</code> on Windows.</li><li><a href="README.html">README.md</a> lists the whole set.</li></ul>
   </article>
   <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
 </body>

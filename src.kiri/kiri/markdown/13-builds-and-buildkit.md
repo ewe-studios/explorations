@@ -6,7 +6,7 @@ title: Builds and BuildKit
 
 Kiri does not compile Dockerfiles. It runs the real BuildKit (moby/buildkit) inside a managed container on Kiri's own engine, and it implements Docker's BuildKit endpoints well enough that buildx, the Docker CLI plugin for extended builds, uses it. Two routes exist. buildx can use its `docker` driver, which reaches the engine's `POST /grpc`; Kiri proxies that to the managed container. Or buildx can use its `docker-container` driver, which runs `buildctl dial-stdio` inside the same container. Without buildx, the Docker Command Line Interface (CLI), Docker Compose and Software Development Kits (SDKs) send the classic `POST /build`, which the daemon runs with the BuildKit CLI, `buildctl`. The default paths end in the same place: the built image lands in Kiri's image store, and BuildKit keeps the build in its history. A build that asks for `--push` goes to its registry instead.
 
-The core work sits in five source files and one Cargo build script: the managed builder, the HTTP/2 proxy and session bridge, the image mirror, the build history reader and the Docker-builder switch. The source map also lists the routing, upgrade and time helpers they call, and the tests. This document walks each one.
+The core work sits in five source files and one Cargo build script: the managed builder, the HTTP/2 proxy and session bridge, the image mirror, the build history reader and the Docker-builder switch. The source map is broader: it also lists the routing, upgrade and time helpers they call, and the tests. This document walks each one.
 
 ## The moving parts, before the detail
 
@@ -14,13 +14,13 @@ Kiri is a container runtime. The `kiri` daemon, or `kiri-win.exe` on Windows, an
 
 BuildKit is Docker's build engine. `buildkitd` is its daemon, `buildctl` is its CLI, and a Solve call is one build request: a frontend that reads the Dockerfile, a context of files to build, options, and exporters. An exporter is the destination. The `moby` exporter means the Docker image store on the client, and the `image` exporter means a registry push.
 
-buildx is the Docker CLI plugin that drives BuildKit. A driver is the part of a buildx builder that runs BuildKit and moves its data. The `docker` driver uses the BuildKit built into the engine, reached through the engine's `POST /grpc`. The `docker-container` driver uses a BuildKit container, reached through `buildctl dial-stdio`. Kiri's engine has no built-in BuildKit, but its `POST /grpc` proxies to the managed container. So both drivers reach the same BuildKit, `buildx_buildkit_kiri-build0`. These messages travel with gRPC, a Remote Procedure Call (RPC) protocol.
+buildx is the Docker CLI plugin that drives BuildKit. A buildx builder is a named BuildKit setup. A builder has one or more nodes, and a node is one BuildKit endpoint. A driver is the part of a builder that runs BuildKit and moves its data. Kiri registers the builder `kiri-build`, with one node, `kiri-build0`, whose BuildKit container is `buildx_buildkit_kiri-build0`. The `docker` driver uses the BuildKit built into the engine, reached through the engine's `POST /grpc`. The `docker-container` driver uses a BuildKit container, reached through `buildctl dial-stdio`. Kiri's engine has no built-in BuildKit, but its `POST /grpc` proxies to the managed container. So both drivers reach the same BuildKit, `buildx_buildkit_kiri-build0`. These messages travel with gRPC, a Remote Procedure Call (RPC) protocol.
 
 ## The thesis: Kiri is a client of BuildKit, not a builder
 
 Kiri contains no Dockerfile parser, no layer cache and no build executor. The pinned image does all of the build work (`crates/kiri/src/daemon/builder.rs:33`). Kiri's job is to create that container, keep its cache, point it at Kiri's registries, carry the client's bytes to it, and rewrite one control message so the result lands in Kiri's store instead of vanishing into a builder that has no client to receive it.
 
-The container name is buildx's own name for the BuildKit container of builder `kiri-build`'s first node. A buildx builder can have several nodes, and each node is one BuildKit endpoint. Builder `kiri-build` has one node, `kiri-build0`, and buildx names its container `buildx_buildkit_` plus the node name:
+The container name is buildx's own name for the BuildKit container of builder `kiri-build`'s node `kiri-build0`. buildx names it `buildx_buildkit_` plus the node name:
 
 ```rust
 // crates/kiri/src/daemon/builder.rs:60-64
@@ -33,7 +33,7 @@ pub fn container_name() -> String {
 
 `crate::builds::BUILDER` is `Name("kiri-build", "kiri-dev-build")` (`crates/kiri/src/builds.rs:18`). The first field is the normal name and the second is the developer build's. So a normal Kiri uses `buildx_buildkit_kiri-build0`, and a development build uses `buildx_buildkit_kiri-dev-build0`. The cache volume is the same name with `_state` appended (`crates/kiri/src/daemon/builder.rs:66-68`). Because these are buildx's names, a cache made by an earlier build is found again, and one BuildKit serves Kiri's classic builds, the `docker` driver and the `docker-container` driver.
 
-The module comment states the `/grpc` route plainly (`crates/kiri/src/daemon/builder.rs:1-13`). With buildx, `docker build` reaches the container through `buildctl dial-stdio`, inside a buildx builder that `builds.rs` registers. Without buildx, the CLI, Compose and SDKs send `POST /build`, and [`build`] runs it here with `buildctl`. Either way BuildKit keeps the build in its history, which the Kiri window's Builds view reads through buildx.
+The module comment states the `/grpc` route plainly (`crates/kiri/src/daemon/builder.rs:1-13`). On the `docker-container` builder that `builds.rs` registers, `docker build` reaches the container through `buildctl dial-stdio`. Without buildx, the CLI, Compose and SDKs send `POST /build`, and [`build`] runs it here with `buildctl`. Either way BuildKit keeps the build in its history, which the Kiri window's Builds view reads through buildx.
 
 ## The managed builder
 
@@ -72,16 +72,26 @@ pub(super) fn ensure_running(engine: &Engine, say: &mut dyn FnMut(&str)) -> Resu
 The function returns the container identifier and a `Busy` guard. `Busy` adds one to a build counter on creation and subtracts it on drop, so the idle watch sees a build in progress. `say` is a callback for slow steps, such as a pull or a start. `stale_now` compares the builder's registry table with today's. `claim_for_build` combines the three inputs into the restart decision and the guard:
 
 ```rust
-// crates/kiri/src/daemon/builder.rs:436-438, 582-585
+// crates/kiri/src/daemon/builder.rs:48
+static BUILDS: AtomicUsize = AtomicUsize::new(0);
+```
+
+```rust
+// crates/kiri/src/daemon/builder.rs:436-438
 fn restart_now(up: bool, busy: bool, stale: bool) -> bool {
     up && !busy && stale
 }
+```
 
+```rust
+// crates/kiri/src/daemon/builder.rs:582-585
 fn claim_for_build(up: bool, execs: usize, stale: bool) -> (bool, Busy) {
     let restart = restart_now(up, BUILDS.load(Ordering::Relaxed) > 0 || execs > 0, stale);
     (restart, Busy::new())
 }
 ```
+
+`claim_for_build` takes the staleness test as its third input and returns `restart_now`'s answer as its first output. The caller in `ensure_running` binds that answer to a local named `stale`, but it is a restart decision, not the staleness test itself.
 
 A stale builder restarts only when it runs and nothing uses it. The guard is made after the check, so a builder another build already uses is not restarted.
 
@@ -91,9 +101,9 @@ First, the image pull happens before `ENSURE`. buildx looks up the builder conta
 
 Second, the create body copies buildx's docker-container driver: privileged, the state volume at `/var/lib/buildkit`, and `--allow-insecure-entitlement=network.host`. It sets `"RestartPolicy": {"Name": "no"}`, because the builder starts on demand (`crates/kiri/src/daemon/builder.rs:203-229`). It keeps `NetworkMode`, `Dns`, `DnsSearch`, `DnsOptions`, `ExtraHosts` and `Env` when buildx asks (`crates/kiri/src/daemon/builder.rs:214-227`). The `Dns*` fields are Domain Name System (DNS) resolver settings.
 
-Third, `write_config` writes `buildkitd.toml` into the container. The file sets the garbage collector's limits and the registry tables (`crates/kiri/src/daemon/builder.rs:129-134`). The cache cap defaults to one tenth of the disk, clamped between 1 gibibyte (GiB) and 20 GiB, or 20 GiB when the disk size is unknown (`crates/kiri/src/daemon/builder.rs:104-106`). The builder pause time defaults to 300 seconds (`crates/kiri/src/daemon/builder.rs:121-123`).
+Third, `write_config` writes `buildkitd.toml` into the container. The file sets the garbage collector's limits and the registry tables (`crates/kiri/src/daemon/builder.rs:129-134`). The collector keys are `[worker.oci]` with `gc = true`, `maxUsedSpace = <limit>` and `reservedSpace = <limit / 4>`. The registry part is one `[registry."<name>"]` table per registry, with `mirrors`, `http` and `insecure` (`crates/kiri/src/daemon/mirror.rs:283-330`). The cache cap defaults to one tenth of the disk, clamped between 1 gibibyte (GiB) and 20 GiB, or 20 GiB when the disk size is unknown (`crates/kiri/src/daemon/builder.rs:104-106`). The builder pause time defaults to 300 seconds (`crates/kiri/src/daemon/builder.rs:121-123`).
 
-Fourth, `IMAGE` is the tag `moby/buildkit:buildx-stable-1`, because buildx finds the image by tag. `PINNED` is the digest used for the first pull only. If the tag is already in the store, Kiri uses that image and pulls nothing (`crates/kiri/src/daemon/builder.rs:174-196`). Moving the pin changes what a fresh pull fetches, not an image already under the tag.
+Fourth, `IMAGE` is the tag `moby/buildkit:buildx-stable-1`, because buildx finds the image by tag. `PINNED` is the digest used for the first pull only. If the tag is already in the store, Kiri uses that image and pulls nothing (`crates/kiri/src/daemon/builder.rs:174-196`). Moving the pin changes what a fresh pull fetches, not an image already under the tag. There is no force flag. To pick up a moved pin, remove the builder container and the image from Kiri's store, so `engine.image(IMAGE)` returns nothing; the next `ensure_image` pulls the new digest.
 
 `wait_ready` polls `buildctl debug workers` every 200 milliseconds for up to 30 seconds (`crates/kiri/src/daemon/builder.rs:622-635`).
 
@@ -143,7 +153,7 @@ buildx uses two Docker daemon endpoints that have nothing to do with Representat
 ("POST", "/session") => return super::grpc::session(req, engine, w, r),
 ```
 
-buildx sends `POST /grpc` to run a Solve call, and `POST /session` to carry the BuildKit session, a reverse stream that asks the client for files, credentials and secrets. These two endpoints serve buildx's `docker` driver. The `docker-container` driver does not use them; it reaches the same container through an exec of `buildctl dial-stdio`. A daemon that answers neither endpoint returns 404; buildx then reports no BuildKit, and the `docker` driver cannot work. Kiri therefore advertises `Builder-Version: 1` on `_ping`. That header says the daemon supports build API version 1, so a classic client sends `POST /build`; buildx ignores it and probes `/grpc` (`crates/kiri/src/daemon/api.rs:172-178`). See [04-docker-engine-api.md](04-docker-engine-api.md) for the full route table.
+buildx sends `POST /grpc` to run a Solve call, and `POST /session` to carry the BuildKit session, a reverse stream that asks the client for files, credentials and secrets. These two endpoints serve buildx's `docker` driver. The `docker-container` driver does not use them; it reaches the same container through an exec of `buildctl dial-stdio`. A daemon that answers neither endpoint returns 404; buildx then reports no BuildKit, and the `docker` driver cannot work. Kiri advertises `Builder-Version: 1` on `_ping`. The header tells a classic client that the daemon supports build API version 1, so that client sends `POST /build`. buildx selects its own route: it probes `/grpc` regardless of the header (`crates/kiri/src/daemon/api.rs:172-178`). See [04-docker-engine-api.md](04-docker-engine-api.md) for the full route table.
 
 Both handlers check the upgrade first. An HTTP/1.1 upgrade asks the server to switch protocols on the same connection, and status 101 means the switch happened. Without `Upgrade: h2c` they answer HTTP 400 and return `Next::KeepAlive`, which keeps the connection for the next request (`crates/kiri/src/daemon/grpc.rs:72-75`, `crates/kiri/src/daemon/grpc.rs:145-148`). With it they send 101 and switch; the bytes after that are HTTP/2 (`crates/kiri/src/daemon/http.rs:905-910`). `Next::Close` closes the connection after the response.
 
@@ -216,7 +226,7 @@ while pos < block.len() {
     } else if b & 0xe0 == 0x20 {                // dynamic table size update
         let new_max = decode_int(block, &mut pos, 5)?;
         self.set_max_size(new_max)?;
-    } else {                                    // literal without indexing
+    } else {                                    // literal without indexing, or never indexed
         let idx = decode_int(block, &mut pos, 4)?;
         let name = if idx == 0 { decode_str(block, &mut pos)? } else { self.lookup(idx)?.0 };
         let val = decode_str(block, &mut pos)?;
@@ -226,6 +236,18 @@ while pos < block.len() {
 ```
 
 The first byte's top bits select the representation. The remaining N bits hold an integer prefix; if they are all ones, the integer continues in following bytes. `decode_int` reads that N-bit integer, and `decode_str` reads a string, Huffman-coded or plain (`crates/kiri/src/daemon/grpc.rs:1645-1679`). `lookup` maps 1 to 61 to the static table and 62 and up to the dynamic table, where 62 is the newest entry (`crates/kiri/src/daemon/grpc.rs:1592-1605`).
+
+The final branch covers both literal-without-indexing (`0000`) and never-indexed (`0001`). Both use a 4-bit index prefix, and a passive decoder treats them the same: neither adds a dynamic-table entry. The decoded headers are tied to the frame's stream identifier. If any `:path` equals `SOLVE_PATH`, the proxy inserts that `frame.stream_id` into `solve_req_bufs` and `solve_streams` (`crates/kiri/src/daemon/grpc.rs:492-503`):
+
+```rust
+// crates/kiri/src/daemon/grpc.rs:492-503 (condensed)
+if headers.iter().any(|(k, v)| k == b":path" && v == SOLVE_PATH.as_bytes()) {
+    solve_req_bufs.insert(frame.stream_id, (Vec::new(), 0));
+    shared.lock().unwrap_or_else(|e| e.into_inner()).solve_streams.insert(frame.stream_id, None);
+}
+```
+
+The later `FRAME_DATA if solve_req_bufs.contains_key(&frame.stream_id)` arm appends that stream's payload, so the header decode and the DATA buffering meet at the same identifier.
 
 The static table is 61 common header name and value pairs, such as `:method: GET` at index 2 (`crates/kiri/src/daemon/grpc.rs:1393-1455`). Huffman coding shrinks common ASCII bytes; the code-length table has one entry for each of the 256 byte values, and the tree is built once with `OnceLock` (`crates/kiri/src/daemon/grpc.rs:1457-1546`). Leftover padding bits must be at most 7 and all ones (`crates/kiri/src/daemon/grpc.rs:1542-1544`).
 
@@ -258,7 +280,9 @@ The exporter rewrite turns `moby` into `image` (`crates/kiri/src/daemon/grpc.rs:
 
 `SolveResponse` is rewritten the same way. Its field 1 map entries are inspected: `image.name` is replaced by the original tags, and `containerimage.digest` by the stored image's config digest (`crates/kiri/src/daemon/grpc.rs:1175-1206`). `BytesMessage` is just field 1 as bytes, so encode and decode are a few lines each (`crates/kiri/src/daemon/grpc.rs:1345-1361`).
 
-**Aha:** the rewriter keeps the bytes it does not understand, so a newer BuildKit message field passes through unchanged. A full protobuf decode into a generated Rust struct would drop every field the local schema does not know about. Kiri would then silently strip a newer BuildKit cache hint, a new exporter option, or a new `SolveRequest` field. Because the rewrite copies raw slices and only rebuilds fields 3, 4 and 13, a BuildKit upgrade cannot break Kiri's proxy as long as the exporter numbers stay stable. Kiri never re-encodes an unknown field, so a field it cannot parse is copied exactly.
+**Aha:** the rewriter keeps the top-level bytes it does not understand, so a newer `SolveRequest` field passes through unchanged. A full protobuf decode into a generated Rust struct would drop every top-level field the local schema does not know about. Kiri would then silently strip a newer top-level hint or field. Because the rewrite copies raw slices for every top-level field except 3, 4 and 13, a newer top-level field survives.
+
+The exporter sub-message is different. `pb_decode_exporter` reads its type and attributes, and `pb_encode_exporter` writes only those, so an unknown field inside `Exporter` is dropped. A new exporter attribute survives, because attributes are map entries that are decoded and re-encoded. The guarantee is: unknown top-level fields and unknown exporter attributes pass through; unknown sub-fields of `Exporter` do not. That holds while the exporter numbers and the attribute map stay stable.
 
 ## The BuildKit session
 
@@ -305,32 +329,43 @@ impl LoadSession {
 }
 ```
 
-The slot holds uploads, target tags and pins; a pin keeps a blob from being garbage-collected. The mirror's read-only path carries a secret token; the load path does not, because it uses a random 16-byte nonce and exposes no image reads. It deletes uncommitted blobs when the session drops (`crates/kiri/src/daemon/mirror.rs:393-468`).
+The slot holds uploads, target tags and pins; a pin keeps a blob from being garbage-collected. The mirror's read-only path carries a secret token; the load path does not, because it uses a random 16-byte nonce and exposes no image reads. It deletes uncommitted blobs when the session drops (`crates/kiri/src/daemon/mirror.rs:393-468`). Nothing else authenticates the load path. `find_load_slot` accepts only a 32-hex nonce, and the nonce is 16 random bytes. A local process that learns the nonce and can reach the listener could push to it; the random nonce and the short lifetime are the protection.
 
-The mirror listens on the host's loopback at port 47,391 (47,392 for a developer build), or an ephemeral port if that one is taken. On Linux it also binds the default bridge gateway, because containers reach the host there. The builder reaches it at the address `upload_endpoint` returns (`crates/kiri/src/daemon/mirror.rs:305-312`): `127.0.0.1` when the builder shares the host network, the bridge gateway on Linux otherwise, and `198.19.248.254` in the macOS VM. That is the address in the mirror URL.
+The mirror listens on the host's loopback at port 47,391 (47,392 for a developer build), or an ephemeral port if that one is taken. On Linux it also binds the default bridge gateway, because containers reach the host there. The builder reaches it at the address `upload_endpoint` returns (`crates/kiri/src/daemon/mirror.rs:305-312`): `127.0.0.1` when the builder shares the host network; on Linux otherwise, the default bridge's gateway; and `198.19.248.254` on macOS. `198.19.248.254` is `HOST_ADDR`, the address containers reach as `host.docker.internal` (`crates/kiri/src/daemon/ports.rs:1677-1678`); it leads anywhere only from the macOS VM. On Linux, `mirror_host` falls back to `HOST_ADDR` when no bridge gateway exists. That is the address in the mirror URL.
 
 BuildKit pushes a normal Docker Registry HTTP API V2 upload to that URL: blobs first, then the manifest. On the manifest `PUT`, `commit_load_manifest` reads the config digest, pins it and every layer, and writes one image record per target tag into the store (`crates/kiri/src/daemon/mirror.rs:1029-1108`):
 
 ```rust
-// crates/kiri/src/daemon/mirror.rs:1090-1107 (condensed)
-let mut pins = slot.pins.lock().unwrap_or_else(|e| e.into_inner());
-if slot.closed.load(Ordering::Acquire) {
-    return Err(io::Error::new(io::ErrorKind::BrokenPipe, "load session closed"));
+// crates/kiri/src/daemon/mirror.rs:1029-1107 (condensed)
+fn commit_load_manifest(engine: &Engine, slot: &LoadSlot, raw: &[u8]) -> io::Result<()> {
+    // `manifest` is the pushed manifest, or the host platform's entry in an index.
+    let config_digest = manifest["config"]["digest"].as_str()...to_owned();
+    let config_bytes = engine.store.read_config(&config_digest)?;
+    let config_json: Value = serde_json::from_slice(&config_bytes)?;
+    let mut extra_pins = vec![engine.store.pin(&config_digest)];
+    let mut layers = Vec::new();
+    let mut used = vec![config_digest.clone()];
+    for l in manifest["layers"].as_array().into_iter().flatten() {
+        let digest = l["digest"].as_str()...to_owned();
+        extra_pins.push(engine.store.pin(&digest));
+        used.push(digest.clone());
+        let path = engine.store.blob_path(&digest)?;
+        let size = std::fs::metadata(&path)?.len();
+        let media_type = l["mediaType"].as_str()...to_owned();
+        layers.push(Layer { digest, size, media_type });
+    }
+    let target_tags = slot.target_tags.lock()...clone();
+    let names = if target_tags.is_empty() { vec![config_digest.clone()] } else { target_tags };
+    for name in &names {
+        let img = kiri_image::archive::from_config(name.clone(), &config_digest, &config_json, layers.clone());
+        engine.store.put_image(img)?;
+    }
+    *slot.committed_digest.lock()... = Some(config_digest);
+    Ok(())
 }
-let target_tags = slot.target_tags.lock().unwrap_or_else(|e| e.into_inner()).clone();
-let names = if target_tags.is_empty() { vec![config_digest.clone()] } else { target_tags };
-for name in &names {
-    let img = kiri_image::archive::from_config(name.clone(), &config_digest, &config_json, layers.clone());
-    engine.store.put_image(img)?;
-    if !name.starts_with("sha256:") { engine.emit_image("tag", &config_digest, name); }
-}
-engine.prune_layers();
-pins.extend(extra_pins);
-slot.used_digests.lock().unwrap_or_else(|e| e.into_inner()).extend(used);
-*slot.committed_digest.lock().unwrap_or_else(|e| e.into_inner()) = Some(config_digest);
 ```
 
-`extra_pins` holds the pins for this commit's config and layers, `used` holds the digests it references, and `from_config` builds an image record from a config digest, config JSON and layer list. The config digest is the digest of the image's config JSON, and it is the image identifier. BuildKit may push an Open Container Initiative (OCI) index that holds a manifest per platform plus attestation manifests, which carry build metadata such as a Software Bill of Materials (SBOM). The code chooses the manifest whose platform matches the host and skips attestations (`crates/kiri/src/daemon/mirror.rs:1036-1059`). An untagged build is stored under its config digest, not under a tag (`crates/kiri/src/daemon/mirror.rs:1095`). `prune_layers` then removes layer records the store no longer needs.
+`config_digest` is the manifest's config digest, `config_json` is that config blob, `extra_pins` holds the pins for the config and layers, `layers` is the layer list built in the loop, `used` holds the digests the image references, and `target_tags` is the session's tag list. `from_config` builds an image record from a config digest, config JSON and layer list. The config digest is the digest of the image's config JSON, and it is the image identifier. BuildKit may push an Open Container Initiative (OCI) index that holds a manifest per platform plus attestation manifests, which carry build metadata such as a Software Bill of Materials (SBOM). The selector drops entries whose `vnd.docker.reference.type` is `attestation-manifest` and entries with `os` or `architecture` equal to `unknown`, then takes the entry matching `Platform::host_linux()`, or the first remaining image manifest. If none remains, the function returns `image index contains no runnable manifest` (`crates/kiri/src/daemon/mirror.rs:1036-1059`). An untagged build is stored under its config digest, not under a tag (`crates/kiri/src/daemon/mirror.rs:1095`). `prune_layers` then removes layer records the store no longer needs.
 
 Here is where each path puts the image:
 
@@ -415,7 +450,7 @@ a.push("--output".into());
 a.push(if self.tags.is_empty() { "type=docker,dest=-".into() } else { format!("type=docker,\"name={}\",dest=-", self.tags.join(",")) });
 ```
 
-`remote` is the `remote` query, a Git URL. When it is set, argv uses `--opt context=<url>` and `--opt filename=` and no `--local`; BuildKit fetches the context itself. When it is absent, Kiri sends the context it received. `dockerfile.v0` is the Dockerfile frontend, which turns a Dockerfile into BuildKit operations.
+`remote` is the `remote` query, a Git URL. When it is set, argv uses `--opt context=<url>` and `--opt filename=` and no `--local`; BuildKit fetches the context itself. When it is absent, Kiri sends the context it received. `dockerfile.v0` is the Dockerfile frontend, which turns a Dockerfile into BuildKit operations. The double quotes around `name=...` are literal characters in the argv element, not shell quoting: the daemon passes argv directly. BuildKit reads the `--output` value as comma-separated fields, and the quotes keep the whole name list in one field.
 
 Standard error becomes progress lines and standard output becomes the image archive. `buildctl_run` reads both at once. A loader thread runs `kiri_image::archive::load` against Kiri's store, fed by a channel reader (`crates/kiri/src/daemon/builder.rs:1223-1288`). Progress goes to the client as Docker's JSON lines: `{"stream": "..."}`, then `{"aux": {"ID": ...}}`, then `Successfully built <12 hex>`, then one `Successfully tagged` line per tag (`crates/kiri/src/daemon/builder.rs:1103-1121`).
 
@@ -461,7 +496,7 @@ write_bytes(&self.current(), current.to_string().as_bytes())?;
 
 A Docker context is a named connection to an engine. The `kiri` context points at Kiri's socket or pipe. `shadow` copies Kiri's builder instance file under that context's name, so `docker --context kiri build` uses the same node (`crates/kiri/src/buildwith.rs:159-190`). buildx keeps each builder as a JSON file under `~/.docker/buildx/instances`. `shadow` never replaces a builder of that name that is not a copy of Kiri's. A build through it uses the `docker-container` path: buildx's `--load` sends the result to `POST /images/load`, and `--push` sends it to the registry.
 
-`builds.rs` registers the buildx builder, not the BuildKit container. It creates it with `--driver-opt default-load=true` (`crates/kiri/src/builds.rs:485-497`). Without that option, a `docker-container` builder keeps what it builds to itself: `docker build -t x .` builds, but `docker run x` finds nothing. With it, buildx loads the result into Kiri through `POST /images/load`. The CLI output is short and explicit:
+`builds.rs` registers the buildx builder, not the BuildKit container. It creates it with `docker buildx create --name kiri-build --driver docker-container --driver-opt default-load=true kiri` (`crates/kiri/src/builds.rs:490-491`). Without that option, a `docker-container` builder keeps what it builds to itself: `docker build -t x .` builds, but `docker run x` finds nothing. With it, buildx loads the result into Kiri through `POST /images/load`. The CLI output is short and explicit:
 
 ```rust
 // crates/kiri/src/buildwith.rs:468-476
@@ -505,7 +540,7 @@ pub fn list() -> io::Result<Vec<Value>> {
 }
 ```
 
-`values` parses one JSON value per line, or several run together. The time handling has two forms. The list sorts `started` as text. That works because BuildKit writes Request for Comments (RFC) 3339 timestamps in one shape and one offset, so lexicographic order equals time order. The image-layer view needs a real comparison, so it calls `parse_unix` (`crates/kiri/src/daemon/time.rs:29-45`). `parse_unix` reads the year, month, day, hour, minute and second from fixed positions, ignores the fraction, and applies a `+` or `-` offset (`crates/kiri/src/daemon/time.rs:30-44`). It returns 0 when the string is not parseable.
+`values` parses one JSON value per line, or several run together. The time handling has two forms. The list sorts `started` as text. That works because BuildKit writes Request for Comments (RFC) 3339 timestamps in one shape and one offset, so lexicographic order equals time order. A record with no `started` has `None`, which orders below `Some`; because the sort is descending, such records go last. The image-layer view needs a real comparison, so it calls `parse_unix` (`crates/kiri/src/daemon/time.rs:29-45`). `parse_unix` reads the year, month, day, hour, minute and second from fixed positions, ignores the fraction, and applies a `+` or `-` offset (`crates/kiri/src/daemon/time.rs:30-44`). It returns 0 when the string is not parseable.
 
 The layer view uses that number. BuildKit dates every history line with the image's own time, cached steps included; Docker's old classic builder dated each step. A line dated more than 3,600 seconds before the image came from the base image; the hour is the margin the comment gives for "well before". `in_base` starts as `made > 0`, so a bad date turns the test off, and it becomes false at the first newer line because the base history is the prefix (`crates/kiri/src/builds.rs:351-371`):
 
@@ -533,7 +568,7 @@ BuildKit keeps each build record under a lease, a reference that keeps the recor
 
 ## The Cargo build script and the share key
 
-This section is about the other meaning of "build". It is not part of the image build. `crates/kiri/build.rs` is the Cargo build script of the crate that also contains the image builder, and it embeds one secret for Kiri Share, the feature that runs Kiri's tunnels. It is nine lines (`crates/kiri/build.rs:1-9`):
+This section is about the other meaning of "build". It is not part of the image build. `crates/kiri/build.rs` is the Cargo build script of the crate that also contains the image builder, and it embeds one secret for Kiri Share, the feature that runs Kiri's tunnels. It is nine source lines (`crates/kiri/build.rs:1-9`); the citation line inside the block is not source.
 
 ```rust
 // crates/kiri/build.rs:1-9
@@ -565,7 +600,7 @@ let mut s = String::new();
 writeln!(s, "const BUILD_KEY: Option<(&str, [u8; 32], [u8; 32])> = Some(({id:?}, {masked:?}, {pad:?}));").unwrap();
 ```
 
-Because the pad ships beside the masked bytes, the masking is obfuscation only: it keeps the key from being a plain string in the binary, and the comment says it does not stop a determined reader (`crates/kiri/build_share_key.rs:8-9`). The key attests that a build is official, not a fork, for Share; it is not used for image builds. See [15-share.md](15-share.md).
+Because the pad ships beside the masked bytes, the masking is obfuscation only: it keeps the key from being a plain string in the binary, and the comment says it does not stop a determined reader (`crates/kiri/build_share_key.rs:8-9`). `masked` is a `Vec<u8>` in the build script, but `{masked:?}` writes it as a bracket list such as `[12, 7, …]` with 32 elements. In the generated file that is an array literal, so it matches the `[u8; 32]` in the declared tuple; the `Vec` itself never appears there. The key attests that a build is official, not a fork, for Share; it is not used for image builds. See [15-share.md](15-share.md).
 
 ## What is tested end to end
 

@@ -133,15 +133,15 @@
   </nav>
   <article class="prose">
 <h1>Networking and Local Domains</h1>
-<p>The daemon owns the host side of every connection. The guest kernel forwards packets, and the daemon listens, relays or proxies only where it must. A published port is a host listener that the guest kernel forwards to a container. A local domain is a daemon router that reads the HTTP Host header and opens a relay into the guest. This document follows each path from the host edge to the container.</p>
+<p>The daemon owns the host side of every connection. The guest kernel forwards packets, and the daemon listens, relays or proxies only where it must. A published port is a host listener that the guest kernel forwards to a container. A local domain is a daemon router that reads the Hypertext Transfer Protocol (HTTP) <code>Host</code> header and opens a relay into the guest. This document follows each path from the host edge to the container.</p>
 <h2>1. The thesis: the host owns the edge, the guest kernel forwards</h2>
 <p>The daemon is Kiri's long-running process. It serves the Docker Engine Application Programming Interface (API) on a Unix socket and owns host networking. On macOS it starts one Linux Virtual Machine (VM). Inside that VM the guest agent runs as process 1, starts containers, and writes the kernel's packet-filter rules. On a Linux host there is no VM: the daemon and the containers share one kernel. In the Windows Subsystem for Linux (WSL) the daemon runs inside the WSL distribution, and a Windows program, <code>kiri-win</code>, carries the Windows Docker client's traffic to it.</p>
 <p>A container gets an interface on a Linux bridge, a virtual switch in the kernel. On macOS the VM also has a Network Address Translation (NAT) interface that leads to the Mac. A published port therefore runs: Mac socket, VM NAT address, kernel destination forwarding, bridge, container.</p>
-<p>Three verbs matter. To forward is to move a packet by kernel rules, with no user process in the path. To relay is to copy bytes in a user process between two sockets. To proxy is to understand a protocol, as the domain router reads the Host header. The daemon prefers forwarding, relays only when the kernel cannot, and proxies only for local domains. The destination-rewrite form of NAT is Destination Network Address Translation (DNAT). A virtual socket, or vsock, is a host-to-guest socket that does not use the network stack. A half-close is one side ending its sending direction while it still reads; Transmission Control Protocol (TCP) supports it, and some transports lose it.</p>
+<p>Three verbs matter. To forward is to move a packet by kernel rules, with no user process in the path. To relay is to copy bytes in a user process between two sockets. To proxy is to understand a protocol, as the domain router reads the <code>Host</code> header. The daemon prefers forwarding, relays only when the kernel cannot, and proxies only for local domains. The destination-rewrite form of NAT is Destination Network Address Translation (DNAT). A virtual socket, or vsock, is a host-to-guest socket that does not use the network stack. A half-close is one side ending its sending direction while it still reads; Transmission Control Protocol (TCP) supports it, and some transports lose it.</p>
 <div class="mermaid">
 flowchart TD
     A[Host client] --&gt; B[Daemon listener or router]
-    B --&gt; C{macOS VM or Linux host}
+    B --&gt; C[macOS VM or Linux host]
     C --&gt;|macOS| D[VM NAT interface]
     D --&gt; E[Guest kernel DNAT]
     E --&gt; F[Linux bridge]
@@ -150,11 +150,11 @@ flowchart TD
     H --&gt; F
     B --&gt;|loopback on Linux| I[splice relay]
     I --&gt; F
-    J[Guest agent] --&gt; E
+    J[Guest agent] -.-&gt;|writes the rules| E
 
 </div>
 <h2>2. The network model</h2>
-<p>A network is a record with an address plan: a subnet, a gateway, and a range of usable addresses. The notation <code>172.17.0.0/16</code> is Classless Inter-Domain Routing (CIDR) form: the address, then the prefix length, the number of leading bits the subnet fixes. <code>Network</code> holds the plan, and the bridge appears only when the first container joins (<code>crates/kiri/src/daemon/network.rs:26</code>):</p>
+<p>A network is a record with an address plan: a subnet, a gateway, and a range of usable addresses. The notation <code>172.17.0.0/16</code> is Classless Inter-Domain Routing (CIDR) form: the address, then the prefix length, the number of leading bits the subnet fixes. The two families are Internet Protocol version 4 (IPv4) and Internet Protocol version 6 (IPv6). <code>Network</code> holds the plan; the bridge appears only when the first container joins (<code>crates/kiri/src/daemon/network.rs:26</code>):</p>
 <pre><code class="language-rust">pub struct Network {
     pub id: String,
     pub name: String,
@@ -174,13 +174,33 @@ flowchart TD
     /// for an address of its own, as with Docker.
     #[serde(default)]
     pub user_subnet: bool,
+    /// `--ip-range`: automatic addresses come from here only.
+    #[serde(default)]
+    pub ip_range: Option&lt;([u8; 4], u8)&gt;,
+    /// `--aux-address name=ip`: never handed out.
+    #[serde(default)]
+    pub aux: BTreeMap&lt;String, [u8; 4]&gt;,
+    /// `--opt` and `--ipam-opt`, kept for inspect.
+    #[serde(default)]
+    pub options: serde_json::Value,
+    #[serde(default)]
+    pub ipam_options: serde_json::Value,
+    #[serde(default)]
+    pub attachable: bool,
+    #[serde(default)]
+    pub no_ipv4: bool,
+    #[serde(default)]
+    pub v6: Option&lt;V6&gt;,
+    #[serde(skip)]
+    used: BTreeSet&lt;u32&gt;,
+}
 </code></pre>
-<p>The driver modes differ: <code>bridge</code> gives that switch, <code>host</code> shares the host's network, and <code>null</code> gives none. Three networks always exist: <code>bridge</code> on device <code>kiri0</code> at <code>172.17.0.0/16</code>, <code>host</code> with no bridge, and <code>none</code> with driver <code>null</code> (<code>crates/kiri/src/daemon/network.rs:653</code>). User networks get devices <code>kiri1</code>, <code>kiri2</code>, and so on (<code>crates/kiri/src/daemon/network.rs:779</code>). The <code>Networks</code> type owns the list, the save path, and the Unique Local Address (ULA) prefix for Internet Protocol version 6 (IPv6).</p>
+<p>The driver modes differ. <code>bridge</code> gives a container an interface on a virtual switch; <code>host</code> shares the host's network; <code>null</code> gives none. Three networks always exist: <code>bridge</code> on device <code>kiri0</code> at <code>172.17.0.0/16</code>, <code>host</code> with no bridge, and <code>none</code> with driver <code>null</code> (<code>crates/kiri/src/daemon/network.rs:653</code>). User-created networks must use the bridge driver; <code>host</code> and <code>none</code> are built-in and cannot be created (<code>crates/kiri/src/daemon/api.rs:3675</code>). User networks get devices <code>kiri1</code>, <code>kiri2</code>, and so on (<code>crates/kiri/src/daemon/network.rs:779</code>). The <code>Networks</code> type owns the list, the save path (a JavaScript Object Notation (JSON) file, <code>networks.json</code>), and the Unique Local Address (ULA) prefix for IPv6.</p>
 <p>The Docker Engine API routes map onto these methods:</p>
 <table><tr><th>HTTP request</th><th>Method</th><th>Source</th></tr><tr><td>`GET /networks`</td><td>list with filters</td><td>`crates/kiri/src/daemon/api.rs:301`</td></tr><tr><td>`POST /networks/create`</td><td>`Networks::create`</td><td>`crates/kiri/src/daemon/api.rs:302`</td></tr><tr><td>`POST /networks/prune`</td><td>remove unused networks</td><td>`crates/kiri/src/daemon/api.rs:303`</td></tr><tr><td>`GET /networks/{id}`</td><td>inspect with attached containers</td><td>`crates/kiri/src/daemon/api.rs:403`</td></tr><tr><td>`DELETE /networks/{id}`</td><td>`Networks::remove`</td><td>`crates/kiri/src/daemon/api.rs:404`</td></tr><tr><td>`POST /networks/{id}/connect`</td><td>attach a container; `Engine::connect`</td><td>`crates/kiri/src/daemon/ops.rs:59`</td></tr><tr><td>`POST /networks/{id}/disconnect`</td><td>detach a container; `Engine::disconnect`</td><td>`crates/kiri/src/daemon/ops.rs:60`</td></tr></table>
 <p>Lookup accepts a name or an id prefix of at least six characters; <code>default</code> and empty mean <code>bridge</code> (<code>crates/kiri/src/daemon/network.rs:708</code>). A built-in network, or one with attached containers, cannot be removed (<code>crates/kiri/src/daemon/network.rs:806</code>). Connect accepts only bridge networks and checks a requested address first (<code>crates/kiri/src/daemon/engine.rs:5208</code>).</p>
-<p>Kiri refuses <code>com.docker.network.bridge.name</code>, because its nftables rules recognise bridges by the <code>kiri</code> prefix, and another name would not match (<code>crates/kiri/src/daemon/network.rs:372</code>).</p>
-<table><tr><th>Flag</th><th>Kiri support</th><th>Source</th></tr><tr><td>`--driver bridge`</td><td>Only bridge is accepted</td><td>`crates/kiri/src/daemon/api.rs:3675`</td></tr><tr><td>`--subnet` IPv4</td><td>Prefix from `/8` to `/30`</td><td>`crates/kiri/src/daemon/network.rs:571`</td></tr><tr><td>`--subnet` IPv6</td><td>Prefix from `/1` to `/126`</td><td>`crates/kiri/src/daemon/network.rs:501`</td></tr><tr><td>`--gateway`</td><td>Must be inside the subnet</td><td>`crates/kiri/src/daemon/network.rs:592`</td></tr><tr><td>`--ip-range`</td><td>Must sit inside the subnet</td><td>`crates/kiri/src/daemon/network.rs:575`</td></tr><tr><td>`--aux-address`</td><td>Inside the subnet, never handed out</td><td>`crates/kiri/src/daemon/network.rs:597`</td></tr><tr><td>`--ipv6`</td><td>Adds an IPv6 subnet, user given or from the pool</td><td>`crates/kiri/src/daemon/network.rs:751`</td></tr><tr><td>`--ipv4=false`</td><td>IPv6-only network</td><td>`crates/kiri/src/daemon/network.rs:727`</td></tr><tr><td>`--internal`</td><td>Stored and passed to the guest</td><td>`crates/kiri/src/daemon/engine.rs:4211`</td></tr><tr><td>`--attachable`</td><td>Stored for inspect</td><td>`crates/kiri/src/daemon/network.rs:796`</td></tr><tr><td>`--label`</td><td>Stored and filterable</td><td>`crates/kiri/src/daemon/api.rs:3642`</td></tr><tr><td>`--opt`</td><td>Stored, bridge name refused</td><td>`crates/kiri/src/daemon/network.rs:376`</td></tr><tr><td>`--ipam-opt`</td><td>Stored for inspect</td><td>`crates/kiri/src/daemon/network.rs:795`</td></tr><tr><td>`--ip` (container)</td><td>Needs a user-defined subnet</td><td>`crates/kiri/src/daemon/network.rs:235`</td></tr><tr><td>`--ip6` (container)</td><td>Needs an IPv6 network</td><td>`crates/kiri/src/daemon/network.rs:255`</td></tr><tr><td>`--mac-address`</td><td>Sent as the Media Access Control (MAC) address option</td><td>`crates/kiri/src/daemon/engine.rs:6358`</td></tr></table>
+<p>Kiri refuses <code>com.docker.network.bridge.name</code>, because its nftables rules, the Linux packet-filter rules the agent writes, recognise bridges by the <code>kiri</code> prefix, and another name would not match (<code>crates/kiri/src/daemon/network.rs:372</code>).</p>
+<table><tr><th>Flag</th><th>Kiri support</th><th>Source</th></tr><tr><td>`--driver bridge`</td><td>User-created networks: only bridge is accepted</td><td>`crates/kiri/src/daemon/api.rs:3675`</td></tr><tr><td>`--subnet` IPv4</td><td>Prefix from `/8` to `/30`</td><td>`crates/kiri/src/daemon/network.rs:571`</td></tr><tr><td>`--subnet` IPv6</td><td>Prefix from `/1` to `/126`</td><td>`crates/kiri/src/daemon/network.rs:501`</td></tr><tr><td>`--gateway`</td><td>Must be inside the subnet</td><td>`crates/kiri/src/daemon/network.rs:592`</td></tr><tr><td>`--ip-range`</td><td>Must sit inside the subnet</td><td>`crates/kiri/src/daemon/network.rs:575`</td></tr><tr><td>`--aux-address`</td><td>Inside the subnet, never handed out</td><td>`crates/kiri/src/daemon/network.rs:597`</td></tr><tr><td>`--ipv6`</td><td>Adds an IPv6 subnet, user given or from the pool</td><td>`crates/kiri/src/daemon/network.rs:751`</td></tr><tr><td>`--ipv4=false`</td><td>IPv6-only network</td><td>`crates/kiri/src/daemon/network.rs:727`</td></tr><tr><td>`--internal`</td><td>Stored and passed to the guest</td><td>`crates/kiri/src/daemon/engine.rs:4211`</td></tr><tr><td>`--attachable`</td><td>Stored for inspect</td><td>`crates/kiri/src/daemon/network.rs:796`</td></tr><tr><td>`--label`</td><td>Stored and filterable</td><td>`crates/kiri/src/daemon/api.rs:3642`</td></tr><tr><td>`--opt`</td><td>Stored, bridge name refused</td><td>`crates/kiri/src/daemon/network.rs:376`</td></tr><tr><td>`--ipam-opt`</td><td>Stored for inspect</td><td>`crates/kiri/src/daemon/network.rs:795`</td></tr><tr><td>`--ip` (container)</td><td>Needs a user-defined subnet</td><td>`crates/kiri/src/daemon/network.rs:235`</td></tr><tr><td>`--ip6` (container)</td><td>Needs an IPv6 network</td><td>`crates/kiri/src/daemon/network.rs:255`</td></tr><tr><td>`--mac-address`</td><td>Sent as the Media Access Control (MAC) address option</td><td>`crates/kiri/src/daemon/engine.rs:6358`</td></tr></table>
 <h2>3. Address management without collisions</h2>
 <p>An address has a subnet prefix, fixed by the network, and a host part, the variable part. The allocator hands out one host part at a time and records it in a sorted set, a Rust <code>BTreeSet</code>, so a second request cannot take it. It skips the network address, the all-zero host part; the broadcast address, the all-ones host part; the gateway; every auxiliary address; and an <code>avoid</code> list of fixed addresses that other containers will ask for (<code>crates/kiri/src/daemon/network.rs:205</code>):</p>
 <pre><code class="language-rust">fn allocate_avoiding(&amp;mut self, avoid: &amp;[[u8; 4]]) -&gt; Option&lt;[u8; 4]&gt; {
@@ -214,11 +234,12 @@ flowchart TD
         .find(|(s, p)| !taken.iter().any(|t| overlaps(*t, (*s, *p))) &amp;&amp; !host.iter().any(|h| h.overlaps(*s, *p)))
 }
 </code></pre>
-<p><code>overlaps</code> reports shared addresses, and a <code>HostNet</code> is one network already on the host. On a Linux host, <code>host_networks</code> reads <code>/proc/net/route</code>, the interface addresses, and Docker's saved bridge store. The first two catch current routes; the third catches networks Docker will restore when it restarts. A new subnet keeps clear of all three (<code>crates/kiri/src/daemon/network.rs:996</code>).</p>
-<p>IPv6 networks get a ULA: each Kiri engine, one daemon instance, has a <code>/48</code> under <code>fd00::/8</code> from a hash of the state directory, stable across restarts (<code>crates/kiri/src/daemon/network.rs:311</code>); each network gets a <code>/64</code> from a hash of its name (<code>crates/kiri/src/daemon/network.rs:320</code>).</p>
+<p><code>overlaps(a, b)</code> is <code>in_subnet(a.0, b.0, b.1) || in_subnet(b.0, a.0, a.1)</code>: true when either subnet contains the other's base address (<code>crates/kiri/src/daemon/network.rs:450</code>). A <code>HostNet</code> is one network already on the host: <code>net: u32</code>, <code>mask: u32</code>, <code>addr: [u8; 4]</code>, <code>dev: String</code>, and <code>saved: bool</code> for one Docker will restore (<code>crates/kiri/src/daemon/network.rs:893</code>). On a Linux host, <code>host_networks</code> reads <code>/proc/net/route</code>, the interface addresses, and Docker's saved bridge store. A new subnet keeps clear of all three (<code>crates/kiri/src/daemon/network.rs:996</code>).</p>
+<p><code>used</code> is <code>#[serde(skip)]</code> and is not saved. It starts empty, and every address is recorded as a container starts; the daemon's containers do not outlive it, because the Linux unit uses <code>KillMode=mixed</code> and the macOS VM dies with the daemon. Fixed addresses of stopped containers are collected by <code>wanted_addresses</code> and passed as <code>avoid</code>, so a restart cannot hand one out to an automatic request.</p>
+<p>IPv6 networks get a ULA. <code>ula_prefix</code> hashes the daemon's state directory with SHA-256 and takes <code>[0xfd, h[0], h[1], h[2], h[3], h[4]]</code>, six bytes under <code>fd00::/8</code>, one <code>/48</code> per engine (<code>crates/kiri/src/daemon/network.rs:311</code>). <code>free_subnet6</code> hashes the network name, uses the first two bytes as a 16-bit subnet id, and builds a <code>/64</code> as the <code>/48</code> plus that id in bytes 6..8. It tries ids <code>start.wrapping_add(i)</code> for <code>i</code> in <code>0..=u16::MAX</code> until one overlaps neither a used network nor a host IPv6 route; if none is free, creation fails (<code>crates/kiri/src/daemon/network.rs:320</code>). The exact addresses depend on the state-directory path, so they are stable for one engine and differ across machines.</p>
 <div class="mermaid">
 flowchart TD
-    A[POST network create] --&gt; B{Subnet given}
+    A[POST network create] --&gt; B[Subnet given]
     B --&gt;|yes| C[Check overlap with every used subnet]
     B --&gt;|no| D[Take first free subnet from the pool]
     C --&gt; E[Use the given gateway or subnet address plus one]
@@ -229,7 +250,8 @@ flowchart TD
 </div>
 <p><code>--mac-address</code> fits the same plan. A MAC address is the layer-2 hardware address of an interface. <code>parse_mac</code> accepts exactly six colon-separated octets (<code>crates/kiri/src/daemon/network.rs:459</code>), and the value travels as a <code>mac=</code> line in the start message.</p>
 <h2>4. Container DNS</h2>
-<p>Kiri answers <code>*.kiri.local</code> on host loopback and gives containers an embedded resolver: a DNS server inside the VM at the bridge gateway. <code>dns.rs</code> runs both halves. The host server binds <code>127.0.0.1:53535</code>, needs no root, and answers from a 512-byte buffer, the classic Domain Name System (DNS) limit over User Datagram Protocol (UDP) (<code>crates/kiri/src/daemon/dns.rs:23</code>):</p>
+<p>Kiri answers <code>*.kiri.local</code> on host loopback. It also gives containers a resolver, but the address differs by network, and the shared <code>/etc/resolv.conf</code> in section 10 is a separate file.</p>
+<p>The host server binds <code>127.0.0.1:53535</code>, needs no root, and answers from a 512-byte buffer, the classic Domain Name System (DNS) limit over User Datagram Protocol (UDP) (<code>crates/kiri/src/daemon/dns.rs:23</code>):</p>
 <pre><code class="language-rust">pub const PORT: u16 = 53535;
 pub const RESOLVER: &amp;str = &quot;/etc/resolver/kiri.local&quot;;
 pub const SUFFIX: &amp;str = &quot;kiri.local&quot;;
@@ -249,8 +271,9 @@ pub fn start() -&gt; io::Result&lt;()&gt; {
 }
 </code></pre>
 <p><code>answer</code> gives an A record, the IPv4 record, with <code>127.0.0.1</code> and a Time To Live (TTL) of 60 seconds; an AAAA record is the IPv6 counterpart. For another type under <code>kiri.local</code> it returns an empty success, so an AAAA lookup uses the A record. For any other name it returns REFUSED, the code for a server that will not answer (<code>crates/kiri/src/daemon/dns.rs:44</code>). macOS sends lookups here because <code>kiri setup</code> writes <code>/etc/resolver/kiri.local</code> with <code>nameserver 127.0.0.1</code> and <code>port 53535</code> (<code>crates/kiri/src/setup.rs:257</code>); a file in <code>/etc/resolver</code> scopes a suffix to one server.</p>
-<p>The second half relays for the guest. The VM's gateway resolver handles the VM's lookups first and fails when its upstream is unreachable, for example behind a virtual private network (VPN). When it refuses or stays silent, the agent sends the query over vsock to <code>DNS_RELAY_PORT</code> 1037 (<code>crates/kiri-proto/src/lib.rs:273</code>). The daemon asks the Mac's resolvers: the <code>/etc/resolver/<domain></code> file with the longest match, else <code>/etc/resolv.conf</code> (<code>crates/kiri/src/daemon/dns.rs:290</code>). Kiri's own file is skipped. Up to 256 relays run at once; each resolver gets 1,500 milliseconds, and all share 3,500 (<code>crates/kiri/src/daemon/dns.rs:85</code>), then return SERVFAIL.</p>
-<p>A guard prevents a loop. If a container publishes host port 53, then <code>127.0.0.1:53</code> on the Mac points back into that container. The relay drops loopback port-53 servers while that binding exists and warns once (<code>crates/kiri/src/daemon/dns.rs:323</code>):</p>
+<p>Inside the VM, the agent serves the resolver. On a user-defined network, the container's <code>/etc/resolv.conf</code> names <code>127.0.0.11</code>, Docker's embedded DNS, and the agent listens there inside the container's network namespace. On the default bridge in the VM, it names the bridge gateway, such as <code>172.17.0.1</code>, where the agent also listens. If neither listener can be made, the resolver falls back to the VM's upstream servers (<code>crates/kiri-init/src/linux/container.rs:1694</code>). Section 10's <code>nameserver 198.19.248.254</code> is the shared file for bind mounts, not the live resolver.</p>
+<p>The agent relays only what its own upstreams fail to answer. Its timer waits one second before trying the next <code>--dns</code> server, then hands the query to the daemon's <code>DNS_RELAY_PORT</code> 1037 (<code>crates/kiri-proto/src/lib.rs:273</code>); a query a container's own server left unanswered waits four seconds before the next server (<code>crates/kiri-init/src/linux/dns.rs:64</code>). A connect fails after 250 milliseconds and marks the relay down for five seconds (<code>crates/kiri-init/src/linux/dns.rs:56</code>). The daemon reads <code>u16 len | query</code>, checks that it is one standard query, and asks the Mac's resolvers: the <code>/etc/resolver/<domain></code> file with the longest match, else <code>/etc/resolv.conf</code> (<code>crates/kiri/src/daemon/dns.rs:290</code>). Up to 256 relays run at once; each resolver gets 1,500 milliseconds, and all share 3,500 (<code>crates/kiri/src/daemon/dns.rs:85</code>). A reply counts only when its two-byte transaction id matches; the agent also checks the question before it forwards the reply. A truncated UDP reply (<code>TC=1</code>) is retried over TCP; if none answers, the daemon sends SERVFAIL, the temporary-failure code (<code>crates/kiri/src/daemon/dns.rs:193</code>).</p>
+<p>A guard prevents a loop. If a container publishes host port 53, then <code>127.0.0.1:53</code> on the Mac points back into that container. The relay drops loopback port-53 servers while that binding exists and warns once (<code>crates/kiri/src/daemon/dns.rs:323</code>). The workspace uses Rust edition 2024, which the <code>if let ... && ...</code> let chains below need:</p>
 <pre><code class="language-rust">if skip_loopback_53 {
     let before = servers.len();
     servers.retain(|s| !(s.port() == 53 &amp;&amp; s.ip().to_canonical().is_loopback()));
@@ -264,7 +287,7 @@ pub fn start() -&gt; io::Result&lt;()&gt; {
     }
 }
 </code></pre>
-<p>The warning mentions <code>DoH</code> and <code>DoT</code>, DNS over HTTPS and DNS over TLS, which do not use port 53. Published ports are the subject of section 5.</p>
+<p>The warning mentions <code>DoH</code> and <code>DoT</code>: DNS over HTTPS (HTTP Secure) and DNS over TLS (Transport Layer Security). These do not use port 53.</p>
 <p>Container names follow Docker's rules. On a user-defined network, the first network registers the container name, then its aliases, then its hostname (<code>crates/kiri/src/daemon/engine.rs:4230</code>). "Registers" means the guest resolver is told the names and the address. An additional network registers the name, the short id, then that network's aliases (<code>crates/kiri/src/daemon/engine.rs:5684</code>). The default bridge has no embedded resolver and registers nothing (<code>crates/kiri/src/daemon/engine.rs:4233</code>).</p>
 <p>A rename must reach the guest, or the old name keeps answering. <code>Engine::rename</code> computes one name set per attached user network and sends a <code>DnsRename</code> for each (<code>crates/kiri/src/daemon/engine.rs:5644</code>). The message carries at most 256 lowercased names, deduplicated, with the container name first (<code>crates/kiri/src/daemon/engine.rs:1629</code>):</p>
 <pre><code class="language-rust">fn rename_names(names: Vec&lt;String&gt;) -&gt; Vec&lt;String&gt; {
@@ -272,7 +295,7 @@ pub fn start() -&gt; io::Result&lt;()&gt; {
     names.into_iter().filter(|n| !n.is_empty() &amp;&amp; seen.insert(n.to_ascii_lowercase())).take(kiri_proto::MAX_DNS_NAMES).collect()
 }
 </code></pre>
-<p>Resolver settings pass through <code>Run</code> as <code>key=value</code> options. <code>--dns</code> becomes <code>nameserver=</code>, but the embedded resolver asks only the first three IPv4 and first three IPv6 servers, as Docker does (<code>crates/kiri/src/daemon/engine.rs:6361</code>). <code>--dns-search</code> becomes <code>search=</code>, <code>--dns-option</code> becomes <code>option=</code>, and <code>--domainname</code> becomes <code>domainname=</code> (<code>crates/kiri/src/daemon/engine.rs:6380</code>).</p>
+<p><code>--dns</code> becomes <code>nameserver=</code>, but the embedded resolver asks only the first three IPv4 and first three IPv6 servers, as Docker does (<code>crates/kiri/src/daemon/engine.rs:6361</code>). <code>--dns-search</code> becomes <code>search=</code>, <code>--dns-option</code> becomes <code>option=</code>, and <code>--domainname</code> becomes <code>domainname=</code> (<code>crates/kiri/src/daemon/engine.rs:6380</code>).</p>
 <h2>5. Published ports</h2>
 <p>A published port is one host listener per binding. <code>-p</code> arrives as <code>HostConfig.PortBindings</code>. <code>-P</code> (<code>PublishAllPorts</code>) adds every port the image declares with an EXPOSE line or <code>--expose</code> adds, each on a free host port (<code>crates/kiri/src/daemon/api.rs:1621</code>). EXPOSE is metadata until something publishes it. A <code>Binding</code> holds the container port, protocol, host address and host port; a host port of 0 asks for any free port (<code>crates/kiri/src/daemon/ports.rs:245</code>).</p>
 <p>The vsock ports are fixed constants (<code>crates/kiri/src/daemon/ports.rs:32</code>):</p>
@@ -285,9 +308,25 @@ const UDP_RELAY_PORT: u32 = 1029;
 /// sometimes drops; agents before it have only `RELAY_PORT`.
 const RELAY_FRAMED_PORT: u32 = 1030;
 </code></pre>
-<p>UDP has no connection, so the daemon keeps one session and one vsock stream per client address, and writes a two-byte length before each datagram because a stream has no message boundaries. A quiet session closes after 60 seconds, or 10 for port 53 (<code>crates/kiri/src/daemon/ports.rs:41</code>).</p>
-<p>On macOS there are two TCP paths, and the first is preferred. The NAT path asks the guest kernel to forward a guest port to the container. The daemon reserves a port above Linux's ephemeral range, 61000 to 65535, so the guest never picks it itself (<code>crates/kiri/src/daemon/ports.rs:68</code>). It sends a <code>Publish</code> message and treats the guest address and that port as the target (<code>crates/kiri/src/daemon/ports.rs:1196</code>). Here <code>vm.uplink()</code> returns the VM's NAT address and gateway, <code>set_vm_subnet</code> records that subnet so the egress dialer avoids it, and <code>nat_port()</code> reserves a free port:</p>
-<pre><code class="language-rust">fn publish_nat(vm: &amp;VmLink, id: &amp;str, container_ports: &amp;[u16], target_ip: [u8; 4]) -&gt; io::Result&lt;(Vec&lt;SocketAddr&gt;, Vec&lt;NatPort&gt;)&gt; {
+<p>A port requested on loopback stays localhost-only. On macOS an unprivileged process cannot bind <code>127.0.0.1:<port></code> below 1024, but it can bind the wildcard address; this XNU rule refuses the specific address but allows the wildcard. The daemon therefore binds the wildcard for a low loopback request and sets a filter that accepts only loopback peers, so the port stays localhost-only (<code>crates/kiri/src/daemon/ports.rs:856</code>). A port requested on the wildcard, low or high, binds <code>0.0.0.0</code> and <code>[::]</code> and is reachable from the local network, subject to the host firewall; a high port requested on <code>127.0.0.1</code> is loopback-only by the bind.</p>
+<p>UDP has no connection, so the daemon keeps one session and one vsock stream per client address. It writes the target as a six-byte header, four bytes of IPv4 address then two bytes of port, both in network byte order (big-endian), and frames each datagram as <code>u16 len | bytes</code> in both directions. A quiet session closes after 60 seconds, or 10 for port 53 (<code>crates/kiri/src/daemon/ports.rs:41</code>).</p>
+<p>On macOS there are two TCP paths, and the first is preferred. The VM's uplink is its interface on the shared NAT network, <code>eth0</code> in the guest. The NAT path asks the guest kernel to forward a guest port to the container. The daemon reserves a port above Linux's ephemeral range, 61000 to 65535, so the guest never picks it itself (<code>crates/kiri/src/daemon/ports.rs:68</code>). It sends a <code>Publish</code> message and treats the guest address and that port as the target (<code>crates/kiri/src/daemon/ports.rs:1196</code>). <code>vm.uplink()</code> returns the VM's uplink address and its gateway; <code>set_vm_subnet</code> records that subnet so the egress dialer avoids it. <code>nat_port()</code> reserves the lowest free guest port from <code>NAT_PORTS</code>, and <code>NatPort</code> releases it when dropped:</p>
+<pre><code class="language-rust">struct NatPort(u16);
+
+impl Drop for NatPort {
+    fn drop(&amp;mut self) {
+        NAT_IN_USE.lock().unwrap_or_else(|e| e.into_inner()).remove(&amp;self.0);
+    }
+}
+
+fn nat_port() -&gt; Option&lt;NatPort&gt; {
+    let mut used = NAT_IN_USE.lock().unwrap_or_else(|e| e.into_inner());
+    let port = NAT_PORTS.clone().find(|p| !used.contains(p))?;
+    used.insert(port);
+    Some(NatPort(port))
+}
+
+fn publish_nat(vm: &amp;VmLink, id: &amp;str, container_ports: &amp;[u16], target_ip: [u8; 4]) -&gt; io::Result&lt;(Vec&lt;SocketAddr&gt;, Vec&lt;NatPort&gt;)&gt; {
     let (guest_ip, gateway) = vm.uplink()?;
     set_vm_subnet(gateway, VM_UPLINK_PREFIX);
     let mut addrs = Vec::with_capacity(container_ports.len());
@@ -308,8 +347,9 @@ const RELAY_FRAMED_PORT: u32 = 1030;
     Ok((addrs, ports))
 }
 </code></pre>
+<p>The daemon learns the target address from the engine: <code>Engine</code> calls <code>port_forward_target</code>, which returns the container's <code>ip</code> for a bridged container, <code>127.0.0.1</code> for a host-network container on macOS, and nothing for <code>none</code>, then passes the result as <code>target_ip</code> to <code>ports::start</code> (<code>crates/kiri/src/daemon/engine.rs:4411</code>). <code>id</code> is the container id, <code>&str</code>; <code>guest_ip</code> is <code>[u8; 4]</code> from <code>vm.uplink()</code>.</p>
 <p>At accept time the daemon connects to that guest address with a 300-millisecond limit, longer than a local connect and shorter than TCP's one-second retry, so a lost packet does not stall the client. If no route exists, or two connects time out in a row, it marks NAT down for 30 seconds and uses vsock (<code>crates/kiri/src/daemon/ports.rs:74</code>). A refusal means the container is not listening, so it still goes over NAT to report it (<code>crates/kiri/src/daemon/ports.rs:1446</code>).</p>
-<p>The fallback opens a vsock stream, writes a six-byte header, four bytes of container address and two of port, then copies both ways. It uses <code>RELAY_FRAMED_PORT</code> when the agent has it, because Virtualization.framework sometimes drops a half-close; the guest then ends the reply with a zero-length frame (<code>crates/kiri/src/daemon/ports.rs:1584</code>).</p>
+<p>The fallback opens a vsock stream, writes the same six-byte target header, then copies both ways. There is no length field, because TCP carries the stream itself; the header is fixed at six bytes. It uses <code>RELAY_FRAMED_PORT</code> when the agent has it, because Virtualization.framework sometimes drops a half-close. That relay frames the reply as <code>u32 len | bytes</code> and ends it with a zero-length frame (<code>crates/kiri/src/daemon/ports.rs:1584</code>).</p>
 <p>Aha: the NAT path is preferred because the guest copies nothing. The connection leaves the daemon as an ordinary socket write into the guest NAT network, and the guest kernel forwards it. The vsock path makes the guest agent relay every byte. The module comment states it (<code>crates/kiri/src/daemon/ports.rs:1</code>):</p>
 <pre><code class="language-text">//! Published ports, host side: a listener per `-p` binding on the Mac. Each
 //! client connection is passed on over the VM&#x27;s NAT network to a port the
@@ -319,23 +359,39 @@ const RELAY_FRAMED_PORT: u32 = 1030;
 //! agent), the connection gets its own vsock stream into the VM instead,
 //! whose agent connects to the container and relays. No root either way.
 </code></pre>
-<p>The Mac stays stable: 1,024 TCP sessions total, 64 from one other machine and 512 from all, loopback exempt (<code>crates/kiri/src/daemon/ports.rs:55</code>), and the NAT path's token bucket holds 512 and adds 32 a second, sending the rest to vsock (<code>crates/kiri/src/daemon/ports.rs:147</code>).</p>
-<p>On macOS an unprivileged process cannot bind <code>127.0.0.1:<port></code> below 1024, but it can bind the wildcard address; this XNU rule refuses the specific address but allows the wildcard. The daemon binds the wildcard and accepts only loopback peers (<code>crates/kiri/src/daemon/ports.rs:856</code>). When a container publishes a router's port, the router stops its listeners and retries every three seconds until the port is free (<code>crates/kiri/src/daemon/ports.rs:1000</code>).</p>
+<p>The connection limits have separate scopes. <code>MAX_TCP_SESSIONS</code> 1,024 counts every relayed TCP session in the daemon, across all published ports. <code>MAX_PEER_SESSIONS</code> 64 is the cap for one non-loopback peer address. <code>MAX_REMOTE_SESSIONS</code> 512 is the cap for all non-loopback peers together. A loopback client is exempt from the peer rules (<code>crates/kiri/src/daemon/ports.rs:55</code>). The NAT path's token bucket holds 512 tokens, adds 32 a second, and sends the rest to vsock (<code>crates/kiri/src/daemon/ports.rs:147</code>).</p>
+<p>When a container publishes a domain router's port, the router stops its listeners and retries every three seconds until the port is free (<code>crates/kiri/src/daemon/ports.rs:1000</code>).</p>
 <h2>6. Linux host ports</h2>
-<p>On a Linux host the daemon shares the kernel with the containers. There is no VM: containers are processes in the same kernel and reach the host network through bridges. The kernel forwards every binding reached on a non-loopback IPv4 address. The daemon relays what the kernel leaves alone: loopback, IPv6, and the <code>127.0.0.1</code> share of a wildcard binding (<code>crates/kiri/src/daemon/ports.rs:603</code>).</p>
-<p>The relay uses <code>splice(2)</code>. Bytes move through a pipe, never into user space, one thread per direction (<code>crates/kiri/src/daemon/ports.rs:1533</code>):</p>
+<p>On a Linux host the daemon shares the kernel with the containers. There is no VM. The daemon still asks for forwarding: for every non-loopback IPv4 binding it sends a <code>Publish</code> to the agent, the agent rebuilds <code>table ip kiri</code> with a DNAT rule, and the kernel then forwards the packets without the daemon (<code>crates/kiri/src/daemon/ports.rs:912</code>). The daemon keeps a socket bound to reserve each such port, so a second bind sees it as taken.</p>
+<p>The daemon relays what the kernel leaves alone: loopback, IPv6, and the <code>127.0.0.1</code> share of a wildcard binding (<code>crates/kiri/src/daemon/ports.rs:603</code>). The relay uses <code>splice(2)</code>. Bytes move through a pipe, never into user space, one thread per direction (<code>crates/kiri/src/daemon/ports.rs:1533</code>):</p>
 <pre><code class="language-rust">fn splice_all(from: &amp;TcpStream, to: &amp;TcpStream) -&gt; io::Result&lt;()&gt; {
-    let (r, w) = /* pipe2(O_CLOEXEC) */;
-    let size = /* F_SETPIPE_SZ, 1 MiB, else 64 KiB */;
+    let mut fds = [0; 2];
+    // SAFETY: `fds` has room for the two descriptors pipe2 writes.
+    if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: pipe2 succeeded, so both are fresh and ours.
+    let (r, w) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
+    let size = match unsafe { libc::fcntl(w.as_raw_fd(), libc::F_SETPIPE_SZ, SPLICE_PIPE) } {
+        n if n &gt; 0 =&gt; n as usize,
+        _ =&gt; 64 * 1024,
+    };
     let splice = |from: i32, to: i32, len: usize| loop {
+        // SAFETY: splice between descriptors we own, no offsets.
         let n = unsafe { libc::splice(from, std::ptr::null_mut(), to, std::ptr::null_mut(), len, libc::SPLICE_F_MOVE) };
-        if n &gt;= 0 { return Ok(n as usize); }
+        if n &gt;= 0 {
+            return Ok(n as usize);
+        }
         let e = io::Error::last_os_error();
-        if e.kind() != io::ErrorKind::Interrupted { return Err(e); }
+        if e.kind() != io::ErrorKind::Interrupted {
+            return Err(e);
+        }
     };
     loop {
         let n = splice(from.as_raw_fd(), w.as_raw_fd(), size)?;
-        if n == 0 { return Ok(()); }
+        if n == 0 {
+            return Ok(());
+        }
         let mut left = n;
         while left &gt; 0 {
             left -= splice(r.as_raw_fd(), to.as_raw_fd(), left)?;
@@ -343,12 +399,12 @@ const RELAY_FRAMED_PORT: u32 = 1030;
     }
 }
 </code></pre>
-<p>The gain comes from splitting one stream across two flows and two Central Processing Units (CPUs). Each direction of a TCP connection is independent, so both can run at once. A user-space relay ends the client's connection on the loopback interface and opens a second to the container, so each half runs on its own CPU. With the bridge alone, one CPU carried the whole stream, and the port ran at about half of Docker's speed on <code>127.0.0.1</code>; the module comment records that measurement against Docker's own userland proxy (<code>crates/kiri/src/daemon/ports.rs:12</code>).</p>
+<p>The gain comes from splitting one stream across two flows and two Central Processing Units (CPUs). Each direction of a TCP connection is independent, so both can run at once. A user-space relay ends the client's connection on the loopback interface and opens a second to the container, so each half runs on its own CPU. With the bridge alone, one CPU carried the whole stream; the module comment records that the port ran at about half of Docker's speed on <code>127.0.0.1</code> (<code>crates/kiri/src/daemon/ports.rs:12</code>).</p>
 <p>If the host firewall blocks kernel forwarding (issue #649), publishing falls back to user-space relay and accepts on the input chain (<code>crates/kiri/src/daemon/ports.rs:912</code>).</p>
 <h2>7. Local domains</h2>
-<p>A container answers at <code><name>.kiri.local</code>, a Compose service at <code><service>.<project>.kiri.local</code>, and a name also works as <code><name>.kiri.localhost</code>, which macOS resolves to loopback with no setup (<code>crates/kiri/src/daemon/domains.rs:1</code>).</p>
-<p>The router listens on port 80 for HTTP and 443 for HTTPS. <code>KIRI_HTTP_PORT</code>, <code>KIRI_HTTPS_PORT</code>, or <code>~/.kiri/domains.json</code> can change them (<code>crates/kiri/src/daemon/domains.rs:229</code>). <code>kiri domains</code> shows the ports and state; <code>kiri domains set --http N --https N</code> moves them without a restart; <code>kiri domains reset</code> returns to the startup defaults (<code>crates/kiri/src/domains_cli.rs:11</code>).</p>
-<p>On macOS the socket is on the wildcard address, because the VM reaches the router through the shared NAT network; on Linux and WSL it binds loopback only (<code>crates/kiri/src/daemon/domains.rs:27</code>):</p>
+<p>A container answers at <code><name>.kiri.local</code>, a Compose service at <code><service>.<project>.kiri.local</code>, and a name also works as <code><name>.kiri.localhost</code>. macOS's resolver treats any name under <code>.localhost</code> as loopback without asking DNS, so that form needs no setup (<code>crates/kiri/src/daemon/domains.rs:1</code>).</p>
+<p>The router listens on port 80 for HTTP and 443 for HTTPS. <code>KIRI_HTTP_PORT</code>, <code>KIRI_HTTPS_PORT</code>, or <code>~/.kiri/domains.json</code> can change them (<code>crates/kiri/src/daemon/domains.rs:229</code>). <code>kiri domains</code> shows the ports and state; <code>kiri domains set --http N --https N</code> moves them without a restart; <code>kiri domains reset</code> returns to the startup defaults (<code>crates/kiri/src/domains_cli.rs:11</code>). On Linux the systemd unit sets no <code>User=</code>, so the daemon runs as root and may bind 80 and 443; the WSL start script also runs it as root. On macOS an unprivileged process may bind the wildcard for port 80.</p>
+<p>On macOS the socket is on the wildcard address; on Linux and WSL it binds loopback only (<code>crates/kiri/src/daemon/domains.rs:27</code>):</p>
 <pre><code class="language-rust">fn router_addrs(port: u16) -&gt; [String; 2] {
     if cfg!(target_os = &quot;macos&quot;) {
         [format!(&quot;0.0.0.0:{port}&quot;), format!(&quot;[::]:{port}&quot;)]
@@ -357,9 +413,11 @@ const RELAY_FRAMED_PORT: u32 = 1030;
     }
 }
 </code></pre>
-<p>Only a loopback peer is served, even on the wildcard address, and anything else is closed (<code>crates/kiri/src/daemon/domains.rs:378</code>). The host-bound relay, the listener that lets a container reach the Mac's loopback through <code>host.docker.internal</code>, refuses the router's ports too, so a container cannot use the router to reach another container (<code>crates/kiri/src/daemon/ports.rs:1728</code>).</p>
-<p>A name picks a container in three ways. The <code>dev.kiri.domain</code> label names its own domains, comma-separated. Without it, <code>com.docker.compose.service</code> and <code>com.docker.compose.project</code> give <code><service>.<project></code>. Last, the container name or an id prefix of at least 12 characters matches (<code>crates/kiri/src/daemon/engine.rs:4826</code>).</p>
-<p>The router chooses a web port. A <code>dev.kiri.http.port</code> label is certain. Otherwise published ports come before declared ports, common web ports first, database and queue ports last (<code>crates/kiri/src/daemon/domains.rs:480</code>). The common list is <code>80, 8080, 3000, 8000, 5000, 5173, 4200, 8888, 9000, 8081, 4000, 3001, 15672, 8443</code>. If unsure, the daemon asks the agent for the container's listening ports and caches the answer for ten seconds (<code>crates/kiri/src/daemon/domains.rs:514</code>).</p>
+<p>The peer rule is loopback only, and the code has no exception for the VM. <code>serve</code> and <code>serve_tls</code> both return early when the peer address is not loopback (<code>crates/kiri/src/daemon/domains.rs:378</code>). The Mac's own browser is the client: the resolver answers <code>127.0.0.1</code>, so the browser connects on loopback. A container reaches the Mac only through the host-bound relay, and that relay refuses the router's ports, so a container cannot use the router to reach another container (<code>crates/kiri/src/daemon/ports.rs:1728</code>). The module comment says the VM reaches the router over its own network, but the accept check serves a peer only when that peer is loopback.</p>
+<p>HTTPS is terminated, not tunnelled. <code>serve_tls</code> builds a rustls <code>ServerConnection</code> and reads the ClientHello name through <code>Certs::resolve</code> (<code>Server Name Indication</code>, SNI). The resolver picks or mints a leaf for <code><em>.kiri.local</code> or <code></em>.kiri.localhost</code>. The ALPN list is <code>http/1.1</code> only (<code>crates/kiri/src/daemon/tls.rs:261</code>). After the handshake, <code>route</code> reads the decrypted request head, writes it unchanged to the container relay, and a poll loop copies decrypted bytes to the container and raw bytes back. Plain HTTP on port 80 does the same without TLS. Neither path parses the body: after the head, both are byte tunnels, so chunked bodies and WebSocket frames pass through. A WebSocket handshake is an <code>Upgrade</code> request and a <code>101</code> response, both forwarded as bytes, and the tunnel then carries the frames. HTTP/2 is not negotiated; a cleartext h2c request carries <code>:authority</code> and no <code>Host</code>, so <code>route</code> finds no Host and answers 400 or 404.</p>
+<p>A <code>Host</code> with a port is handled by <code>parse_host_name</code>: it lowercases the name, strips one trailing dot, rejects a bad port, and returns the bare name (<code>crates/kiri/src/daemon/domains.rs:639</code>). The router then requires exactly one Host header.</p>
+<p>A name picks a container in three ways. The <code>dev.kiri.domain</code> label names its own domains. It is split on commas, each entry is trimmed, any <code>.kiri.local</code> or <code>.kiri.localhost</code> suffix is stripped, and the result is compared case-insensitively. There is no other validation, and the label affects only the router, not guest DNS. Without it, <code>com.docker.compose.service</code> and <code>com.docker.compose.project</code> give <code><service>.<project></code>. Last, the container name or an id prefix of at least 12 characters matches (<code>crates/kiri/src/daemon/engine.rs:4826</code>). There is no ranked precedence: <code>route</code> returns the first running container, in the map's iteration order, that matches any criterion.</p>
+<p>The router chooses a web port. A <code>dev.kiri.http.port</code> label is certain. Otherwise published ports come first: <code>c.spec.ports</code> with a proto other than <code>udp</code>. Declared ports are next: the image's EXPOSE entries or <code>--expose</code>, taken from <code>c.exposed</code> keys that end in <code>/tcp</code>. Within each group, common web ports come first, in the order <code>80, 8080, 3000, 8000, 5000, 5173, 4200, 8888, 9000, 8081, 4000, 3001, 15672, 8443</code>; database and queue ports are last (<code>crates/kiri/src/daemon/domains.rs:480</code>). The answer is certain when exactly one port is published. If unsure, the daemon asks the agent for the container's listening ports and caches the answer for ten seconds (<code>crates/kiri/src/daemon/domains.rs:514</code>).</p>
 <p><code>route</code> reads the request head, the request line and headers up to the blank line, and opens a relay to the container (<code>crates/kiri/src/daemon/domains.rs:403</code>):</p>
 <pre><code class="language-rust">let text = String::from_utf8_lossy(&amp;head[..end]);
 let mut hosts = text
@@ -371,11 +429,28 @@ if hosts.next().is_some() {
     respond(client, 400, &quot;Bad Request&quot;, &quot;&quot;)?;
     return Ok(None);
 }
-let Some(target) = engine.route(&amp;host) else { /* 404 page */ };
+let Some(target) = engine.route(&amp;host) else {
+    let running = if local_host(&amp;host) {
+        let list: String = engine.domains().iter().map(|d| { let d = escape(d); format!(&quot;&lt;li&gt;&lt;a href=\&quot;{scheme}://{d}\&quot;&gt;{d}&lt;/a&gt;&lt;/li&gt;&quot;) }).collect();
+        format!(&quot;&lt;p&gt;Running containers:&lt;/p&gt;&lt;ul&gt;{}&lt;/ul&gt;&quot;, if list.is_empty() { &quot;&lt;li&gt;none&lt;/li&gt;&quot;.to_owned() } else { list })
+    } else {
+        String::new()
+    };
+    let body = format!(
+        &quot;&lt;!doctype html&gt;&lt;meta charset=utf-8&gt;&lt;title&gt;Kiri&lt;/title&gt;&lt;body style=\&quot;font:15px -apple-system,sans-serif;margin:40px\&quot;&gt;\
+         &lt;h1&gt;No running container for {}&lt;/h1&gt;{running}&quot;,
+        escape(&amp;host),
+    );
+    respond(client, 404, &quot;Not Found&quot;, &amp;body)?;
+    return Ok(None);
+};
 let port = web_port(engine, &amp;target);
 match engine.relay_to(target.ip, port) {
     Ok(g) =&gt; Ok(Some((head, g))),
-    Err(e) =&gt; { respond(client, 502, &quot;Bad Gateway&quot;, &amp;format!(&quot;Kiri could not reach the container: {}&quot;, escape(&amp;e.to_string())))?; Ok(None) }
+    Err(e) =&gt; {
+        respond(client, 502, &quot;Bad Gateway&quot;, &amp;format!(&quot;Kiri could not reach the container: {}&quot;, escape(&amp;e.to_string())))?;
+        Ok(None)
+    }
 }
 </code></pre>
 <p>A 404 page lists running containers only when the Host is one of this machine's names. A page reached through DNS rebinding, where an attacker domain later resolves to <code>127.0.0.1</code>, sends its own domain as Host and must not read that list (<code>crates/kiri/src/daemon/domains.rs:430</code>).</p>
@@ -396,8 +471,13 @@ sequenceDiagram
 
 </div>
 <h2>8. TLS for local domains</h2>
-<p>HTTPS needs a certificate browsers accept. Kiri keeps its own Certificate Authority (CA) in <code>~/.kiri/tls</code>. The name is <code>Kiri Local Certificate Authority</code>, and the permitted subtrees are <code>kiri.local</code> and <code>kiri.localhost</code>. Every IP address is excluded. Without that, an IP subject alternative name (SAN), an extra name a certificate may carry, would be unconstrained, and a leaked key could vouch for <code>https://<any IP></code> (<code>crates/kiri/src/daemon/tls.rs:44</code>). The code uses <code>rcgen</code>, a Rust X.509 library; <code>BasicConstraints::Constrained(0)</code> sets path length zero, so the CA signs end certificates but not another CA:</p>
-<pre><code class="language-rust">fn ca_params() -&gt; Result&lt;CertificateParams, rcgen::Error&gt; {
+<p>HTTPS needs a certificate browsers accept, and Transport Layer Security (TLS) hides the rest. Kiri keeps its own Certificate Authority (CA) in <code>~/.kiri/tls</code>. The name is <code>Kiri Local Certificate Authority</code>, and the permitted subtrees are <code>kiri.local</code> and <code>kiri.localhost</code>. Every IP address is excluded. Without that, an IP subject alternative name (SAN), an extra name a certificate may carry, would be unconstrained, and a leaked key could vouch for <code>https://<any IP></code> (<code>crates/kiri/src/daemon/tls.rs:44</code>). The code uses <code>rcgen</code>, a Rust X.509 library; <code>BasicConstraints::Constrained(0)</code> sets path length zero, so the CA signs end certificates but not another CA:</p>
+<pre><code class="language-rust">use rcgen::{BasicConstraints, CertificateParams, CidrSubnet, DnType, GeneralSubtree, IsCa, KeyUsagePurpose, NameConstraints};
+
+pub const CA_NAME: &amp;str = &quot;Kiri Local Certificate Authority&quot;;
+const SUFFIXES: [&amp;str; 2] = [&quot;kiri.local&quot;, &quot;kiri.localhost&quot;];
+
+fn ca_params() -&gt; Result&lt;CertificateParams, rcgen::Error&gt; {
     let mut p = CertificateParams::new(Vec::&lt;String&gt;::new())?;
     p.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
     p.distinguished_name.push(DnType::CommonName, CA_NAME);
@@ -415,8 +495,8 @@ sequenceDiagram
     Ok(p)
 }
 </code></pre>
-<p>The window is 2026-01-01 to 2046-01-01; after 2046 the user must remove <code>~/.kiri/tls</code> so a new authority is made. The directory holds <code>ca.pem</code>, <code>ca-key.pem</code>, and <code>ca.version</code>. The version is <code>"2"</code>, which added the IP exclusion; a mismatch discards the pair and makes a new one, which the user trusts once (<code>crates/kiri/src/daemon/tls.rs:98</code>). The key is mode 0600 and the directory 0700 (<code>crates/kiri/src/daemon/tls.rs:79</code>).</p>
-<p>Leaves are made on first use. The TLS stack reads the Server Name Indication (SNI) name, and only names Kiri may vouch for are served (<code>crates/kiri/src/daemon/tls.rs:159</code>):</p>
+<p>The window is 2026-01-01 to 2046-01-01. The directory holds <code>ca.pem</code>, <code>ca-key.pem</code>, and <code>ca.version</code>; the version is <code>"2"</code>, which added the IP exclusion, and a mismatch discards the pair and makes a new one, which the user trusts once (<code>crates/kiri/src/daemon/tls.rs:98</code>). The key is mode 0600 and the directory 0700 (<code>crates/kiri/src/daemon/tls.rs:79</code>).</p>
+<p>Leaves are made on first use. The TLS stack reads the SNI name, and only names Kiri may vouch for are served (<code>crates/kiri/src/daemon/tls.rs:159</code>):</p>
 <pre><code class="language-rust">pub fn ours(host: &amp;str) -&gt; bool {
     let h = host.strip_suffix(&#x27;.&#x27;).unwrap_or(host);
     if h.is_empty() || h.len() &gt; 253 {
@@ -433,11 +513,11 @@ sequenceDiagram
         })
 }
 </code></pre>
-<p>A leaf is valid from one day before today to 390 days after today, well under macOS's 825-day limit, and is reissued within 30 days of expiry; the cache clears at 512 names, a bound against a client that asks for unlimited names (<code>crates/kiri/src/daemon/tls.rs:212</code>).</p>
+<p>The apex <code>kiri.local</code> itself is rejected, because the check needs a name under a suffix; only subdomains such as <code>web.kiri.local</code> are served. A leaf is valid from one day before today to 390 days after today; the source comment says macOS refuses a server certificate valid for more than 825 days, so 390 leaves ample room to renew. It is reissued within 30 days of expiry, and the cache clears at 512 names (<code>crates/kiri/src/daemon/tls.rs:212</code>).</p>
 <p>The trust step is macOS only. The daemon sets the user trust setting through the Security framework, macOS's trust API, not the <code>security add-trusted-cert</code> command, so the password prompt names Kiri; it also adds the certificate to the login keychain (<code>crates/kiri/src/daemon/tls.rs:321</code>). <code>trusted()</code> compares the certificate's bytes with the trust settings macOS holds for that exact certificate, not its name, because a replaced authority keeps the old name (<code>crates/kiri/src/daemon/tls.rs:273</code>).</p>
 <h2>9. <code>proxy.rs</code>: outbound proxy settings, not the domain router</h2>
 <p><code>proxy.rs</code> does not serve local domains. It configures how image pulls, pushes, searches and logins reach the Internet, and optionally passes that proxy into containers. The local-domain path with Host-header handling is in <code>domains.rs</code> (section 7), and the two modules are easy to confuse.</p>
-<p><code>Effective</code> holds an HTTP proxy URL, an HTTPS proxy URL, a no-proxy list, and a flag for a Proxy Auto-Configuration (PAC) file, a script a browser runs to choose a proxy; Kiri records the flag but does not run it (<code>crates/kiri/src/daemon/proxy.rs:17</code>). The mode is <code>system</code>, <code>custom</code>, or <code>none</code>, stored in <code>~/.kiri/proxy.json</code> (<code>crates/kiri/src/daemon/proxy.rs:30</code>). On macOS <code>system</code> reads <code>scutil --proxy</code>; on Linux it reads the proxy environment variables; in WSL it uses settings <code>kiri-win</code> sends (<code>crates/kiri/src/daemon/proxy.rs:85</code>).</p>
+<p><code>Effective</code> holds an HTTP proxy Uniform Resource Locator (URL), an HTTPS proxy URL, a no-proxy list, and a flag for a Proxy Auto-Configuration (PAC) file, a script a browser runs to choose a proxy; Kiri records the flag but does not run it (<code>crates/kiri/src/daemon/proxy.rs:17</code>). The mode is <code>system</code>, <code>custom</code>, or <code>none</code>, stored in <code>~/.kiri/proxy.json</code> (<code>crates/kiri/src/daemon/proxy.rs:30</code>). On macOS <code>system</code> reads <code>scutil --proxy</code>; on Linux it reads the proxy environment variables; in WSL it uses settings <code>kiri-win</code> sends (<code>crates/kiri/src/daemon/proxy.rs:85</code>).</p>
 <p>With "pass to containers" on, a container gets <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, <code>NO_PROXY</code>, and lowercase forms. A proxy on the Mac's loopback becomes <code>host.docker.internal</code> from inside; the rewrite covers <code>://127.0.0.1</code> and <code>://localhost</code>, and an IPv6 loopback URL is left as given (<code>crates/kiri/src/daemon/proxy.rs:172</code>):</p>
 <pre><code class="language-rust">pub fn container_env() -&gt; Vec&lt;String&gt; {
     if settings()[&quot;containers&quot;] != true {
@@ -464,9 +544,9 @@ sequenceDiagram
 </code></pre>
 <p>The no-proxy list always holds Kiri's own domains, so a request for a container never leaves through a proxy.</p>
 <h2>10. <code>hostetc.rs</code>: the Linux <code>/etc</code> files</h2>
-<p><code>hostetc.rs</code> does not write <code>/etc/hosts</code>, contrary to a common assumption. It writes the Linux <code>/etc</code> files that Compose and other tools expect; <code>/etc/hosts</code> is the Mac's own file, reached through <code>api::mac_source</code>, which maps a guest path to the Mac file behind it (<code>crates/kiri/src/daemon/api.rs:1808</code>).</p>
-<p><code>hostetc.rs</code> keeps <code>passwd</code>, <code>group</code>, <code>resolv.conf</code>, <code>os-release</code>, <code>machine-id</code>, <code>timezone</code>, and <code>hostname</code> (<code>crates/kiri/src/daemon/hostetc.rs:16</code>). A file is rewritten only when its text would change, so a mount does not disturb a file another container has open (<code>crates/kiri/src/daemon/hostetc.rs:75</code>). The <code>machine-id</code> is made once and kept, because software uses it to recognise the same machine across boots (<code>crates/kiri/src/daemon/hostetc.rs:62</code>).</p>
-<p><code>passwd</code> and <code>group</code> hold the standard Linux accounts with Debian's numbers, for example <code>root</code> 0, <code>www-data</code> 33, and <code>nobody</code> 65534, then one line for the person running Kiri. That line makes <code>--user $(id -u):$(id -g)</code> with a mounted <code>/etc/passwd</code> work (<code>crates/kiri/src/daemon/hostetc.rs:97</code>). The generated <code>resolv.conf</code> points containers at the Mac's host address (<code>crates/kiri/src/daemon/hostetc.rs:127</code>):</p>
+<p>A container's own <code>/etc/hosts</code> is written by the guest agent, not by <code>hostetc.rs</code>. <code>write_etc_files</code> writes the container's <code>/etc/hosts</code>, <code>/etc/resolv.conf</code> and <code>/etc/hostname</code>, including <code>--add-host</code> lines and the <code>host.docker.internal</code> entry (<code>crates/kiri-init/src/linux/container.rs:1534</code>). <code>hostetc.rs</code> writes a shared directory of Linux <code>/etc</code> files that a bind mount gets when it asks for those paths. <code>api::mac_source</code> is used only when a bind mount source is a Mac path: it maps <code>/etc/hosts</code> to <code>/private/etc/hosts</code> under <code>/mnt/mac</code>, so <code>-v /etc/hosts:/etc/hosts</code> mounts the Mac's file over the container's (<code>crates/kiri/src/daemon/api.rs:1808</code>).</p>
+<p><code>hostetc.rs</code> keeps <code>passwd</code>, <code>group</code>, <code>resolv.conf</code>, <code>os-release</code>, <code>machine-id</code>, <code>timezone</code>, and <code>hostname</code> in one directory, the store's <code>etc</code> folder (<code>crates/kiri/src/daemon/hostetc.rs:16</code>). All containers that mount one of these paths share the same file, not a per-container copy. A file is rewritten only when its text would change (<code>crates/kiri/src/daemon/hostetc.rs:75</code>). The <code>machine-id</code> is made once and kept, because software uses it to recognise the same machine across boots (<code>crates/kiri/src/daemon/hostetc.rs:62</code>). The person's <code>passwd</code> and <code>group</code> lines are recomputed from <code>Who::current()</code> on each call, so they survive a restart while the rest of the file stays stable.</p>
+<p><code>passwd</code> and <code>group</code> hold the standard Linux accounts with Debian's numbers, for example <code>root</code> 0, <code>www-data</code> 33, and <code>nobody</code> 65534, then one line for the person running Kiri. That line makes <code>--user $(id -u):$(id -g)</code> with a mounted <code>/etc/passwd</code> work; <code>uid</code> is the user identifier and <code>gid</code> the group identifier (<code>crates/kiri/src/daemon/hostetc.rs:97</code>). The generated <code>resolv.conf</code> is the bind-mount file, not the live resolver of section 4; it points at the Mac's host address (<code>crates/kiri/src/daemon/hostetc.rs:127</code>):</p>
 <pre><code class="language-rust">// The Mac, which answers DNS for every container network.
 &quot;resolv.conf&quot; =&gt; format!(&quot;nameserver {}\n&quot;, super::ports::HOST_ADDR),
 &quot;os-release&quot; =&gt; {
@@ -474,7 +554,7 @@ sequenceDiagram
     format!(&quot;NAME=\&quot;Kiri\&quot;\nID=kiri\nID_LIKE=linux\nVERSION_ID=\&quot;{v}\&quot;\nPRETTY_NAME=\&quot;Kiri {v}\&quot;\n&quot;)
 }
 </code></pre>
-<p><code>HOST_ADDR</code> is <code>198.19.248.254</code>, the synthetic host address Kiri reserves; containers know it as <code>host.docker.internal</code> (<code>crates/kiri/src/daemon/ports.rs:1678</code>). A user-network container resolves through the gateway resolver, which forwards unknown names here, so both paths agree.</p>
+<p><code>HOST_ADDR</code> is <code>198.19.248.254</code>, the synthetic host address Kiri reserves; containers know it as <code>host.docker.internal</code> (<code>crates/kiri/src/daemon/ports.rs:1678</code>).</p>
 <h2>11. <code>binds.rs</code>: resolving a host path</h2>
 <p>A bind mount source arrives in the client's spelling, and <code>binds.rs</code> makes it a path this daemon can mount. A bind mount is a host folder or file made to appear inside a container. On Windows, through <code>kiri-win</code>'s pipe into WSL, a client sends <code>C:\src:/app</code>. Testcontainers and CI runners mount the engine socket, the Unix socket on which the daemon serves the Docker API, into a helper container.</p>
 <p><code>split_for</code> splits one <code>-v</code> spec into source, target and options. A drive letter's colon belongs to the source, so <code>C:\src:/app:ro</code> splits after the drive (<code>crates/kiri/src/daemon/binds.rs:212</code>). <code>drive_prefix</code> returns the length of <code>C:</code> or <code>\\?\C:</code>, and <code>has_drive</code> also requires an absolute target after the colon, so a Windows path is not taken for a volume name:</p>
@@ -490,16 +570,49 @@ sequenceDiagram
         [d, o] =&gt; (*d, *o),
         _ =&gt; return Err(bad()),
     };
-    // ... `src` then goes through the match on (wsl, wsl_distro), which
-    // translates a Windows or distro path into a String.
+    let src = match (wsl, wsl_distro) {
+        (_, Some(d)) if src.starts_with(&#x27;/&#x27;) || looks_windows(src) =&gt; distro_source(src, d, wsl)?,
+        (Some(w), None) if looks_windows(src) =&gt; source(src, w)?,
+        _ =&gt; src.to_owned(),
+    };
+    Ok((src, dst.to_owned(), opts.to_owned()))
+}
 </code></pre>
-<p>The function returns <code>Ok((src, dst.to_owned(), opts.to_owned()))</code> (<code>crates/kiri/src/daemon/binds.rs:232</code>). <code>C:\src</code> becomes <code>/mnt/c/src</code>, and <code>\\wsl$\<distro>\home\me</code> becomes <code>/home/me</code> (<code>crates/kiri/src/daemon/binds.rs:364</code>). An integrated distro is a WSL distribution whose files Kiri exposes under <code>/mnt/wsl/kiri/roots</code>; its own path becomes <code>/mnt/wsl/kiri/roots/<distro>/…</code>, with <code>..</code> clamped at the distro root (<code>crates/kiri/src/daemon/binds.rs:240</code>). A link to outside is refused, and a disk check follows every symlink to prove the target stays inside (<code>crates/kiri/src/daemon/binds.rs:70</code>).</p>
+<p><code>C:\src</code> becomes <code>/mnt/c/src</code>, and <code>\\wsl$\<distro>\home\me</code> becomes <code>/home/me</code> (<code>crates/kiri/src/daemon/binds.rs:364</code>). An integrated distro is a WSL distribution whose files Kiri exposes under <code>/mnt/wsl/kiri/roots</code>; its own path becomes <code>/mnt/wsl/kiri/roots/<distro>/…</code>, with <code>..</code> clamped at the distro root (<code>crates/kiri/src/daemon/binds.rs:240</code>). A disk check follows every existing symlink and refuses a target outside the distro (<code>crates/kiri/src/daemon/binds.rs:70</code>):</p>
+<pre><code class="language-rust">fn verify_on_disk_confinement(src: &amp;str, distro: &amp;str, distro_root: &amp;Path, target: &amp;Path) -&gt; Result&lt;(), Error&gt; {
+    if !distro_root.exists() {
+        return Ok(());
+    }
+    let Ok(canon_root) = std::fs::canonicalize(distro_root) else {
+        return Ok(());
+    };
+    let Ok(rel) = target.strip_prefix(distro_root) else {
+        return Err(Error::BadRequest(format!(&quot;invalid mount source {src}: escapes WSL distro {distro}&quot;)));
+    };
+    let mut cur = distro_root.to_path_buf();
+    for comp in rel.components() {
+        cur.push(comp);
+        if let Ok(link) = std::fs::read_link(&amp;cur) {
+            let link_str = link.to_string_lossy();
+            if !cur.exists() &amp;&amp; (link.is_absolute() || link_str.split(&#x27;/&#x27;).any(|c| c == &quot;..&quot;)) {
+                return Err(Error::BadRequest(format!(&quot;invalid mount source {src}: escapes WSL distro {distro}&quot;)));
+            }
+        }
+        if cur.exists() {
+            let canon = std::fs::canonicalize(&amp;cur).map_err(Error::Io)?;
+            if !canon.starts_with(&amp;canon_root) {
+                return Err(Error::BadRequest(format!(&quot;invalid mount source {src}: escapes WSL distro {distro}&quot;)));
+            }
+        }
+    }
+    Ok(())
+}
+</code></pre>
 <p>A missing source is made mode 0755, even though the systemd unit sets <code>UMask=0027</code> and would make it 0750, shutting out the user (<code>crates/kiri/src/daemon/binds.rs:580</code>). The engine socket is matched by device and inode, the numbers that identify a file itself whatever path reaches it, so a hard link or a renamed link is still the engine (<code>crates/kiri/src/daemon/binds.rs:508</code>). The copy side belongs to <a href="12-storage-and-binds.html">12-storage-and-binds.md</a>.</p>
 <h2>12. Linux bridge mode: <code>bridge.rs</code>, <code>hostrelay.rs</code>, <code>hostaccess.rs</code></h2>
-<p>These three files serve the Linux and WSL edges.</p>
-<p><code>bridge.rs</code> is the WSL2 end of <code>kiri-win.exe</code>, which carries the Windows Docker client's traffic into WSL. Connections arrive multiplexed on standard input, and the bridge relays each to the daemon's socket, replying on standard output (<code>crates/kiri/src/bridge.rs:1</code>). A frame is a kind byte, a 32-bit connection id, a 32-bit length, then data; the id says which connection a piece belongs to, so many share one pair of pipes. The kinds are <code>OPEN</code>, <code>DATA</code>, <code>EOF</code>, <code>CLOSE</code>, <code>ACK</code>, <code>NOTE</code>, and <code>PING</code> (<code>crates/kiri/src/bridge.rs:45</code>). A half-close gets its own frame, because WSL's localhost forwarding drops TCP half-closes, and <code>docker run</code> and <code>attach</code> depend on them.</p>
-<p>Flow control is credit-based: each side may have 4 MiB of one connection in flight, and the other acknowledges what it passed on (<code>crates/kiri/src/bridge.rs:71</code>). A sender out of credit waits on its own thread, so one paused <code>attach</code> holds up only itself. If the daemon is not running, the bridge starts it once and every waiting connection shares that start (<code>crates/kiri/src/bridge.rs:323</code>).</p>
-<p><code>hostrelay.rs</code> lets the engine and containers in WSL reach services on Windows' own loopback, which the WSL network cannot reach (<code>crates/kiri/src/hostrelay.rs:1</code>). It opens a listener on the distro's <code>127.0.0.1</code> for each Windows proxy port and a catch-all on <code>192.168.65.254</code>, Kiri's address for the Windows host inside WSL, matching Docker Desktop, where <code>host.docker.internal</code> and <code>host.kiri.internal</code> resolve (<code>crates/kiri/src/hostrelay.rs:56</code>). For the catch-all the distro kernel rewrites the destination with nftables DNAT on <code>kiri*</code> interfaces, and the relay recovers the original with <code>SO_ORIGINAL_DST</code> (<code>crates/kiri/src/hostrelay.rs:13</code>). The WSL side writes those netlink messages by hand, so a distro with neither <code>ip</code> nor <code>nft</code> works (<code>crates/kiri/src/hostrelay.rs:659</code>).</p>
+<p><code>bridge.rs</code> is the WSL2 end of <code>kiri-win.exe</code>, which carries the Windows Docker client's traffic into WSL. Connections arrive multiplexed on standard input, and the bridge relays each to the daemon's socket, replying on standard output (<code>crates/kiri/src/bridge.rs:1</code>). A frame is a kind byte, a 32-bit connection id, a 32-bit length, then data. The kinds are <code>OPEN</code>, <code>DATA</code>, <code>EOF</code>, <code>CLOSE</code>, <code>ACK</code>, <code>NOTE</code>, and <code>PING</code> (<code>crates/kiri/src/bridge.rs:45</code>). A half-close gets its own frame, because WSL's localhost forwarding drops TCP half-closes.</p>
+<p>Flow control is credit-based. Each direction starts with zero unacknowledged bytes and a 4 MiB window. The sender waits while its unacknowledged count is at least 4 MiB, then adds the piece it sends; the receiver acknowledges the bytes it has handed on since its last ack, and the sender subtracts them. An ack is sent every 1 MiB handed on. If a peer sends past its credit, or the daemon stops draining a connection, the receiver's queued count can reach the 8 MiB limit, and it closes the connection (<code>crates/kiri/src/bridge.rs:565</code>). A sender out of credit waits on its own thread, so one paused <code>attach</code> holds up only itself. If the daemon is not running, the bridge starts it once and every waiting connection shares that start (<code>crates/kiri/src/bridge.rs:323</code>).</p>
+<p><code>hostrelay.rs</code> lets the engine and containers in WSL reach services on Windows' own loopback, which the WSL network cannot reach (<code>crates/kiri/src/hostrelay.rs:1</code>). It opens a listener on the distro's <code>127.0.0.1</code> for each Windows proxy port and a catch-all on <code>192.168.65.254</code>. That address is what <code>host.docker.internal</code>, <code>host.kiri.internal</code>, and <code>host-gateway</code> resolve to inside WSL while the relay is active, matching Docker Desktop (<code>crates/kiri/src/hostrelay.rs:56</code>). For the catch-all the distro kernel rewrites the destination with nftables DNAT on <code>kiri*</code> interfaces, and the relay recovers the original with <code>SO_ORIGINAL_DST</code>, a socket option that returns the destination before the rewrite (<code>crates/kiri/src/hostrelay.rs:13</code>). The WSL side writes those netlink messages by hand, so a distro with neither <code>ip</code> nor <code>nft</code> works (<code>crates/kiri/src/hostrelay.rs:659</code>).</p>
 <p><code>hostaccess.rs</code> is onboarding on a Linux host. <code>kiri host-access <user></code> does everything Kiri's desktop window needs root for, once: it makes the <code>kiri</code> group, adds the user, starts or restarts the engine, and adds the user to the socket's access list (<code>crates/kiri/src/hostaccess.rs:1</code>). It exits 0 when done, and 10 when the system keeps no access lists and the user must sign in again (<code>crates/kiri/src/hostaccess.rs:29</code>). For the Windows layout, read <a href="17-windows-wsl.html">17-windows-wsl.md</a>.</p>
 <h2>13. NFS volumes: container files in Finder</h2>
 <p><code>nfs.rs</code> presents container files in Finder: a read-only Network File System version 3 (NFSv3) server on a Unix socket, one folder per running container, mounted at <code>~/Kiri</code> by macOS's own <code>mount_nfs</code>, with no administrator rights or kernel extension (<code>crates/kiri/src/daemon/nfs.rs:1</code>).</p>
@@ -534,16 +647,49 @@ let status = std::process::Command::new(&quot;/sbin/mount_nfs&quot;).args([&quot
 }
 </code></pre>
 <p>The first branch reuses a lease for Kiri's own MAC; the second scans upward for a free one, and <code>usable_gateway</code> rejects zero, loopback and link-local gateways.</p>
-<p>Shared NAT has a cost. Turning it on can start macOS <code>InternetSharing</code>. The shared network keeps port 53 in <code>mDNSResponder</code>, macOS's DNS responder, and its DHCP server keeps UDP port 67 in <code>bootpd</code>. When <code>mDNSResponder</code> already holds port 53, a published port 53 fails, and a router on that port would fail too. The bind error names the fix: <code>kiri vm set --shared-nat off</code> and restart, or bind a high port with an <code>/etc/resolver/<domain></code> file that gives <code>port <N></code> (<code>crates/kiri/src/daemon/ports.rs:809</code>).</p>
+<p>Shared NAT has a cost. Turning it on can start macOS <code>InternetSharing</code>. The shared network keeps port 53 in <code>mDNSResponder</code>, macOS's DNS responder, and its Dynamic Host Configuration Protocol (DHCP) server keeps UDP port 67 in <code>bootpd</code>. When <code>mDNSResponder</code> already holds port 53, a published port 53 fails, and a router on that port would fail too. The bind error names the fix: <code>kiri vm set --shared-nat off</code> and restart, or bind a high port with an <code>/etc/resolver/<domain></code> file that gives <code>port <N></code> (<code>crates/kiri/src/daemon/ports.rs:809</code>).</p>
 <p><code>shared_nat</code> is true by default. <code>KIRI_SHARED_NAT</code> wins over <code>vm.json</code>'s <code>shared_nat</code>, and the file over the default (<code>crates/kiri/src/daemon/engine.rs:415</code>). <code>kiri vm set --shared-nat off</code> writes that file and boots without the attachment (<code>crates/kiri/src/vm_cli.rs:1</code>). Without shared NAT, published ports use the slower vsock relay.</p>
-<h2>15. Aha: the guest kernel forwards, so the daemon never sees the bytes</h2>
-<p>Aha: the daemon does not forward a normal published port at all. It sends a <code>Publish</code> message and connects to a guest port. The guest agent writes the packet-filter rules by hand, and the guest kernel rewrites every packet from that port to the container. The daemon's only data-plane work is copying bytes between two sockets that both terminate in the Mac's network stack; the guest side copies nothing.</p>
-<p>On the NAT path the daemon writes once into a socket, the guest kernel forwards, and the container receives. The daemon never touches the payload again, and no guest process sees it. On the vsock path the daemon writes into a virtual socket, a guest thread reads, writes to the container, and the reply makes the same trip. Each direction pays a context switch and a copy at the agent, so the kernel path is several times faster.</p>
+<h2>15. Aha: one <code>Publish</code> becomes one nftables DNAT rule</h2>
+<p>Aha: the daemon does not forward the bytes of a normal published port on the guest side; the guest kernel does. The daemon sends one <code>Publish</code> message, the agent rebuilds its nftables table, and the kernel rewrites the packets. The daemon's only data-plane work is copying bytes between two sockets that both terminate in the Mac's network stack; the guest side copies nothing.</p>
+<p>The <code>Publish</code> message carries the id, a UDP flag, the host address, the host port, the target address, and the target port (<code>crates/kiri-proto/src/lib.rs:1357</code>):</p>
+<pre><code class="language-rust">Msg::Publish(p) =&gt; frame(out, kind::PUBLISH, |o| {
+    put_str(o, p.id);
+    put_u32(o, u32::from(p.udp));
+    put_u32(o, u32::from_be_bytes(p.host_ip));
+    put_u32(o, u32::from(p.host_port));
+    put_u32(o, u32::from_be_bytes(p.to_ip));
+    put_u32(o, u32::from(p.to_port));
+}),
+</code></pre>
+<p>The agent copies those fields into a <code>Dnat</code> (<code>crates/kiri-init/src/linux/agent.rs:630</code>):</p>
+<pre><code class="language-rust">let d = super::netlink::Dnat { udp: p.udp, host_ip: p.host_ip, host_port: p.host_port, to_ip: p.to_ip, to_port: p.to_port };
+</code></pre>
+<p>The <code>Dnat</code> record is what the table builder consumes (<code>crates/kiri-init/src/linux/netlink.rs:726</code>):</p>
+<pre><code class="language-rust">#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dnat {
+    pub udp: bool,
+    pub host_ip: [u8; 4],
+    pub host_port: u16,
+    pub to_ip: [u8; 4],
+    pub to_port: u16,
+}
+</code></pre>
+<p>The table and the rule look like this. The VM form matches the Mac's own source address on the uplink, so another VM or the local network cannot reach the container this way:</p>
+<pre><code class="language-text">table ip kiri {
+  chain prerouting { type nat hook prerouting priority -100; }
+  chain output     { type nat hook output priority -100; }
+  chain postrouting { type nat hook postrouting priority 100; }
+}
+
+# one rule in chain prerouting:
+iif eth0 ip saddr 192.168.64.1 tcp dport 61000 dnat to 10.5.0.2:80
+</code></pre>
+<p><code>dnat_rule_from("prerouting", d, Some((uplink_index, gateway)), None)</code> builds that rule: <code>meta iif</code> and payload source address match the uplink and the Mac's gateway, then protocol and destination port match, then <code>nat dnat</code> writes the target address and port (<code>crates/kiri-init/src/linux/netlink.rs:747</code>). On a Linux host, a wildcard binding's rule instead matches <code>fib daddr type local</code> and excludes <code>127.0.0.0/8</code>, in <code>prerouting</code> and <code>output</code>; a binding on one address matches that address (<code>crates/kiri-init/src/linux/netlink.rs:759</code>). Either way the kernel rewrites the packet, and the daemon never sees it.</p>
+<p>The latency argument follows the copies. On the NAT path the daemon writes once into a socket, the guest kernel forwards, and the container receives. The daemon never touches the payload again, and no guest process sees it. On the vsock path the daemon writes into a virtual socket, a guest thread reads, writes to the container, and the reply makes the same trip. Each direction pays a context switch and a copy, so the kernel path is several times faster.</p>
 <p>The fallback exists because the rule can break: a VPN that takes over the VM network's routes, or an older agent, breaks the NAT path. The daemon then marks the network down for 30 seconds and uses the framed vsock relay (<code>crates/kiri/src/daemon/ports.rs:1437</code>). Correctness holds; speed does not.</p>
-<p>The hand-written rules also let Kiri run without a root helper or a separate forwarding daemon in the guest: the agent is the only writer, the kernel the only forwarder, the host daemon a control plane. On a Linux host the same idea sits one layer lower. The daemon asks the host kernel for DNAT through <code>vm.publish</code>, the same call, where the link is to the local agent and the host kernel applies the rule (<code>crates/kiri/src/daemon/ports.rs:912</code>).</p>
-<p>So the modules stay small: the hard work is the rules and the address plan, and a relay loop runs only for Linux loopback, the domain router, and the vsock fallback.</p>
+<p>On a Linux host the same idea sits one layer lower. The daemon asks the host agent for DNAT through <code>vm.publish</code>, the same call, and the host kernel applies the rule for every non-loopback address (<code>crates/kiri/src/daemon/ports.rs:912</code>). So the networking modules stay small: the hard work is the rules and the address plan, and a relay loop runs only for Linux loopback, the domain router, and the vsock fallback.</p>
 <h2>Source map</h2>
-<table><tr><th>File</th><th>Lines</th><th>What it holds</th></tr><tr><td>`crates/kiri/src/daemon/network.rs`</td><td>1–1703</td><td>`Network`, `V6`, `Networks`, address management, pool, ULA, persistence</td></tr><tr><td>`crates/kiri/src/daemon/ports.rs`</td><td>1–5005</td><td>Host listeners, NAT and vsock paths, splice relay, host-bound relay, session limits</td></tr><tr><td>`crates/kiri/src/daemon/dns.rs`</td><td>1–532</td><td>Loopback DNS server, guest DNS relay, resolver lookup</td></tr><tr><td>`crates/kiri/src/daemon/domains.rs`</td><td>1–776</td><td>HTTP and HTTPS routers, Host routing, web-port choice, step-aside</td></tr><tr><td>`crates/kiri/src/daemon/tls.rs`</td><td>1–550</td><td>Local CA, leaf issuance, macOS trust</td></tr><tr><td>`crates/kiri/src/daemon/vmnet.rs`</td><td>1–328</td><td>`bridge100` discovery, DHCP leases, uplink choice</td></tr><tr><td>`crates/kiri/src/daemon/nfs.rs`</td><td>1–1085</td><td>Read-only NFSv3 server, mount and Finder view</td></tr><tr><td>`crates/kiri/src/daemon/proxy.rs`</td><td>1–238</td><td>Outbound proxy settings and container environment</td></tr><tr><td>`crates/kiri/src/daemon/hostetc.rs`</td><td>1–193</td><td>Linux `/etc` files kept for bind mounts</td></tr><tr><td>`crates/kiri/src/daemon/binds.rs`</td><td>1–946</td><td>Bind source resolution, WSL paths, engine socket, source creation</td></tr><tr><td>`crates/kiri/src/bridge.rs`</td><td>1–1260</td><td>WSL2 bridge frames, flow control, engine start</td></tr><tr><td>`crates/kiri/src/hostrelay.rs`</td><td>1–1591</td><td>WSL to Windows loopback relay, nftables catch-all</td></tr><tr><td>`crates/kiri/src/hostaccess.rs`</td><td>1–361</td><td>Root onboarding on a Linux host</td></tr></table>
+<table><tr><th>File</th><th>Lines</th><th>What it holds</th></tr><tr><td>`crates/kiri/src/daemon/network.rs`</td><td>1–1703</td><td>`Network`, `V6`, `Networks`, address management, pool, ULA, persistence</td></tr><tr><td>`crates/kiri/src/daemon/ports.rs`</td><td>1–5005</td><td>Host listeners, NAT and vsock paths, splice relay, host-bound relay, session limits</td></tr><tr><td>`crates/kiri/src/daemon/dns.rs`</td><td>1–532</td><td>Loopback DNS server, guest DNS relay, resolver lookup</td></tr><tr><td>`crates/kiri/src/daemon/domains.rs`</td><td>1–776</td><td>HTTP and HTTPS routers, Host routing, web-port choice, step-aside</td></tr><tr><td>`crates/kiri/src/daemon/tls.rs`</td><td>1–550</td><td>Local CA, leaf issuance, macOS trust</td></tr><tr><td>`crates/kiri/src/daemon/vmnet.rs`</td><td>1–328</td><td>`bridge100` discovery, DHCP leases, uplink choice</td></tr><tr><td>`crates/kiri/src/daemon/nfs.rs`</td><td>1–1085</td><td>Read-only NFSv3 server, mount and Finder view</td></tr><tr><td>`crates/kiri/src/daemon/proxy.rs`</td><td>1–238</td><td>Outbound proxy settings and container environment</td></tr><tr><td>`crates/kiri/src/daemon/hostetc.rs`</td><td>1–193</td><td>Linux `/etc` files kept for bind mounts</td></tr><tr><td>`crates/kiri/src/daemon/binds.rs`</td><td>1–946</td><td>Bind source resolution, WSL paths, engine socket, source creation</td></tr><tr><td>`crates/kiri/src/bridge.rs`</td><td>1–1260</td><td>WSL2 bridge frames, flow control, engine start</td></tr><tr><td>`crates/kiri/src/hostrelay.rs`</td><td>1–1591</td><td>WSL to Windows loopback relay, nftables catch-all</td></tr><tr><td>`crates/kiri/src/hostaccess.rs`</td><td>1–361</td><td>Root onboarding on a Linux host</td></tr><tr><td>`crates/kiri-init/src/linux/netlink.rs`</td><td>1–2170</td><td>Guest `table ip kiri`, DNAT rules</td></tr><tr><td>`crates/kiri-init/src/linux/net.rs`</td><td>1–1752</td><td>Guest publish and uplink</td></tr><tr><td>`crates/kiri-init/src/linux/container.rs`</td><td>1–4600+</td><td>Container `/etc` files, resolver choice</td></tr></table>
 <h2>What to read next</h2>
 <ul><li>The Engine API behind these routes is in <a href="04-docker-engine-api.html">04-docker-engine-api.md</a>.</li><li><code>Publish</code>, <code>Run</code>, <code>DnsRename</code> and the DNS relay are framed in <a href="06-guest-wire-protocol.html">06-guest-wire-protocol.md</a>.</li><li>How the agent applies rules and starts containers is in <a href="08-guest-pid1.html">08-guest-pid1.md</a> and <a href="09-container-start.html">09-container-start.md</a>.</li><li>The copy side of bind mounts and volumes is in <a href="12-storage-and-binds.html">12-storage-and-binds.md</a>.</li><li>The WSL layout and <code>kiri bridge</code> are in <a href="17-windows-wsl.html">17-windows-wsl.md</a>.</li><li>Why the local CA and loopback-only router are security boundaries is in <a href="18-security-model.html">18-security-model.md</a>.</li><li>Start from <a href="README.html">README.md</a> for the full order.</li></ul>
   </article>

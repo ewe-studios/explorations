@@ -4,9 +4,7 @@ title: Virtual Machine Boot
 
 # Virtual Machine Boot
 
-Kiri starts its guest in two very different ways, and hides the difference inside one crate. On macOS the guest is a Virtual Machine (VM) that Apple's Virtualization.framework runs, with a kernel that Kiri builds and ships. On Linux there is no VM: the same guest agent, `kiri-init`, runs as a root process on the host's own kernel. `kiri-vmm` gives the daemon the same two things on both platforms: a guest that dials in over a virtio socket (vsock), a local link to the host that needs no network, and ports to connect to or listen on. Everything above the crate sees `Vm`, `Config`, `Event`, `VsockStream`, `Connector` and `Share`. This document follows one boot on each platform, then the stop protocol and the tools around the boot path.
-
-The thesis comes from the crate comment itself:
+Kiri starts its guest in two ways, and hides the difference inside one crate. On macOS the guest is a Virtual Machine (VM) that Apple's Virtualization.framework runs, with a kernel that Kiri builds and ships. On Linux there is no VM: the same guest agent, `kiri-init`, runs as a root process on the host's own kernel. The substrate is a hypervisor on macOS and the host kernel on Linux. `kiri-vmm` gives the daemon, the long-running Kiri process, the same two things on both platforms: a guest that dials in over a virtio socket (vsock), a local channel built on virtio, the standard for paravirtual devices, and ports to connect to or listen on. `kiri-vmm` is the Virtual Machine Monitor (VMM) layer: it runs a guest operating system on virtual devices. It does not implement a hypervisor. It drives the hypervisor that the operating system provides, or it skips the hypervisor when the host kernel is already the right kernel.
 
 ```rust
 // crates/kiri-vmm/src/lib.rs:1-4
@@ -16,11 +14,9 @@ The thesis comes from the crate comment itself:
 //! types: a guest that dials in, and ports to connect to or listen on.
 ```
 
-`kiri-vmm` is the Virtual Machine Monitor (VMM) layer: it runs a guest operating system on virtual devices. It does not implement a hypervisor. It drives the hypervisor that the operating system provides, or it skips the hypervisor when the host kernel is already the right kernel.
-
 ## One crate, two substrates
 
-The crate is a thin platform switch. `lib.rs` chooses one module at compile time and re-exports its types under the same names.
+`lib.rs` chooses one module at compile time and re-exports its types under the same names.
 
 ```rust
 // crates/kiri-vmm/src/lib.rs:30-39
@@ -36,7 +32,7 @@ mod process;
 pub use process::*;
 ```
 
-The result is one Application Programming Interface (API) with two implementations. The caller writes `Vm::start(cfg)`, `vm.next_event(timeout)`, `vm.listen(port, handler)`, `vm.connect(port)`, `vm.force_stop()` and `vm.retire(graceful, forced)`, and the crate decides what those mean.
+The result is one Application Programming Interface (API) with two implementations: `Vm::start`, `next_event`, `listen`, `connect`, `force_stop` and `retire`. The crate decides what they mean.
 
 ```mermaid
 flowchart TD
@@ -53,22 +49,69 @@ flowchart TD
     I --> J[Daemon listens and connects on numbered ports]
 ```
 
-The important line in that diagram is the join at `GuestConnected`. The daemon never asks which substrate it has. It gets a stream, wraps it in a link, and talks the wire protocol that [06-guest-wire-protocol.md](06-guest-wire-protocol.md) describes.
+The daemon gets a stream from either substrate, wraps it in a link, and talks the wire protocol in [06-guest-wire-protocol.md](06-guest-wire-protocol.md).
 
-The two `Config` structs do not carry the same meaning in every field. The macOS struct documents the real kernel, initial ramdisk (initramfs) and disk (`crates/kiri-vmm/src/apple.rs:28-49`). The Linux struct keeps the same field names so one caller builds one value, but says what actually happens:
+The two `Config` structs share field names, but they do not share meaning. The macOS struct documents the kernel, initial ramdisk and disk (`crates/kiri-vmm/src/apple.rs:28-49`). The Linux struct keeps the names so one caller builds one value, but only four fields do anything:
 
 ```rust
-// crates/kiri-vmm/src/process.rs:16-19
-/// The same fields as on macOS, so callers build one `Config`. On Linux,
-/// `initrd` names the agent binary (`kiri-init`); kernel, disk, shares,
-/// memory and network fields do not apply: the host provides them.
+// crates/kiri-vmm/src/process.rs:19-32
+#[derive(Debug)]
+pub struct Config {
+    pub cpus: usize,
+    pub memory_mib: u64,
+    pub kernel: PathBuf,
+    pub initrd: PathBuf,
+    pub cmdline: String,
+    pub console: Option<OwnedFd>,
+    pub agent_port: u32,
+    pub disk: Option<PathBuf>,
+    pub share: Option<crate::Share>,
+    pub rosetta_tag: Option<String>,
+    pub nat_mac: Option<String>,
+}
 ```
 
-Callers set the unused Linux fields to zero or empty. `guest.rs` shows this directly: `cpus: 0`, `memory_mib: 0`, `kernel: PathBuf::new()`, `cmdline: String::new()`, and `initrd: agent_binary()` (`crates/kiri/src/guest.rs:155-167`). The agent binary is `kiri-init` beside the running executable, or the path in `KIRI_AGENT` (`crates/kiri/src/guest.rs:410-415`).
+Its comment says `initrd` names the agent binary and the other fields do not apply (`crates/kiri-vmm/src/process.rs:16-18`), but that is not exact about `disk`: the code passes it to the agent as `KIRI_AGENT_DATA` (`crates/kiri-vmm/src/process.rs:135-139`), and `Guest::boot` fills it when the data disk is asked for (`crates/kiri/src/guest.rs:164`). The table states what each field does.
 
-## The shared types: `ShareDir` and `Share`
+| Field | Type | macOS | Linux |
+|-------|------|-------|-------|
+| `cpus` | `usize` | `setCPUCount` | ignored; 0 is passed |
+| `memory_mib` | `u64` | `setMemorySize` | ignored; 0 is passed |
+| `kernel` | `PathBuf` | the Linux kernel file | ignored; empty |
+| `initrd` | `PathBuf` | the initial ramdisk file | the `kiri-init` binary to run |
+| `cmdline` | `String` | the kernel command line | ignored; empty |
+| `console` | `Option<OwnedFd>` | serial port sink | the agent's stdout and stderr |
+| `agent_port` | `u32` | vsock port for the control listener | the `h<port>.sock` control socket |
+| `disk` | `Option<PathBuf>` | the raw data disk | `KIRI_AGENT_DATA` for the agent |
+| `share` | `Option<Share>` | shared host directories | ignored |
+| `rosetta_tag` | `Option<String>` | Rosetta tag | ignored |
+| `nat_mac` | `Option<String>` | the network card hardware address | ignored |
 
-`ShareDir` is one host folder that the guest sees under a name. `Share` is a set of such folders under one virtiofs tag. Virtiofs is the virtio file system, and its tag is a name the guest uses to mount the shared directory set.
+The shared types have different private shapes on the two platforms. The public parts are the same.
+
+| Type | macOS | Linux |
+|------|-------|-------|
+| `Event` | `GuestConnected(OwnedFd)`, `Stopped(Option<String>)` | the same two variants |
+| `VsockStream` | `pub fd: OwnedFd`, plus the retained connection and queue | `pub fd: OwnedFd` only |
+| `Handler` | `Box<dyn Fn(VsockStream) + Send + Sync>` | the same type |
+| `Vm` | queue, inner, events, closing flag, connection owner | directory, child, events, closing flag, retired flag, stop hook |
+| `Connector` | a weak owner and the closing flag | the socket directory and the closing flag |
+
+```rust
+// crates/kiri-vmm/src/apple.rs:59-66
+#[derive(Debug)]
+pub struct Vm {
+    queue: DispatchRetained<DispatchQueue>,
+    inner: Option<OnQueue<Inner>>,
+    events: Receiver<Event>,
+    closing: Arc<AtomicBool>,
+    connection: Option<Arc<ConnectionOwner>>,
+}
+```
+
+## The share: fixed folders, two path names
+
+`Share` is a set of host folders under one virtiofs tag, a virtio file system tag. `ShareDir` is one folder with the name the guest sees.
 
 ```rust
 // crates/kiri-vmm/src/lib.rs:10-28
@@ -93,7 +136,9 @@ pub struct Share {
 }
 ```
 
-The comment is the security argument. The guest does not get `/`. The guest gets `/Users`, `/Volumes` and `/private`, each as a named entry. The producer is `mac_share_dirs`:
+The crate comment gives a general formula, `/mnt/<tag>/<name>`. Kiri's guest does not use the tag as the directory name. The tag is `kiri-mac` (`crates/kiri/src/guest.rs:18`), the guest mounts it at `/mnt/mac` (`crates/kiri-init/src/linux/mod.rs:678-679`), so a host path `/Users/alex` becomes `/mnt/mac/Users/alex` (`crates/kiri/src/daemon/volumes.rs:278-281`). The real formula is `/mnt/mac/<name>`, and this document uses it.
+
+The three names are fixed in code, not chosen by the user:
 
 ```rust
 // crates/kiri/src/guest.rs:28-33
@@ -105,18 +150,18 @@ pub fn mac_share_dirs() -> Vec<kiri_vmm::ShareDir> {
 }
 ```
 
-The tag is `kiri-mac` (`crates/kiri/src/guest.rs:18`), and the guest mounts it at `/mnt/mac` (`crates/kiri-init/src/linux/mod.rs:678-679`). So a container that bind-mounts `/mnt/mac/Users/alex` reads the Mac's home folder, and nothing else.
+The share exposes `/Users`, `/Volumes` and `/private`. A bind mount makes a host folder appear in a container. A container that binds `/Users/alex` reads that user's folder. A container that binds nothing from the share cannot reach it, unless it holds `SYS_ADMIN` (the capability that allows a mount) and mounts the `kiri-mac` tag itself; then it sees all three trees.
 
-Why does the shape matter? Because a container is not always polite. A bind mount makes a host folder appear inside a container. If the guest shared `/`, then a container that mounts the tag, by a bind of its own root or by holding `SYS_ADMIN` (the capability that allows a mount) and running `mount -t virtiofs`, would see the whole Mac disk. That includes `~/.kiri`, the engine's state, and every file the user can read. With named directories, that container sees three folders, which is exactly the set the user chose to be bindable.
+What stops a container from reading another user's folder? Nothing in `kiri-vmm` or the guest filters by user. Access is limited by host file permissions, as the virtiofs server applies them, and the container's own user. A container that mounts the tag as root can read every file the host process can read.
 
-The daemon also decides which host paths a bind may name, in [12-storage-and-binds.md](12-storage-and-binds.md). The share is the transport for those paths, so it must not exceed that decision. The `name` field keeps paths stable: `/Users` appears as `Users` in the guest.
+The share is read-write: `VZSharedDirectory::initWithURL_readOnly(..., false)` (`crates/kiri-vmm/src/apple.rs:527`). A container that binds a Mac folder can change or delete files there, subject to the same host permissions. Two guards limit it. The daemon refuses a bind whose source is under `/mnt/mac`, the guest's own name for the share, and refuses a volume of `type=virtiofs`, so the user must name a Mac path (`crates/kiri/src/daemon/api.rs:1946-1960`). And the share stops at the three fixed folders.
 
 ## The macOS path, step by step
 
-`Vm::start` builds the VM on a private serial dispatch queue and returns when the framework reports the VM running.
+`Vm::start` builds the VM on a private serial dispatch queue and returns when the framework reports the VM running. A `DispatchQueue` is Apple's serial work queue.
 
 ```rust
-// crates/kiri-vmm/src/apple.rs:150-171
+// crates/kiri-vmm/src/apple.rs:150-180
 pub fn start(cfg: Config) -> io::Result<Vm> {
     let queue = DispatchQueue::new("dev.kiri.vm", DispatchQueueAttr::SERIAL);
     let (tx, events) = mpsc::channel();
@@ -139,11 +184,20 @@ pub fn start(cfg: Config) -> io::Result<Vm> {
             unsafe { inner.0.vm.startWithCompletionHandler(&done) };
         }
     });
+    let inner = built.expect("build ran synchronously")?;
+    let connection = Arc::new(ConnectionOwner { queue: queue.clone(), vm: RwLock::new(Some(OnQueue(inner.0.vm.clone()))) });
+    let vm = Vm { queue, inner: Some(inner), events, closing: Arc::new(AtomicBool::new(false)), connection: Some(connection) };
+    match started_rx.recv_timeout(Duration::from_secs(30)) {
+        Ok(Ok(())) => Ok(vm),
+        Ok(Err(e)) => Err(io::Error::other(format!("VM failed to start: {e}"))),
+        Err(_) => Err(io::Error::new(io::ErrorKind::TimedOut, "VM did not start within 30 s")),
+    }
+}
 ```
 
-The module comment states the rule: every Virtualization.framework object lives on that one queue and is touched only there (`crates/kiri-vmm/src/apple.rs:3-6`). A `DispatchQueue` is Apple's serial work queue. Objective-C objects are not safe to send between threads, and `Retained<T>` is an Objective-C object held with a reference count. The `OnQueue<T>` wrapper carries them across threads only inside closures that run on the owning queue (`crates/kiri-vmm/src/apple.rs:79-87`). The rest of Kiri sees plain Rust types and channel messages.
+Every Virtualization.framework object is sent messages only on that queue (`crates/kiri-vmm/src/apple.rs:3-6`). One exception is visible in `Vm::start`: `inner.0.vm.clone()` runs on the caller thread, outside `exec_sync`. That clone increments the retain count, and a retain is thread-safe; no message is sent. `OnQueue<T>` carries objects across threads only inside closures that run on the owning queue (`crates/kiri-vmm/src/apple.rs:79-87`). The rest of Kiri sees plain Rust types and channel messages.
 
-Construction order is fixed. Each step adds one device.
+`build` adds the devices in a fixed order.
 
 ```mermaid
 sequenceDiagram
@@ -174,7 +228,7 @@ sequenceDiagram
     V-->>D: Event GuestConnected
 ```
 
-### Boot loader, platform, cores and memory
+### Boot loader and command line
 
 ```rust
 // crates/kiri-vmm/src/apple.rs:462-472
@@ -191,9 +245,7 @@ conf.setCPUCount(cfg.cpus);
 conf.setMemorySize(cfg.memory_mib * 1024 * 1024);
 ```
 
-`url()` fails early with `NotFound` when a path is missing, so a missing kernel is a clear error and not a framework error (`crates/kiri-vmm/src/apple.rs:450-455`). The command line comes from `Guest::vm_config`: `console=hvc0` sends the console to the virtio console, `rdinit=/init` makes `/init` the first program, `panic=-1` stops a panic from rebooting, and `swiotlb=noforce` skips an unused buffer, because the VM's virtio devices address all of memory (`crates/kiri/src/guest.rs:179-188`).
-
-The default memory is 1024 MiB and the default number of Central Processing Unit (CPU) cores is 2, both overridable by `BootOptions` (`crates/kiri/src/guest.rs:192-193`).
+`url()` fails early with `NotFound` when a path is missing (`crates/kiri-vmm/src/apple.rs:450-455`). The command line comes from `Guest::vm_config`: `console=hvc0` sends the console to the virtio console, `rdinit=/init` makes `/init` the first program, `panic=-1` stops a panic from rebooting, and `swiotlb=noforce` skips an unused buffer, because the VM's virtio devices address all of memory (`crates/kiri/src/guest.rs:179-188`). The default memory is 1024 MiB and the default number of Central Processing Unit (CPU) cores is 2, both overridable by `BootOptions` (`crates/kiri/src/guest.rs:192-193`).
 
 ### Serial console, entropy and balloon
 
@@ -225,31 +277,9 @@ conf.setMemoryBalloonDevices(&NSArray::from_retained_slice(&[Retained::into_supe
 )]));
 ```
 
-The serial port is write-only here: the host passes `None` for reading and a file handle for writing. The entropy device gives the guest kernel a random source. The daemon gives the console log, one file plus two rotations of at most 1 MiB each (`docs/development.md:146-151`). When `console` is `None`, the console goes nowhere and the kernel command line adds `quiet loglevel=0` (`crates/kiri/src/guest.rs:182-188`).
+The serial port is write-only: the host passes `None` for reading and a file handle for writing. The entropy device gives the guest kernel a random source. When `console` is `None`, the console goes nowhere and the command line adds `quiet loglevel=0` (`crates/kiri/src/guest.rs:182-188`).
 
-The balloon lets the daemon resize the guest at run time. `set_memory_target` finds the balloon device and sets a new target:
-
-```rust
-// crates/kiri-vmm/src/apple.rs:295-310
-pub fn set_memory_target(&self, bytes: u64) -> Option<u64> {
-    let inner = OnQueue(&self.inner.as_ref()?.0);
-    let mut previous = None;
-    let out = OnQueue(&mut previous);
-    self.queue.exec_sync(move || {
-        let (inner, out) = (inner, out);
-        // SAFETY: on the VM's queue, as the framework requires.
-        unsafe {
-            let Some(dev) = inner.0.vm.memoryBalloonDevices().firstObject() else { return };
-            let Ok(dev) = Retained::downcast::<VZVirtioTraditionalMemoryBalloonDevice>(dev) else { return };
-            *out.0 = Some(dev.targetVirtualMachineMemorySize());
-            dev.setTargetVirtualMachineMemorySize(bytes);
-        }
-    });
-    previous
-}
-```
-
-The method returns the previous target, so the caller can restore it. On Linux the same method returns `None`, because there is no balloon and the agent shares the host's memory as it is (`crates/kiri-vmm/src/process.rs:205-208`).
+`set_memory_target` finds the balloon device and sets a new target. It returns the previous target, so the caller can restore it. On Linux the same method returns `None` (`crates/kiri-vmm/src/process.rs:205-208`).
 
 ### The data disk
 
@@ -267,9 +297,17 @@ if let Some(disk) = &cfg.disk {
         VZDiskImageSynchronizationMode::Fsync,
     )
     .map_err(|e| io::Error::other(format!("data disk: {}", describe(&e))))?;
+    let block = VZVirtioBlockDeviceConfiguration::initWithAttachment(
+        VZVirtioBlockDeviceConfiguration::alloc(),
+        &attachment,
+    );
+    conf.setStorageDevices(&NSArray::from_retained_slice(&[Retained::into_super(block)]));
+}
 ```
 
-The disk is opened read-write, with cached reads and fsync synchronization. The comment states the trade: `VZDiskImageSynchronizationMode::Full` is much slower, and every byte on that disk came from the host, so the host can send it again. The guest sees it as `/dev/vda` (`crates/kiri-vmm/src/apple.rs:39`). The file is an Apple File System (APFS) copy-on-write clone of an empty ext4 template, so it costs nothing until written (`crates/kiri/src/guest.rs:417-420`).
+The attachment alone does nothing. The block device wraps it, and `setStorageDevices` adds it to the configuration. The `readOnly` argument is `false`, so the guest can write. `VZDiskImageCachingMode::Cached` asks the framework to cache the image in host memory.
+
+The comment above the attachment gives its reason for `Fsync` over `Full` sync: the disk "only holds data the host can always send again". That is not true for a writable guest disk. The guest writes ext4 metadata, container layers and volumes, and the host cannot resend those. The real choice is a trade: `Fsync` is much faster than `Full`, and it accepts that a host power loss can lose or corrupt writes the guest did not flush. The code does not add a repair step, so treat the disk as recoverable only for data that can be re-pulled or rebuilt.
 
 ### Directory sharing and Rosetta
 
@@ -295,27 +333,9 @@ if let Some(s) = &cfg.share {
 }
 ```
 
-A dictionary maps each name to a `VZSharedDirectory`, and `VZMultipleDirectoryShare` presents the set under one tag. The directories are read-write here (the `readOnly` argument is `false`).
+`NSArray::from_retained_slice`, `NSDictionary::from_slices` and `Retained::into_super` are objc2 wrappers; their signatures come from the bindings crate, not from this repository. The repository code passes a slice of retained objects to the array wrapper and two slices of references to the dictionary wrapper, as shown above.
 
-Rosetta translates x86-64 instructions for Apple silicon. Rosetta for Linux exists only on Apple silicon. The code checks both the target architecture and the installed state:
-
-```rust
-// crates/kiri-vmm/src/apple.rs:536-547
-// Rosetta for Linux exists only on Apple Silicon.
-#[cfg(target_arch = "aarch64")]
-if let Some(tag) = cfg.rosetta_tag.as_ref().filter(|_| rosetta_installed()) {
-    match VZLinuxRosettaDirectoryShare::initWithError(VZLinuxRosettaDirectoryShare::alloc()) {
-        Ok(rosetta) => {
-            let fs = VZVirtioFileSystemDeviceConfiguration::initWithTag(VZVirtioFileSystemDeviceConfiguration::alloc(), &NSString::from_str(tag));
-            fs.setShare(Some(&rosetta));
-            shares.push(Retained::into_super(fs));
-        }
-        Err(e) => eprintln!("kiri-vmm: Rosetta unavailable: {}", describe(&e)),
-    }
-}
-```
-
-`rosetta_installed` asks `VZLinuxRosettaDirectoryShare::availability()` and compares with `VZLinuxRosettaAvailability::Installed` (`crates/kiri-vmm/src/apple.rs:436-441`). On an Intel Mac the function returns `false`, because the framework has no Rosetta for Linux there, and the guest is already x86-64 (`crates/kiri-vmm/src/apple.rs:443-448`). The daemon asks for the tag `rosetta` (`crates/kiri/src/guest.rs:204`), and the guest registers it with binfmt_misc, as `docs/development.md:105-111` says.
+Rosetta translates x86-64 instructions for Apple silicon. The code checks both the target architecture and the installed state (`crates/kiri-vmm/src/apple.rs:536-547`). `rosetta_installed` asks the framework for availability and is `false` on an Intel Mac (`crates/kiri-vmm/src/apple.rs:436-448`). The daemon asks for the tag `rosetta` (`crates/kiri/src/guest.rs:204`). The guest mounts it at `/run/rosetta` and registers the interpreter with binfmt_misc, the Linux kernel feature that registers an interpreter for a binary format (`crates/kiri-init/src/linux/mod.rs:735-748`).
 
 ### The network card
 
@@ -331,12 +351,12 @@ if let Some(mac) = &cfg.nat_mac {
 }
 ```
 
-The card is attached only when `nat_mac` is set, and `Guest::vm_config` sets it only when the data disk is attached and shared Network Address Translation (NAT) is enabled (`crates/kiri/src/guest.rs:201`). The guest sees it as `eth0` (`crates/kiri-init/src/linux/net.rs:13`). `nat_mac` documents why a stable Media Access Control (MAC) address matters: it keeps the Dynamic Host Configuration Protocol (DHCP) lease stable (`crates/kiri-vmm/src/apple.rs:46-48`).
+The card is attached only when `nat_mac` is set. `Guest::vm_config` sets it only when the data disk is attached and shared Network Address Translation (NAT) is enabled: `nat_mac: if opts.data_disk && shared_nat { Some(mac_address()?) } else { None }` (`crates/kiri/src/guest.rs:201`). The source gives no reason for that gate; its effect is that a diskless test boot, which keeps images in memory, never asks for a card address or starts macOS `InternetSharing` (`crates/kiri/src/guest.rs:65-67`). With shared NAT off the guest has no `eth0` and no uplink address, so anything that needs the host network fails. The guest sees it as `eth0` (`crates/kiri-init/src/linux/net.rs:13`). A stable Media Access Control (MAC) address keeps the Dynamic Host Configuration Protocol (DHCP) lease stable (`crates/kiri-vmm/src/apple.rs:46-48`).
 
 ### Validate, create, listen, start
 
 ```rust
-// crates/kiri-vmm/src/apple.rs:561-573
+// crates/kiri-vmm/src/apple.rs:561-575
 conf.validateWithError().map_err(|e| io::Error::other(format!("invalid VM config: {}", describe(&e))))?;
 
 let vm = VZVirtualMachine::initWithConfiguration_queue(VZVirtualMachine::alloc(), &conf, queue);
@@ -350,11 +370,13 @@ let socket = vm.socketDevices().firstObject().ok_or_else(|| io::Error::other("VM
 let socket: Retained<VZVirtioSocketDevice> = Retained::downcast(socket)
     .map_err(|_| io::Error::other("vsock device has an unexpected type"))?;
 socket.setSocketListener_forPort(&listener, cfg.agent_port);
+
+Ok(Inner { vm, _vm_delegate: vm_delegate, _listener: listener, _listener_delegate: listener_delegate, extra: RefCell::new(Vec::new()) })
 ```
 
-`validateWithError` runs before any object is created, so a bad configuration is an error from `build` and no VM starts. The delegates are held in `Inner`, because Objective-C delegates are weak references and would vanish otherwise (`crates/kiri-vmm/src/apple.rs:68-77`).
+`vm_delegate` and `listener_delegate` are locals here, and the last line moves them into `Inner`. That move is necessary: Objective-C delegates are weak references, and the objects would be freed at the end of `build` otherwise (`crates/kiri-vmm/src/apple.rs:68-77`). `queue` is a `DispatchRetained<DispatchQueue>` created in `Vm::start`; `initWithConfiguration_queue` receives it, and `Vm` keeps it so later closures can re-enter the same queue.
 
-`Vm::start` then waits up to 30 seconds for the completion handler. If the framework reports an error, the error says why. If the wait expires, the error is `TimedOut` with the text "VM did not start within 30 s" (`crates/kiri-vmm/src/apple.rs:175-179`).
+`validateWithError` runs before any VM object exists, so a bad configuration is an error from `build` and no VM starts.
 
 ## Every `VZ` class, and its job
 
@@ -428,15 +450,13 @@ objc2-virtualization = { version = "0.3.2", default-features = false, features =
 
 ## The vsock listener: the guest dials first
 
-The control channel starts with the guest. `build` sets a `VZVirtioSocketListener` on `cfg.agent_port`, which the daemon always sets to `kiri_proto::HOST_PORT`. That constant is 1024, and the shared protocol crate defines it so both sides agree:
+`build` sets a `VZVirtioSocketListener` on `cfg.agent_port`, which the daemon sets to `kiri_proto::HOST_PORT`. That constant is 1024, in the protocol crate that both sides link:
 
 ```rust
 // crates/kiri-proto/src/lib.rs:18-19
 /// vsock port the host listens on; the guest dials it once it is ready.
 pub const HOST_PORT: u32 = 1024;
 ```
-
-The crate ships in the guest agent too, so the guest does not need a copy of the number. It links the same constant.
 
 When the guest connects, the framework calls the listener delegate.
 
@@ -468,25 +488,7 @@ impl ListenerDelegate {
 
 First, a second connection to port 1024 is refused, because after the control channel exists another connection to that port can only come from a container that found a vsock socket. Second, the file descriptor is duplicated, so the caller owns a stream independent of the connection object. Third, the connection object is retained, because the framework closes the socket when that object is released (`crates/kiri-vmm/src/apple.rs:657-663`).
 
-```mermaid
-sequenceDiagram
-    participant G as Guest agent
-    participant F as vsock device
-    participant L as ListenerDelegate
-    participant D as Daemon
-    participant C as Connector
-    G->>F: dial port 1024
-    F->>L: shouldAcceptNewConnection
-    L->>L: dup the file descriptor
-    L-->>D: GuestConnected event
-    D->>F: listen on its registered ports
-    D->>C: ask for a connector
-    C->>F: connect to the guest relay ports
-    F-->>C: VZVirtioSocketConnection
-    C-->>D: VsockStream with a dup file descriptor
-```
-
-`Guest::start` waits 10 seconds for that event (`crates/kiri/src/guest.rs:216-223`). The boot needs no polling, because there is nothing to poll: the guest sends the event when it is ready.
+`Guest::start` waits 10 seconds for that event (`crates/kiri/src/guest.rs:216-223`). The boot needs no polling: the guest sends the event when it is ready.
 
 `VmLink::new` takes the file descriptor and the VM, starts the frame channel on the stream, and keeps a `Connector` for later (`crates/kiri/src/daemon/vmlink.rs:553-579`). The link is the object that [06-guest-wire-protocol.md](06-guest-wire-protocol.md) describes.
 
@@ -522,9 +524,9 @@ pub fn listen(&self, port: u32, handler: Handler) -> io::Result<()> {
 }
 ```
 
-Each listener and its delegate go into `inner.extra`, so they live as long as the VM. The handler runs on the VM's queue, and its documentation says it should hand the stream to a thread and return (`crates/kiri-vmm/src/apple.rs:288-290`). A handler that blocks there would stop every framework callback.
+Each listener and its delegate go into `inner.extra`, so they live as long as the VM. The handler runs on the VM's queue and must hand the stream to a thread and return (`crates/kiri-vmm/src/apple.rs:288-290`). A handler that blocks there would stop every framework callback.
 
-The daemon registers up to five ports after boot (`crates/kiri/src/daemon/engine.rs:2136-2151`):
+The daemon, whose engine holds container state, registers up to five ports after boot (`crates/kiri/src/daemon/engine.rs:2136-2151`):
 
 | Port | Constant | Purpose |
 |------|----------|---------|
@@ -534,7 +536,15 @@ The daemon registers up to five ports after boot (`crates/kiri/src/daemon/engine
 | 1037 | `kiri_proto::DNS_RELAY_PORT` | Domain Name System lookups the guest cannot answer. macOS only. |
 | 1038 | `kiri_proto::EGRESS_TCP_PORT` | Outbound Transmission Control Protocol (TCP) to Virtual Private Network (VPN) routes. |
 
-The third shape is the host opening a stream to a port that the guest listens on. `Connector::connect` does that:
+The other direction is a host stream to a guest port. `Vm::connect` is a thin call, and `Connector::connect` is the work:
+
+```rust
+// crates/kiri-vmm/src/apple.rs:341-344
+/// Opens a stream to a port the guest listens on.
+pub fn connect(&self, port: u32) -> io::Result<VsockStream> {
+    self.connector().connect(port)
+}
+```
 
 ```rust
 // crates/kiri-vmm/src/apple.rs:366-414
@@ -590,13 +600,13 @@ impl Connector {
 }
 ```
 
-A connect waits for the guest. The `Connector` exists for that reason: it holds a weak reference to the VM owner, not the `Vm`, so many threads can connect at once. The comment on `connector()` states it: holding the `Vm` would make connects take turns (`crates/kiri-vmm/src/apple.rs:346-351`). The timeout is 5 seconds.
+A connect waits for the guest. The `Connector` holds a weak reference to the VM owner, not the `Vm`, so connects from many threads do not take turns (`crates/kiri-vmm/src/apple.rs:346-351`). The timeout is 5 seconds.
 
-The relay ports belong to the guest. The agent listens on 1025 for TCP, 1029 for User Datagram Protocol (UDP), and 1030 for framed TCP (`crates/kiri-init/src/linux/relay.rs:12-23`). The host opens a stream to one of them and writes a six-byte header, four bytes of Internet Protocol (IP) address and two bytes of port (`crates/kiri/src/daemon/ports.rs:1402-1408`). The 1030 port exists because the framework drops a guest's vsock half-close, a shutdown of one stream direction, that follows data too closely. The framed port sends an explicit empty frame as the end marker instead (`crates/kiri-init/src/linux/relay.rs:18-23`).
+The relay ports are the guest's. The agent listens on 1025 for TCP, 1029 for User Datagram Protocol (UDP), and 1030 for framed TCP (`crates/kiri-init/src/linux/relay.rs:12-23`). The host opens a stream to one of them and writes a six-byte header, four bytes of Internet Protocol (IP) address and two bytes of port (`crates/kiri/src/daemon/ports.rs:1402-1408`). The 1030 port exists because the framework drops a guest's vsock half-close, a shutdown of one stream direction, that follows data too closely. The framed port sends an explicit empty frame as the end marker instead (`crates/kiri-init/src/linux/relay.rs:18-23`).
 
 ## The Linux path: the same guest, no VM
 
-`process.rs` starts the same agent as a root process. The module comment gives the whole contract:
+`process.rs` starts the same agent as a root process. The module comment gives the contract:
 
 ```rust
 // crates/kiri-vmm/src/process.rs:1-4
@@ -646,11 +656,11 @@ pub fn start(cfg: Config) -> io::Result<Vm> {
 }
 ```
 
-The socket directory is under `/run`, not under the caller's runtime directory. The comment gives the attack: `sudo -E` keeps `XDG_RUNTIME_DIR`, and the user could have made the folder first. A folder that already exists makes `create` fail, so the daemon never adopts a planted folder or a symbolic link. The directory name includes the process identifier and a counter, so two generations never share one (`crates/kiri-vmm/src/process.rs:65-68`).
+The socket directory is under `/run`, not the caller's runtime directory. The comment gives the attack: `sudo -E` keeps `XDG_RUNTIME_DIR`, and the user could have made the folder first. An existing entry makes `create` fail, so the daemon never adopts a planted folder or a symbolic link. The name includes the process identifier and a counter, so two generations never share one (`crates/kiri-vmm/src/process.rs:65-68`).
 
-The host binds `h1024.sock` before it starts the agent, then accepts one connection in a thread. That is the same control channel as on macOS, with a different transport. The agent gets `KIRI_AGENT_DIR` for the socket folder and `KIRI_AGENT_DATA` for the data disk, and `KIRI_SOCKET` is removed from its environment.
+The host binds `h1024.sock` before it starts the agent, then accepts one connection in a thread. That is the same control channel as on macOS. The agent gets `KIRI_AGENT_DIR` and `KIRI_AGENT_DATA`, and `KIRI_SOCKET` is removed from its environment.
 
-After the agent is up, the guest can listen on `g<port>.sock`, and the host can listen on `h<port>.sock`. `Vm::listen` creates a unix listener and a thread per port:
+After the agent is up, the guest can listen on `g<port>.sock`, and the host can listen on `h<port>.sock`:
 
 ```rust
 // crates/kiri-vmm/src/process.rs:210-224
@@ -671,23 +681,17 @@ pub fn listen(&self, port: u32, handler: Handler) -> io::Result<()> {
 }
 ```
 
+The Linux threading rule differs from macOS: the handler runs on a new thread named `kiri-agent-<port>`, which calls it again for each connection, so it may block. On macOS the same handler runs on the VM's queue and must not block.
+
 `Connector::connect` waits for the agent's listener to appear. The agent creates its listeners just after it connects, so the loop retries `NotFound` and `ConnectionRefused` every 5 milliseconds for up to 2 seconds (`crates/kiri-vmm/src/process.rs:248-263`).
 
-What the Linux path shares with macOS: the same `Config` field names, `Event` variants, `VsockStream`, `Handler`, and the same `listen`, `connect`, `connector`, `force_stop`, `retire`, `is_running` and `next_event`. Above `kiri-vmm`, nothing changes.
+The Linux path shares the `Config` names, `Event`, `VsockStream`, `Handler` and every method with macOS. What it cannot do: no VM, so containers use the host kernel; no balloon, so `set_memory_target` returns `None`; no vsock, so the ports are unix sockets; no Rosetta; and root is required, because `is_supported` checks `libc::geteuid() == 0` and containers need namespaces, cgroups and netlink, the kernel interface for network setup (`crates/kiri-vmm/src/process.rs:79-114`).
 
-What it cannot do:
-
-- No VM and no hypervisor: containers use the host kernel.
-- No balloon: `set_memory_target` returns `None` (`crates/kiri-vmm/src/process.rs:205-208`).
-- No vsock: the ports are unix sockets in a private directory.
-- No Rosetta: `rosetta_installed` returns `false` (`crates/kiri-vmm/src/process.rs:79-82`).
-- Root is required: `is_supported` checks `libc::geteuid() == 0`, because containers need namespaces, cgroups and netlink, the kernel interface for network setup (`crates/kiri-vmm/src/process.rs:110-114`).
-
-One problem is unique to this path. The agent's control socket is inherited by its children. A child that hung before closing its copy keeps the socket open after the agent is gone, so the daemon never sees the end of the stream. The `on_stop` hook exists for that: when the process exits, the hook shuts the socket down. `VmLink::new` registers it under `cfg(target_os = "linux")` (`crates/kiri/src/daemon/vmlink.rs:555-570`).
+One problem is unique to this path. The agent's control socket is inherited by its children, and a child that hung before closing its copy keeps it open after the agent is gone, so the daemon never sees the end of the stream. The `on_stop` hook shuts the socket down when the process exits; `VmLink::new` registers it under `cfg(target_os = "linux")` (`crates/kiri/src/daemon/vmlink.rs:555-570`).
 
 ## `stop.rs`: stop protocol, timeouts, forced stop
 
-`stop.rs` is shared by both platforms. It has one function and one helper.
+`stop.rs` is shared by both platforms and has one function and one helper.
 
 ```rust
 // crates/kiri-vmm/src/stop.rs:4-23
@@ -713,33 +717,13 @@ pub(crate) fn retire(
 }
 ```
 
-The protocol has four steps. Wait for a natural stop until the graceful deadline. If it happened, return `Ok`. If not, ask for a forced stop with the time that is left, then wait again. Return `Ok` only if the stop is confirmed, and `TimedOut` otherwise.
+The protocol waits for a natural stop until the graceful deadline. If the stop happened, it returns `Ok`. If not, it asks for a forced stop with the time that is left, then waits again, and returns `Ok` only for a confirmed stop. The helper polls every 10 milliseconds at most (`crates/kiri-vmm/src/stop.rs:25-36`).
 
-The helper polls with a 10 millisecond cap on each sleep:
+The tests state the safety rule: a force request does not prove the machine stopped. `a_force_request_does_not_prove_the_machine_stopped` asserts that `Ok` from the force closure still gives `TimedOut` when `stopped` stays false; a status error is not a confirmation either (`crates/kiri-vmm/src/stop.rs:43-57`, `crates/kiri-vmm/src/stop.rs:85-101`). The function fails closed.
 
-```rust
-// crates/kiri-vmm/src/stop.rs:25-36
-fn wait(stopped: &mut impl FnMut() -> io::Result<bool>, deadline: Instant) -> io::Result<bool> {
-    loop {
-        if stopped()? {
-            return Ok(true);
-        }
-        let left = deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            return Ok(false);
-        }
-        std::thread::sleep(left.min(Duration::from_millis(10)));
-    }
-}
-```
+The numbers come from the callers: `VmLink::retire` passes 10 seconds graceful and 10 seconds forced, because a replacement must not open the data disk until the previous VM released it (`crates/kiri/src/daemon/vmlink.rs:972-975`, `docs/development.md:161-167`).
 
-The tests state the safety rule: a force request does not prove the machine stopped. `a_force_request_does_not_prove_the_machine_stopped` asserts that `Ok` from the force closure still gives `TimedOut` when `stopped` stays false (`crates/kiri-vmm/src/stop.rs:43-57`). A status error is not a stop confirmation, and a force error is returned as it is (`crates/kiri-vmm/src/stop.rs:85-101`). The function fails closed.
-
-The numbers come from the callers: `VmLink::retire` passes 10 seconds graceful and 10 seconds forced (`crates/kiri/src/daemon/vmlink.rs:972-975`). A replacement must not open the data disk until the previous VM stopped and released it (`docs/development.md:161-167`).
-
-The macOS side supplies the two closures. `is_stopped` counts both `Stopped` and `Error` as stopped, because `Error` is where a VM ends up when its process dies, so it has let go of its disk (`crates/kiri-vmm/src/apple.rs:221-234`). `force_stop_checked` calls `stopWithCompletionHandler` only if `canStop` is true, returns `Ok` at once for a stopped or failed VM, and otherwise reports that the VM cannot be stopped (`crates/kiri-vmm/src/apple.rs:193-219`). The public `force_stop()` uses a 10 second timeout and ignores the result, for the drop path.
-
-`Vm::retire` also retires the connection owner after the stop, using the total deadline:
+`Vm::retire` runs the stop first and frees the rest only if the stop succeeds:
 
 ```rust
 // crates/kiri-vmm/src/apple.rs:237-249
@@ -758,20 +742,42 @@ pub fn retire(&mut self, graceful: Duration, forced: Duration) -> io::Result<()>
 }
 ```
 
-`ConnectionOwner::retire` waits for every open connection to finish, then releases the VM on its queue. If the deadline passes first, it returns `TimedOut` with "VM connections did not finish retiring" (`crates/kiri-vmm/src/apple.rs:118-140`). The `closing` flag is set before anything else, so new `listen` and `connect` calls refuse at once with `NotConnected` and the message "the VM is retiring".
+The order matters. The `?` after `stop::retire` returns early on an error or a timeout, and then the connection owner is not retired, the connection handle is not dropped, and the framework objects are not released. The VM stays owned, which blocks a successor. The same early return applies to `connection.retire(deadline)?`: if connections do not finish retiring in time, the `inner` is not dropped either. `closing` was already set to true and stays true, so every later `listen` and `connect` on that VM returns `NotConnected` with "the VM is retiring". The crate offers no retry past this point; the daemon's VM recovery retries a replacement with backoff (`docs/development.md:152-160`). `ConnectionOwner::retire` waits until it can take the lock and releases the VM on its queue; past the deadline it returns `TimedOut` with "VM connections did not finish retiring" (`crates/kiri-vmm/src/apple.rs:118-140`).
+
+`is_stopped` counts both `Stopped` and `Error` as stopped:
+
+```rust
+// crates/kiri-vmm/src/apple.rs:221-234
+fn is_stopped(&self) -> bool {
+    let Some(inner) = self.inner.as_ref() else { return true };
+    let inner = OnQueue(&inner.0);
+    let mut stopped = false;
+    let out = OnQueue(&mut stopped);
+    self.queue.exec_sync(move || {
+        let (inner, out) = (inner, out);
+        // SAFETY: on the VM's queue, as the framework requires.
+        // Error is where a VM ends up when its process dies: it is not
+        // running and never will again, so it has let go of its disk.
+        *out.0 = matches!(unsafe { inner.0.vm.state() }, VZVirtualMachineState::Stopped | VZVirtualMachineState::Error);
+    });
+    stopped
+}
+```
+
+The comment claims that `Error` means the process died and released the disk. The code does not verify that. `Stopped` is a confirmed stop. `Error` is a terminal framework state, but the crate never checks that the Virtualization process exited or that the disk file is closed. The safety rule is therefore "trust the framework's terminal state", not "verify the release". If `Error` were reported while the process still held the file, the successor could open the same disk while the old writer lived. `Vm::retire` narrows this window by refusing to drop `inner` until `stop::retire` returns success, and a timeout keeps the previous VM owned.
+
+`force_stop_checked` calls `stopWithCompletionHandler` only if `canStop` is true, returns `Ok` at once for a stopped or failed VM, and otherwise reports that the VM cannot be stopped (`crates/kiri-vmm/src/apple.rs:193-219`). The public `force_stop()` uses a 10 second timeout and ignores the result, for the drop path.
 
 ## `kiri boot`: measure the boot path
 
-`kiri boot` boots the guest, times each stage, measures round-trip latency, powers the guest off, and prints the results. It starts with the usage line and two options:
+`kiri boot` boots the guest, times each stage, measures round-trip latency, powers the guest off, and prints the results. `BootOptions` is filled from two options, and the usage line fixes them:
 
 ```rust
 // crates/kiri/src/boot.rs:8-9
 const USAGE: &str = "usage: kiri boot [--console] [--pings N]";
 ```
 
-`--console` sends the guest console to stdout. `--pings` sets the number of sequential round trips, and its default is 1000 (`crates/kiri/src/boot.rs:18`).
-
-The body runs the stages in order and prints them:
+`--console` sends the guest console to stdout. `--pings` sets the sequential round trips, default 1000 (`crates/kiri/src/boot.rs:18`).
 
 ```rust
 // crates/kiri/src/boot.rs:33-58
@@ -802,57 +808,66 @@ match stopped {
 }
 ```
 
-`BootTimings` has four fields, and each has a stated point of measurement (`crates/kiri/src/guest.rs:40-51`):
+`BootTimings` has four fields and derives `Debug, Clone, Copy`, so `let t = guest.timings` copies it and `guest` stays usable (`crates/kiri/src/guest.rs:40-51`). The first two fields are host-side, and the last two come from `Hello`, the agent's first message, in nanoseconds (`crates/kiri/src/guest.rs:255-258`). `Hello` carries `protocol: u16`, `init_start_ns`, `ready_ns`, `mem_total_kib` and `mem_available_kib` (`crates/kiri-proto/src/lib.rs:457-466`).
 
-| Field | Measured from | Measured to |
-|-------|---------------|-------------|
-| `vm_started` | Before `Vm::start` | `Vm::start` returned |
-| `agent_ready` | Before `Vm::start` | The `Hello` message arrived |
-| `kernel` | Kernel start, reported by the guest | Process Identifier 1 start |
-| `init` | Process Identifier 1 start | Agent ready |
-
-The first two are host-side, and the last two come from the guest's `Hello`, the agent's first message on the control stream, in nanoseconds (`crates/kiri/src/guest.rs:255-258`). The split shows how much of the boot is the hypervisor and how much is the guest.
-
-`Guest::ping` sends `Ping(seq)`, waits for `Pong(seq)`, sorts the round trips, and takes the 50th and 99th percentiles by index (`crates/kiri/src/guest.rs:262-281`). The printout labels them p50 and p99 in microseconds.
-
-`Guest::shutdown` sends `Msg::Shutdown`, then waits up to 10 seconds for `Event::Stopped`. If no event arrives, it calls `force_stop()` and returns `TimedOut` with "guest did not power off; forced" (`crates/kiri/src/guest.rs:352-366`). The command prints that error in place of a duration.
+`Guest::ping` sends `Ping(seq)`, waits for `Pong(seq)`, sorts the samples, and takes the percentile at index `(len * p / 100).min(len - 1)` for p50 and p99 (`crates/kiri/src/guest.rs:262-281`). `Guest::shutdown` sends `Msg::Shutdown`, waits up to 10 seconds for `Event::Stopped`, and otherwise force-stops and returns `TimedOut` (`crates/kiri/src/guest.rs:352-366`).
 
 ## `vmnet.rs`: the NAT network and its fallback
 
-The Virtualization.framework NAT card is not configured by Kiri. macOS runs the shared NAT network, and the guest asks it for an address over DHCP. `vmnet.rs` exists for the case where DHCP does not answer. The module comment names the subject: network discovery and address selection for the VM uplink fallback (`crates/kiri/src/daemon/vmnet.rs:1-2`).
+Kiri does not configure the NAT card. macOS runs the shared NAT network, and the guest asks it for an address over DHCP. `vmnet.rs` exists for the case where DHCP does not answer (`crates/kiri/src/daemon/vmnet.rs:1-2`). The order is fixed: `current_bridge` reads the plist, lists live interfaces and picks a bridge; `discover_uplink` then reads the VM's MAC and the lease file and picks an address.
 
 ```rust
-// crates/kiri/src/daemon/vmnet.rs:238-245
-pub fn discover_uplink(store_root: &Path) -> Result<(Bridge, [u8; 4]), String> {
-    let bridge = current_bridge().ok_or_else(|| "no macOS vmnet bridge interface (bridge100) found".to_owned())?;
-    let vm_mac = std::fs::read_to_string(store_root.join("vm/mac")).ok().and_then(|s| parse_mac(&s));
-    let leases = std::fs::read_to_string("/var/db/dhcpd_leases").map(|t| parse_dhcpd_leases(&t)).unwrap_or_default();
-    let ip = pick_ip(bridge.gateway, bridge.prefix, vm_mac, &leases)
-        .ok_or_else(|| format!("no free IPv4 address left on {} ({}/{})", bridge.name, Ipv4Addr::from(bridge.gateway), bridge.prefix))?;
-    Ok((bridge, ip))
+// crates/kiri/src/daemon/vmnet.rs:47-59
+pub fn parse_vmnet_plist(xml: &str) -> Option<([u8; 4], u8)> {
+    let val = |k: &str| {
+        let after = xml.split_once(&format!("<key>{k}</key>"))?.1.trim_start();
+        after.strip_prefix("<string>")?.split_once("</string>").map(|(v, _)| v.trim()).filter(|v| !v.is_empty())
+    };
+    let addr = parse_ipv4(val("Shared_Net_Address")?).filter(|&a| usable_gateway(a))?;
+    let prefix = match val("Shared_Net_Mask") {
+        Some(m) => mask_to_prefix(parse_ipv4(m)?)?,
+        None => 24,
+    };
+    let (mask, raw) = (mask_from_prefix(prefix), u32::from_be_bytes(addr));
+    Some((if raw & !mask == 0 { (raw | 1).to_be_bytes() } else { addr }, prefix))
 }
 ```
 
-It returns a bridge and one free address.
+Addresses are four bytes in network order. Arithmetic converts with `u32::from_be_bytes` and returns with `to_be_bytes`. A shared network address that ends in 0 is rewritten to `.1`, so the result is a usable gateway. `usable_gateway` accepts an address unless it is `0.0.0.0`, in `127/8`, or in `169.254/16` (`crates/kiri/src/daemon/vmnet.rs:42-44`).
 
-Four functions feed it:
+`live_bridges` calls `getifaddrs` and keeps interfaces named `bridge*` that are up with an IPv4 address (`crates/kiri/src/daemon/vmnet.rs:200-224`). `pick_bridge` prefers a bridge on the plist subnet, then `bridge100`, then the lowest `bridge` number at or above 100 (`crates/kiri/src/daemon/vmnet.rs:123-140`). `discover_uplink` reads the VM's MAC from `vm/mac` and the leases from `/var/db/dhcpd_leases`, then calls `pick_ip`:
 
-1. `parse_vmnet_plist` reads `Shared_Net_Address` and `Shared_Net_Mask` from `/Library/Preferences/SystemConfiguration/com.apple.vmnet.plist`, assumes a 24-bit prefix when the mask is missing, and rejects an unusable gateway such as `127.0.0.1` (`crates/kiri/src/daemon/vmnet.rs:42-59`).
-2. `live_bridges` calls `getifaddrs` and keeps interfaces named `bridge*` that are up and have an IPv4 address (`crates/kiri/src/daemon/vmnet.rs:200-224`).
-3. `pick_bridge` prefers a bridge on the plist subnet, then `bridge100`, then the lowest `bridge` number at or above 100 (`crates/kiri/src/daemon/vmnet.rs:123-140`).
-4. `pick_ip` avoids the network, broadcast and gateway addresses and other MAC addresses' leases, and prefers the VM's own lease (`crates/kiri/src/daemon/vmnet.rs:144-161`).
+```rust
+// crates/kiri/src/daemon/vmnet.rs:144-161
+pub fn pick_ip(gateway: [u8; 4], prefix: u8, our_mac: Option<[u8; 6]>, leases: &[([u8; 4], Option<[u8; 6]>)]) -> Option<[u8; 4]> {
+    if !(1..=30).contains(&prefix) || !usable_gateway(gateway) {
+        return None;
+    }
+    let (mask, gw) = (mask_from_prefix(prefix), u32::from_be_bytes(gateway));
+    let (net, bcast) = (gw & mask, (gw & mask) | !mask);
+    let in_sub = |ip: [u8; 4]| {
+        let v = u32::from_be_bytes(ip);
+        v > net && v < bcast && v != gw
+    };
+    let other: HashSet<[u8; 4]> = leases.iter().filter(|&&(ip, mac)| in_sub(ip) && (our_mac.is_none() || mac != our_mac)).map(|&(ip, _)| ip).collect();
+    if let Some(m) = our_mac
+        && let Some(&(ip, _)) = leases.iter().find(|&&(ip, mac)| mac == Some(m) && in_sub(ip) && !other.contains(&ip))
+    {
+        return Some(ip);
+    }
+    ((net + 1)..bcast).filter(|&h| h != gw).map(u32::to_be_bytes).find(|ip| !other.contains(ip))
+}
+```
 
-The fallback runs after DHCP fails: the daemon calls `vm.uplink()` for 2 seconds, 100 milliseconds apart. On success the mode is `dhcp`. Otherwise `discover_uplink` finds a bridge and address, `vm.set_uplink` applies them, and the mode is `static-fallback`. If that fails, the mode is `fallback-failed`, and the warning names any process that holds UDP port 67, the DHCP server port, which `udp67_holder` reads from `netstat -anv -p udp` (`crates/kiri/src/daemon/engine.rs:1989-2032`, `crates/kiri/src/daemon/vmnet.rs:265-275`).
+`pick_ip` keeps the VM's own lease when the lease is free. Otherwise it walks from the first host address upward and skips the gateway and every address leased to another MAC address.
 
-Why does the VM need a host network at all? The uplink is the guest's path outside the VM. Image pulls, container egress, published ports and the guest's own DHCP and Domain Name System setup all use `eth0`, which is configured by DHCP from Apple's NAT (`crates/kiri-init/src/linux/net.rs:1-2`). When shared NAT is off, the guest boots without a Network Interface Card (NIC) and the uplink address is 0 (`crates/kiri-init/src/linux/net.rs:862`).
+The engine runs the fallback after DHCP fails: it calls `vm.uplink()` for 2 seconds, 100 milliseconds apart. On success the mode is `dhcp`. Otherwise `discover_uplink` and `vm.set_uplink` set the address, and the mode is `static-fallback`. On failure the mode is `fallback-failed`, and the warning names any process that holds UDP port 67, the DHCP server port (`crates/kiri/src/daemon/engine.rs:1989-2032`, `crates/kiri/src/daemon/vmnet.rs:265-275`).
 
-Shared NAT is on by default. `shared_nat()` reads `KIRI_SHARED_NAT`, then `vm.json`'s `shared_nat`, then falls back to `true`. Its comment says that setting it to `false` avoids starting macOS `InternetSharing`, the shared NAT service (`crates/kiri/src/daemon/engine.rs:419-428`). The flag also controls whether the NAT card is attached at boot (`crates/kiri/src/guest.rs:201`). With the card off, the daemon skips the uplink and subnet registration.
+Why does the VM need a host network? The uplink is the guest's path outside it. Image pulls, container egress and the guest's own DHCP and Domain Name System setup all use `eth0` (`crates/kiri-init/src/linux/net.rs:1-2`). When shared NAT is off, the guest boots without a Network Interface Card (NIC) and the uplink address is 0 (`crates/kiri-init/src/linux/net.rs:862`). Shared NAT is on by default. `shared_nat()` reads `KIRI_SHARED_NAT`, then the `shared_nat` field in `vm.json`, then uses `true` (`crates/kiri/src/daemon/engine.rs:419-428`). `vm.json` is the settings file written by the window, the native interface.
 
 ## `vmcpu.rs`: CPU time, and where the CPU count is decided
 
-The file measures how much Central Processing Unit (CPU) time the VM has used. It does not choose the CPU count, because the two jobs live in different modules.
-
-On macOS the VM runs in Virtualization's own process, not in the daemon. `vmcpu.rs` finds that process and reads its usage:
+The file measures Central Processing Unit (CPU) time. It does not choose the CPU count, because the two jobs live in different modules. On macOS the VM runs in Virtualization's own process, so the crate finds that process and reads its usage:
 
 ```rust
 // crates/kiri/src/daemon/vmcpu.rs:60-72
@@ -871,7 +886,7 @@ pub fn cpu_ns() -> Option<u64> {
 }
 ```
 
-`find` walks every process identifier with `proc_listallpids`, and `is_ours` keeps a process whose path contains `com.apple.Virtualization.VirtualMachine`. It also checks ownership: the process must be the engine, or whatever macOS holds responsible for it, since the window may have started the engine (`crates/kiri/src/daemon/vmcpu.rs:16-49`). The responsible-process lookup uses `dlsym`, so the private symbol is looked up, not linked (`crates/kiri/src/daemon/vmcpu.rs:11-26`). Usage comes from `proc_pid_rusage` with `RUSAGE_INFO_V2`, as user time plus system time (`crates/kiri/src/daemon/vmcpu.rs:51-56`). Those values need conversion with `mach_timebase_info` on Apple silicon.
+`find` walks every process identifier with `proc_listallpids`, and `is_ours` keeps a process whose path contains `com.apple.Virtualization.VirtualMachine`. It also checks ownership: the process must be the engine, or whatever macOS holds responsible for it, since the window may have started the engine (`crates/kiri/src/daemon/vmcpu.rs:16-49`). The lookup uses `dlsym`, so a private symbol is read without linking it (`crates/kiri/src/daemon/vmcpu.rs:11-26`). Usage comes from `proc_pid_rusage` with `RUSAGE_INFO_V2` (`crates/kiri/src/daemon/vmcpu.rs:51-56`). The values are in Mach time units, the macOS kernel's clock; `mach_timebase_info` converts them on Apple silicon.
 
 On Linux the VM runs in the daemon's own process, so the reading comes from `/proc/self/stat`:
 
@@ -888,11 +903,11 @@ pub fn cpu_ns() -> Option<u64> {
 }
 ```
 
-The two skipped fields are user time and system time in clock ticks, converted to nanoseconds with `_SC_CLK_TCK`. The `rfind(')')` handles a process name with spaces or parentheses.
+The guard is `rfind(')')?`: a file with no `)` gives `None` and no panic. A file whose `)` is the last byte is not guarded. The index is then `len - 1 + 2`, past the end, and the slice panics. `/proc/self/stat` always has fields after the command in practice, but the code does not check it. The two fields are user and system time in clock ticks, converted with `_SC_CLK_TCK`.
 
 The daemon pairs this reading with a timestamp to compute a rate (`crates/kiri/src/daemon/engine.rs:3696`), which `docker info` and the window show ([05-engine-container-model.md](05-engine-container-model.md)).
 
-The CPU count decision is in `engine.rs`, and it differs by platform:
+The CPU count decision is in `engine.rs`:
 
 ```rust
 // crates/kiri/src/daemon/engine.rs:361-367
@@ -905,23 +920,23 @@ pub fn vm_cpus() -> usize {
 }
 ```
 
-On macOS the order is `KIRI_CPUS`, then `vm.json`'s `cpus`, then 2, clamped between 1 and `max_cpus()`. On Linux the answer is `max_cpus()`, because there is no VM to size. `max_cpus` counts the affinity mask with `sched_getaffinity` and `CPU_COUNT` on Linux, and uses `std::thread::available_parallelism()` elsewhere, or 2 if that call fails (`crates/kiri/src/daemon/engine.rs:369-387`). The comment states the Linux intent: the count is what `docker info` reports as NCPU, from the affinity mask and not from a cgroup quota. The chosen number reaches the hypervisor through `Config::cpus` and `conf.setCPUCount(cfg.cpus)` (`crates/kiri-vmm/src/apple.rs:471`). The boot-test default is 2 (`crates/kiri/src/guest.rs:193`), and the Linux `Config` passes 0 because the field does not apply (`crates/kiri/src/guest.rs:155-157`).
+On macOS the order is `KIRI_CPUS`, then `vm.json`'s `cpus`, then 2, clamped between 1 and `max_cpus()`. On Linux the answer is `max_cpus()`, because there is no VM to size. `max_cpus` counts the affinity mask with `sched_getaffinity` and `CPU_COUNT` on Linux, and uses `std::thread::available_parallelism()` elsewhere, or 2 if that call fails (`crates/kiri/src/daemon/engine.rs:369-387`). The chosen number reaches the hypervisor through `Config::cpus` and `conf.setCPUCount(cfg.cpus)` (`crates/kiri-vmm/src/apple.rs:471`). The boot-test default is 2 (`crates/kiri/src/guest.rs:193`), and the Linux `Config` passes 0 (`crates/kiri/src/guest.rs:155-157`).
 
 ## The Aha: the guest dials the host
 
-**Aha:** The host opens the listener, and the guest makes the first call. On macOS the host binds `VZVirtioSocketListener` to port 1024, and the guest dials it when its agent is ready. On Linux the host binds `h1024.sock`, and the agent dials it after it starts. This direction makes both substrates behave the same, and it removes polling and any need for a guest address.
+**Aha:** The host opens the listener, and the guest makes the first call. On macOS the host binds `VZVirtioSocketListener` to 1024; on Linux it binds `h1024.sock`. The guest dials when its agent is ready. This direction makes both substrates behave the same, and removes polling and any need for a guest address.
 
-Why is this direction simpler? Because the host does not need to know anything about the guest before the channel exists. The guest's IP address is not assigned yet: DHCP may not have answered, and `vmnet.rs` exists exactly because that can fail. A host-initiated connect would have to wait for the network and find the guest's address. A guest-initiated dial over vsock or a unix socket needs no network at all. The transport is a local channel, not an IP connection. The guest says "I am ready" by connecting, so readiness is an event, not a poll. `Vm::start` returns when the framework says running, and `Guest::start` waits for `Event::GuestConnected` with a 10 second timeout. There is no sleep loop anywhere in the boot path.
+Why is it simpler? The host does not need to know anything about the guest before the channel exists. The guest's IP address is not assigned yet: DHCP may not have answered, and `vmnet.rs` exists because that can fail. A host connect would have to wait for the network and find the guest's address. A guest dial over vsock or a unix socket needs no network. Readiness is an event, not a poll: `Vm::start` returns when the framework says running, and `Guest::start` waits for `Event::GuestConnected` with a 10 second timeout.
 
 Why is it safer? Three reasons.
 
 First, the host holds the listener. The guest cannot make the host connect to an address that the guest chose. The host accepts on one port and keeps one connection; the second is refused and closed by the framework (`crates/kiri-vmm/src/apple.rs:688-696`). The comment names the threat: a container that found a vsock socket.
 
-Second, the host decides which ports exist. The control port is fixed at 1024 in `kiri-proto`, and every other host-side port is registered by the daemon after boot with a handler that the daemon chooses. A port with no listener is not reachable, and the guest cannot ask for a new one.
+Second, the host decides which ports exist. The control port is fixed at 1024 in `kiri-proto`, and every other host-side port is registered by the daemon after boot with a handler that the daemon chooses. A port with no listener is not reachable.
 
-Third, a fixed number removes negotiation. There is no handshake to agree a port and no state before the first byte. The constant is compiled into both binaries, so a mismatch is a build error. The version check still runs on `Hello`, the agent's first message, and refuses an agent from another build (`crates/kiri/src/guest.rs:237-246`).
+Third, a fixed number removes negotiation: no handshake to agree a port, and no state before the first byte. Both binaries link the same constant at build time. A separately built agent could still carry another port value; then it dials a port where the host has no listener, no connection forms, and `Guest::start` fails after 10 seconds with "guest did not connect within 10 s" (`crates/kiri/src/guest.rs:216-223`). Once a connection exists, the version check on `Hello` is the separate guard: a different `PROTOCOL`, currently 11, is refused (`crates/kiri-proto/src/lib.rs:61`, `crates/kiri/src/guest.rs:237-246`). Neither check covers the other.
 
-The cost is that the guest must know when it is ready. That is the guest's own business: the agent connects after it sets up its listeners, which is why `Connector::connect` on Linux may retry for 2 seconds (`crates/kiri-vmm/src/process.rs:245-263`). The gain is one event, no polling, and the same shape on two substrates that share almost no code.
+The cost is that the guest must know when it is ready; it connects after it sets up its listeners, which is why `Connector::connect` on Linux may retry for 2 seconds (`crates/kiri-vmm/src/process.rs:245-263`). The gain is one event, no polling, and one shape on two substrates.
 
 ## Source map
 
@@ -934,7 +949,6 @@ The cost is that the guest must know when it is ready. That is the guest's own b
 | Queue, `OnQueue`, `ConnectionOwner` | `crates/kiri-vmm/src/apple.rs` | 59-140 |
 | `Vm::start` | `crates/kiri-vmm/src/apple.rs` | 142-180 |
 | `force_stop`, `is_stopped`, `retire` | `crates/kiri-vmm/src/apple.rs` | 187-249 |
-| `set_memory_target`, `listen`, `connector` | `crates/kiri-vmm/src/apple.rs` | 292-352 |
 | `Connector::connect` | `crates/kiri-vmm/src/apple.rs` | 366-414 |
 | `build`: every device | `crates/kiri-vmm/src/apple.rs` | 457-577 |
 | `ListenerDelegate::accept` | `crates/kiri-vmm/src/apple.rs` | 657-715 |
@@ -942,6 +956,8 @@ The cost is that the guest must know when it is ready. That is the guest's own b
 | Stop protocol | `crates/kiri-vmm/src/stop.rs` | 1-36 |
 | `kiri boot` | `crates/kiri/src/boot.rs` | 1-59 |
 | `BootOptions`, `BootTimings`, `Guest::boot` | `crates/kiri/src/guest.rs` | 40-260 |
+| Share producer and tag | `crates/kiri/src/guest.rs` | 17-38 |
+| Host paths to guest paths | `crates/kiri/src/daemon/volumes.rs` | 278-281 |
 | NAT discovery and fallback | `crates/kiri/src/daemon/vmnet.rs` | 1-275 |
 | Uplink fallback use | `crates/kiri/src/daemon/engine.rs` | 1989-2032 |
 | Port registration after boot | `crates/kiri/src/daemon/engine.rs` | 2136-2151 |
@@ -954,7 +970,7 @@ The cost is that the guest must know when it is ready. That is the guest's own b
 
 ## The guest kernel in this path
 
-The macOS path boots a kernel that Kiri builds from `guest/kernel`. It has no README: one build script, two configuration files, ten patches, and a source offer. `allnoconfig` is the kernel target that turns every option off before `kiri.config` adds the few Kiri needs.
+The macOS path boots a kernel that Kiri builds from `guest/kernel`; it has no README: one build script, two configuration files, ten patches, and a source offer. `allnoconfig` is the kernel target that turns every option off before `kiri.config` adds the few Kiri needs.
 
 | Item | What it is |
 |------|------------|
@@ -964,15 +980,12 @@ The macOS path boots a kernel that Kiri builds from `guest/kernel`. It has no RE
 | `patches/0001` to `0010` | Ten patches, from virtio-pci reset timing to overlayfs. |
 | `SOURCE_OFFER.md` | The license and source offer for the bundled kernel. |
 
-The build script writes `/out/Image` for arm64 and `/out/bzImage` for x86-64 (`guest/kernel/build.sh:1-9`). The host selects the same two names: `KERNEL` is `bzImage` on x86-64 and `Image` otherwise (`crates/kiri/src/guest.rs:475-481`). The developer notes give the size and four of the changes: a 10 MB kernel built from `allnoconfig`, one patch that cuts virtio-pci reset waits from a scheduler tick to microseconds, one that hands big TCP to the host as Generic Segmentation Offload (GSO), a way to pass large packets in one piece, one that keeps new File System in Userspace (FUSE) files owner-readable, and an upstream fix that keeps forwarded packets segmentable (`docs/development.md:105-111`). [19-build-test-release.md](19-build-test-release.md) covers how the kernel is built and shipped.
+The build script writes `/out/Image` for arm64 and `/out/bzImage` for x86-64 (`guest/kernel/build.sh:1-9`). The host selects the same two names: `KERNEL` is `bzImage` on x86-64 and `Image` otherwise (`crates/kiri/src/guest.rs:475-481`). The developer notes describe a 10 MB build from `allnoconfig` and four changes: a patch for virtio-pci reset waits, one that hands big TCP to the host, one that keeps newly created files owner-readable, and an upstream fix for forwarded packets (`docs/development.md:105-111`). [19-build-test-release.md](19-build-test-release.md) covers the build and release.
 
 ## What to read next
 
-- [06-guest-wire-protocol.md](06-guest-wire-protocol.md): the frames that travel on the stream this document creates.
-- [08-guest-pid1.md](08-guest-pid1.md): what the guest agent does after it dials port 1024.
+- [06-guest-wire-protocol.md](06-guest-wire-protocol.md): the frames that travel on the stream this document creates, including the `PROTOCOL` version rule.
 - [10-networking-and-domains.md](10-networking-and-domains.md): the NAT network, published ports and the relay ports in full.
-- [05-engine-container-model.md](05-engine-container-model.md): how the engine uses the CPU readings from `vmcpu.rs`.
-- [03-daemon-lifecycle.md](03-daemon-lifecycle.md): where boot, retire and VM recovery fit in the daemon.
-- [12-storage-and-binds.md](12-storage-and-binds.md): which host paths a bind may name, and why the share holds only three folders.
+- [18-security-model.md](18-security-model.md): the share, `SYS_ADMIN` and the limits of host file permissions.
 - [17-windows-wsl.md](17-windows-wsl.md): the third substrate, where the engine runs inside Windows Subsystem for Linux.
 - [01-architecture.md](01-architecture.md): the crate map that puts `kiri-vmm` beside the protocol and guest crates.

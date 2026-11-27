@@ -4,11 +4,13 @@ title: Security Model
 
 # Security Model
 
-Kiri has two security boundaries. The first is the guest boundary: it keeps a container away from the host. On macOS the host is the Mac, and the guest is a Linux Virtual Machine (VM). On a Linux host there is no VM, so the boundary is the kernel's own isolation features: namespaces, control groups, capabilities and seccomp. The second is the daemon boundary: it keeps a client away from Kiri's own settings. The daemon owns the VM, the Certificate Authority (CA) key that signs the Transport Layer Security (TLS) certificates for local container domains such as `*.kiri.local`, and the socket. A client that can change daemon settings can change everything. Kiri enforces both. Neither boundary is a substitute for the other: a strong guest boundary does not stop a container from rewriting Kiri's settings through a mounted socket, and a careful daemon boundary does not stop a guest kernel bug from reaching the host. `SECURITY.md` treats both as in scope, together with the socket, the Hypertext Transfer Protocol (HTTP) and Hypertext Transfer Protocol Secure (HTTPS) router, the Domain Name System (DNS) resolver and the CA, which is limited to the local `kiri.local` and `kiri.localhost` names that Kiri serves (`SECURITY.md:22-28`).
+Kiri is a container runtime for a personal computer. It serves the Docker Engine Application Programming Interface (API) to the Docker Command Line Interface (CLI) and its own window, and it runs the containers. It has two security boundaries. The guest boundary keeps a container away from the host: on macOS the guest is a Linux Virtual Machine (VM), on Windows a Windows Subsystem for Linux (WSL) 2 VM, and on Linux there is no VM, so the boundary is the kernel's namespaces, control groups, capabilities and seccomp. The daemon boundary keeps a client away from Kiri's own settings. The daemon owns the VM, the Certificate Authority (CA) key that signs Transport Layer Security (TLS) certificates for local domains such as `*.kiri.local`, and the socket. A client that can change daemon settings can change everything. Neither boundary substitutes for the other: a strong guest boundary does not stop a container from rewriting Kiri's settings through a mounted socket, and a careful daemon boundary does not stop a guest kernel bug from reaching the host. `SECURITY.md` treats both as in scope, with the socket, the Hypertext Transfer Protocol (HTTP) and HTTP Secure (HTTPS) router, the Domain Name System (DNS) resolver and the CA, which is limited to `kiri.local` and `kiri.localhost` (`SECURITY.md:22-28`).
+
+Kiri Share gives a local port a public HTTPS address through a remote server called the edge. Kiri Cloud is Kiri's account service, which issues Share's sign-in token. Kiri Dev is a second build with its own state directory, `~/.kiri-dev`.
 
 ## The guest boundary on macOS: a virtual machine, not a policy
 
-On macOS every container runs inside a Linux VM. The Mac's kernel is never in the container's namespace. A container process runs on the guest kernel, which runs inside the VM, one process on the Mac. A system call from a container reaches the guest kernel, not the Mac's. An exploit of the guest kernel gives code in the guest, not on the Mac.
+On macOS every container runs inside a Linux VM, which is one process on the Mac. The Mac's kernel is never in the container's namespace: a container's system call reaches the guest kernel, and an exploit of that kernel gives code in the guest, not on the Mac.
 
 The only host data the guest can see is what Kiri shares over virtiofs: a shared-folder device that lets a VM read selected host directories. Kiri shares named directories, not their parent — the host folders that a bind mount, a mount that puts a host directory at a container path, may name. The type states the rule:
 
@@ -27,17 +29,17 @@ pub struct Share {
 ```
 (`crates/kiri-vmm/src/lib.rs:18-28`)
 
-Each entry is one directory under one tag, seen at `/mnt/<tag>/<name>` (`crates/kiri-vmm/src/lib.rs:10-16`). The Mac's tag is `kiri-mac`, with three entries: `Users`, `Volumes` and `private` (`crates/kiri/src/guest.rs:28-33`). `/tmp` and `/var/folders` are links into `/private`; the daemon resolves a bind source to its real path, so a bind of `/tmp` arrives as `/private/tmp` (`crates/kiri/src/guest.rs:20-27`).
+The guest mounts the tag `kiri-mac` at `/mnt/mac` (`crates/kiri-init/src/linux/mod.rs:676-679`), so the Mac's three entries appear as `/mnt/mac/Users`, `/mnt/mac/Volumes` and `/mnt/mac/private` (`crates/kiri/src/guest.rs:28-33`). `/tmp` and `/var/folders` are links into `/private`; the daemon resolves a bind source to its real path, so a bind of `/tmp` arrives as `/private/tmp` (`crates/kiri/src/guest.rs:20-27`).
 
-The rule blocks a parent-directory escape. If Kiri shared `/`, the guest would see the whole disk behind `/mnt/mac`, and any container that reached the share — a bind of `/mnt/mac`, or `--cap-add SYS_ADMIN` and `mount -t virtiofs kiri-mac` — could read and write every file on the Mac, including the CA key in `~/.kiri`. The comment says sharing `/` would put the whole disk behind `/mnt/mac` (`crates/kiri/src/guest.rs:24-27`). A named share limits what a container that reaches virtiofs can touch to the three trees. A writable bind of `$HOME` still lets it change the user's files.
+The named share limits the tree a container can reach, not the files inside it. `$HOME` is `/Users/<name>`, and `~/.kiri` is inside it, so a container given a bind of `$HOME` can read Kiri's state, including the CA key. `--cap-add SYS_ADMIN` plus `mount -t virtiofs kiri-mac` also reaches all three trees. The caller module agrees: a writable host folder lets the container change the user's files, "Kiri's settings among them" (`crates/kiri/src/daemon/caller.rs:11-13`). The parent rule only stops the share becoming the whole disk (`crates/kiri/src/guest.rs:24-27`).
 
-Compose files often bind `/etc/passwd` or `/etc/group`. Those are macOS files on a Mac, so Kiri writes plain Linux ones and shares those (`crates/kiri/src/daemon/hostetc.rs:1-16`). They hold account lines only, never a hash, and `/etc/shadow` is not generated (`crates/kiri/src/daemon/hostetc.rs:97-134`), so such a bind exposes no Mac account or secret.
+Compose files often bind `/etc/passwd` or `/etc/group`. On a Mac Kiri writes plain Linux files and shares those (`crates/kiri/src/daemon/hostetc.rs:1-16`): Linux's synthetic accounts plus one line for the person — name, uid, gid, home — with no password hash, and no `/etc/shadow` (`crates/kiri/src/daemon/hostetc.rs:97-134`).
 
-## What every container keeps: the host boundary
+## What every container keeps: the host-boundary filter
 
-The host boundary is part of the guest boundary, not a third boundary: the small filter the guest adds under every container.
+The guest boundary has an inner layer: a small filter the guest installs under every container. This document calls it the host-boundary filter.
 
-A privileged or unconfined container loses the default seccomp filter. seccomp is Secure Computing Mode: a small program the kernel runs on every system call to decide the answer. It does not lose the host boundary. The guest agent installs a filter for every container, whatever its profile, so a profile cannot open what that filter closes (`crates/kiri/src/daemon/seccomp.rs:9-10`).
+A privileged or unconfined container loses the default seccomp profile. seccomp is Secure Computing Mode, the Linux kernel facility that runs a filter program on every system call. It does not lose the host-boundary filter: the guest installs that for every container, whatever its profile (`crates/kiri/src/daemon/seccomp.rs:9-10`).
 
 ```rust
 /// The filter for `--privileged` and `seccomp=unconfined`: nothing of the
@@ -55,27 +57,29 @@ fn boundary() -> Vec<Insn> {
 ```
 (`crates/kiri-init/src/linux/seccomp.rs:246-257`)
 
-`head`, `deny` and `stmt` build classic Berkeley Packet Filter (BPF) instructions; `RET_ALLOW` is the allow answer. `deny_vsock` refuses `socket(AF_VSOCK, ...)`, the address family of virtio sockets, for everyone, with `EAFNOSUPPORT` (`crates/kiri-init/src/linux/seccomp.rs:233-244`). vsock is not namespaced, so such a socket could reach the host's ports — the `host.docker.internal` relay, the Secure Shell (SSH) agent shared only on request, and the channel the window uses to control the daemon — past `--network none` and the SSH-agent opt-in (`crates/kiri-init/src/linux/seccomp.rs:233-237`). io_uring is refused because it makes sockets the filter cannot see.
+`head`, `deny` and `stmt` build classic Berkeley Packet Filter (BPF) instructions. vsock is the virtio socket family that connects a guest to its host. `deny_vsock` refuses `socket(AF_VSOCK, ...)`, the vsock address family, for everyone, with `EAFNOSUPPORT` (`crates/kiri-init/src/linux/seccomp.rs:233-244`). vsock is not namespaced, so such a socket could reach the host's ports — the `host.docker.internal` relay, the Secure Shell (SSH) agent shared on request, and the channel the window uses to control the daemon — past `--network none` (`crates/kiri-init/src/linux/seccomp.rs:233-237`).
+
+io_uring is Linux's asynchronous input/output interface. It can create a socket through its own setup, without the `socket` system call, so a filter watching that call would miss it; all three io_uring calls are refused (`crates/kiri-init/src/linux/seccomp.rs:246-257`).
 
 `docs/features.md` states the same rule in one line: "Even privileged and unconfined containers keep the host boundary: no vsock sockets (the way to the Mac) and no io_uring" (`docs/features.md:20-22`).
 
 | Mechanism | What it stops | What it does not stop |
 |---|---|---|
 | seccomp `boundary` filter, in the guest | A vsock socket to the host's relay or SSH agent; all io_uring calls | Ordinary Transmission Control Protocol (TCP) and User Datagram Protocol (UDP) through the container network; a mounted engine socket |
-| Device isolation by the VM | The container's syscalls reaching the Mac kernel | A writable bind of a host folder |
-| virtiofs named share | Reading the rest of the disk through the share | Writing inside the named trees that are shared |
+| Device isolation by the VM | The container's system calls reaching the Mac kernel | A writable bind of a host folder |
+| The named virtiofs share | Reading the rest of the disk through the share | Reading `~/.kiri` through a bind of `$HOME` |
 
-The filter does not make a privileged container safe. The caller module says a container that may create containers with `--privileged`, `--pid=host`, `SYS_ADMIN`, `--device`, or a mount of the host's root is "as good as root on this machine" (`crates/kiri/src/daemon/caller.rs:14-16`). It closes the vsock and io_uring paths only.
+The filter does not make a privileged container safe: the caller module says such a container with `--privileged`, `--pid=host`, `SYS_ADMIN`, `--device`, or a host-root mount is "as good as root on this machine" (`crates/kiri/src/daemon/caller.rs:14-16`).
 
 ## Linux hosts have no virtual machine
 
-Linux must not be mistaken for the macOS case. On a Linux host the same `kiri` runs the agent on the host's kernel, with no VM (`docs/features.md:148-149`). The boundary is therefore the kernel's own features: namespaces give separate views of the system, control groups limit resources, capabilities split root's power, and seccomp filters system calls. Those are real, and they are the same mechanisms Docker uses. They are not a hardware boundary.
+Linux must not be mistaken for the macOS case. On a Linux host there is no VM. The daemon (`kiri daemon`) starts a second program, the agent `kiri-init`, as a root process beside it on the host's kernel (`crates/kiri-vmm/src/process.rs:1-4`, `docs/features.md:148-149`). So `kiri` is the command, `kiri daemon` is the daemon, and the agent is the separate `kiri-init` binary. The boundary is therefore the kernel's own features: namespaces for separate views, control groups for resources, capabilities for split root, and seccomp for system calls. They are Docker's mechanisms, but not a hardware boundary.
 
-The consequence is exact: a kernel exploit inside a container is a host exploit, because there is no second kernel. On macOS a guest-kernel exploit lands in the VM; on Linux it lands on the machine. Kiri also states the group rule: membership of the `kiri` group is "root-equivalent, exactly like the `docker` group" (`docs/features.md:148-153`). The daemon runs as root there, and the socket access rule gives that group the same power.
+The consequence is exact: a kernel exploit inside a container is a host exploit, because there is no second kernel. On macOS and Windows a guest-kernel exploit lands in the VM; on Linux it lands on the machine. Membership of the `kiri` group is also "root-equivalent, exactly like the `docker` group" (`docs/features.md:148-153`).
 
 ## Capabilities
 
-A Linux capability is one named part of root's power, such as `NET_ADMIN` or `SYS_ADMIN`. Kiri keeps Docker's default capability set, the set an image expects under Docker. `CAPS` has 41 names; the default set has 14:
+A Linux capability is one named part of root's power, such as `NET_ADMIN`. Kiri keeps Docker's default set, the one an image expects. `CAPS` has 41 names; the default set has 14:
 
 ```rust
 /// Docker's default set: what a container keeps without `--cap-add`.
@@ -102,7 +106,23 @@ pub(super) fn profile_caps(caps: u64, privileged: bool) -> u64 {
 ```
 (`crates/kiri/src/daemon/api.rs:2628-2639`)
 
-`--cap-add` and `--cap-drop` compute the mask in `caps_from`. The code starts from the default set, removes every dropped name, then adds every named one. `ALL` is every bit. A drop of everything is stored as bit 63, so it cannot be confused with "default":
+The comment's "moby" is the Docker engine project.
+
+`--cap-add` and `--cap-drop` compute the mask in `caps_from`. Each name goes through `bit`, which checks for `ALL` before it looks in the 41-name table, so `ALL` means every bit even though `ALL` is not a capability name:
+
+```rust
+let bit = |name: &str| -> Result<u64, Error> {
+    let n = name.trim().to_ascii_uppercase();
+    let n = n.strip_prefix("CAP_").unwrap_or(&n);
+    if n == "ALL" {
+        return Ok((1u64 << CAPS.len()) - 1);
+    }
+    CAPS.iter().position(|c| *c == n).map(|i| 1u64 << i).ok_or_else(|| Error::BadRequest(format!("unknown capability: {name:?}")))
+};
+```
+(`crates/kiri/src/daemon/api.rs:2648-2655`)
+
+The result starts from the default set, removes every dropped name, then adds every named one. A drop of everything is stored as bit 63, so it cannot be confused with "default":
 
 ```rust
 let mut mask = DEFAULT_CAPS.iter().map(|c| bit(c)).sum::<Result<u64, Error>>()?;
@@ -117,11 +137,10 @@ Ok(if mask == 0 { 1u64 << 63 } else { mask })
 ```
 (`crates/kiri/src/daemon/api.rs:2656-2660`)
 
-An unknown capability name is a `BadRequest` error, not a silent skip (`crates/kiri/src/daemon/api.rs:2654`). `--privileged` sets `run_flags::PRIVILEGED` (`crates/kiri/src/daemon/engine.rs:4276-4278`). In the guest, a loop drops every capability outside the set from the bounding set — the set of capabilities the process may ever gain. The loop skips that drop when the container is privileged (`crates/kiri-init/src/linux/container.rs:2783-2790`). The guest's own default set is the same 14 numeric capabilities (`crates/kiri-init/src/linux/container.rs:26-42`, `crates/kiri-init/src/linux/container.rs:353-355`).
+An unknown capability name is a `BadRequest` error, not a silent skip (`crates/kiri/src/daemon/api.rs:2654`). `--privileged` sets `run_flags::PRIVILEGED` (`crates/kiri/src/daemon/engine.rs:4276-4278`). In the guest, a loop drops every capability outside the set from the bounding set — the set the process may ever gain — unless the container is privileged (`crates/kiri-init/src/linux/container.rs:2783-2790`).
 
 ## Seccomp
-
-Seccomp has three inputs: the default profile, `--security-opt seccomp=unconfined` (run with no profile), and a custom profile. `choice` reads the last `seccomp=` or `seccomp:` entry. A bare path is refused, because the Docker Command Line Interface (CLI) reads a profile file itself and sends the JavaScript Object Notation (JSON) contents:
+Seccomp has three inputs: the default profile, `--security-opt seccomp=unconfined`, and a custom profile. `choice` reads the last `seccomp=` or `seccomp:` entry. A bare path is refused, because the Docker CLI reads the file and sends the JavaScript Object Notation (JSON) contents:
 
 ```rust
 pub fn choice(security_opt: &[String]) -> Result<Choice<'_>, String> {
@@ -139,7 +158,7 @@ pub fn choice(security_opt: &[String]) -> Result<Choice<'_>, String> {
 ```
 (`crates/kiri/src/daemon/seccomp.rs:232-244`)
 
-A custom profile is compiled on the host, because the guest agent has no JSON parser. The daemon decides each rule's `includes` and `excludes` from the container's capabilities and the kernel (its version, for `minKernel`), then builds a program for the guest's architecture, which is the daemon's own (`Arch::native`, `crates/kiri/src/daemon/seccomp.rs:185-187`).
+A custom profile is compiled on the host, because the guest agent has no JSON parser. The daemon applies each rule's `includes`/`excludes` from the container's capabilities and the kernel version, then builds a program for the guest's architecture, which is its own (`Arch::native`, `crates/kiri/src/daemon/seccomp.rs:185-187`).
 
 `seccomp_program` is the entry point on a container specification. It returns an empty program for the default filter and for `unconfined`, because the guest supplies those itself:
 
@@ -153,7 +172,7 @@ pub fn seccomp_program(&self) -> Result<Vec<u8>, Error> {
 ```
 (`crates/kiri/src/daemon/engine.rs:904-908`)
 
-The compiler has three parts. `seccomp_names.rs` holds the syscall number tables from the guest kernel: 383 names for x86-64 and 325 for arm64, sorted for binary search (`crates/kiri/src/daemon/seccomp_names.rs:1-11`, `crates/kiri/src/daemon/seccomp_names.rs:397`). `tree.rs` is a line-for-line port of libseccomp's rule tree — the library Docker uses to build filters, from the moby project that builds Docker's engine — so the same rules give the same order and refusals (`crates/kiri/src/daemon/seccomp/tree.rs:1-30`). `call.rs` writes each tree as tests, with every jump forward so the program cannot loop (`crates/kiri/src/daemon/seccomp/call.rs:1-23`). The program is classic Berkeley Packet Filter (BPF): a short list of load, jump and return instructions the kernel runs on every system call. It starts with an architecture guard, `arch.audit()` being the architecture number the kernel reports:
+The compiler has three parts. `seccomp_names.rs` holds the generated syscall tables, 383 names for x86-64 and 325 for arm64 (`crates/kiri/src/daemon/seccomp_names.rs:1-11`). `tree.rs` ports libseccomp's rule tree line for line, so the same rules give the same order and refusals (`crates/kiri/src/daemon/seccomp/tree.rs:1-30`). `call.rs` writes each tree as tests, every jump forward so it cannot loop (`crates/kiri/src/daemon/seccomp/call.rs:1-23`). The program is classic Berkeley Packet Filter (BPF), run by the kernel on every system call. It starts with an architecture guard, `arch.audit()` being the number the kernel reports:
 
 ```rust
 // The native architecture only, and on x86-64 no x32 numbers, which
@@ -166,9 +185,9 @@ if arch == Arch::X86_64 {
 ```
 (`crates/kiri/src/daemon/seccomp.rs:584-590`)
 
-The x32 check refuses the 32-bit system-call numbers on x86-64, which would otherwise pass every rule. The program is at most 4096 instructions (`MAX_INSNS`, `crates/kiri/src/daemon/seccomp.rs:140`). A program that is too large, or a profile that uses an unsupported action such as `SCMP_ACT_NOTIFY` (the action that needs a listener process), is an error that names it, never a fallback (`crates/kiri/src/daemon/seccomp.rs:1-82`).
+The x32 check refuses 32-bit numbers on x86-64. The program is at most 4096 instructions (`MAX_INSNS`, `crates/kiri/src/daemon/seccomp.rs:140`). An unsupported action such as `SCMP_ACT_NOTIFY` is an error, never a fallback (`crates/kiri/src/daemon/seccomp.rs:1-82`).
 
-The daemon sends the bytes in the run specification. The guest checks their shape with `check`, then stacks filters with `set_filter`, which calls `seccomp` in `SECCOMP_SET_MODE_FILTER` mode (`crates/kiri-init/src/linux/seccomp.rs:341-349`). Filters stack and the most restrictive answer wins. The boundary goes first and the profile last so the profile's own `seccomp` call is the one call the profile does not filter: a profile that denies `seccomp` still starts (`crates/kiri-init/src/linux/seccomp.rs:315-320`).
+The guest checks their shape with `check`, then stacks filters with `set_filter` in `SECCOMP_SET_MODE_FILTER` mode (`crates/kiri-init/src/linux/seccomp.rs:341-349`). Filters stack and the most restrictive wins. Order still matters: the boundary goes in first, the profile second, so the profile's own `seccomp` call is the one call it does not filter; a profile that denies `seccomp` still starts (`crates/kiri-init/src/linux/seccomp.rs:315-325`).
 
 ```rust
 /// Installs a profile the daemon compiled together with the host boundary:
@@ -182,11 +201,11 @@ pub fn install_profile(program: &[u8]) -> io::Result<()> {
 ```
 (`crates/kiri-init/src/linux/seccomp.rs:315-325`)
 
-The guest picks one of four cases by the run flags (`crates/kiri-init/src/linux/container.rs:2797-2811`): the default filter with the capability mask; the boundary alone for a privileged or unconfined container, which passes `None`; a profile installed now with `install_profile`; or a profile installed late, when no-new-privileges is set. no-new-privileges stops a program from gaining new rights through a set-user-Identifier binary; with it, `install_late` runs right before `execve`, after the user switch (`crates/kiri-init/src/linux/container.rs:2857-2878`).
+The guest picks one of four cases by the run flags (`crates/kiri-init/src/linux/container.rs:2797-2811`): the default filter with the capability mask; the boundary alone for a privileged or unconfined container, which passes `None`; a profile installed now; or a profile installed late, when no-new-privileges is set. no-new-privileges stops a program from gaining rights through a set-user-Identifier binary. Installing a filter then needs no capability, so `install_late` waits until after the user switch and capability drop, right before `execve` (`crates/kiri-init/src/linux/seccomp.rs:327-339`, `crates/kiri-init/src/linux/container.rs:2857-2878`).
 
-`security_flags` turns the options into the flag bits: `unconfined` becomes `NO_SECCOMP`, `no-new-privileges` becomes its own flag, and `--read-only` becomes `READONLY_ROOTFS` (`crates/kiri/src/daemon/engine.rs:921-935`).
+`security_flags` turns `unconfined` into `NO_SECCOMP`, `no-new-privileges` into its flag, and `--read-only` into `READONLY_ROOTFS` (`crates/kiri/src/daemon/engine.rs:921-935`).
 
-The default filter is a deny list, not Docker's allow list: the same protection for a fraction of the program length. The cost is honest: a deny list also allows a system call newer than the list, unless a later update adds it (`crates/kiri-init/src/linux/seccomp.rs:1-10`). Each denied call carries the capability that would make it legitimate, and `program` skips a denied call when the container holds that capability:
+The default filter is a deny list, not Docker's allow list: it names the calls to refuse, so the program stays short. The trade-off is exact: a system call newer than the list is allowed unless a later version adds it (`crates/kiri-init/src/linux/seccomp.rs:1-10`). Each denied call carries the capability that would make it legitimate, and `program` skips it when the container holds that capability:
 
 ```rust
 fn program(caps: u64) -> Vec<Insn> {
@@ -227,7 +246,7 @@ flowchart TD
 
 ## The daemon boundary
 
-The daemon boundary starts with one question: where did the connection arrive? `Caller` has three answers, and nothing the other end says can change it:
+The daemon boundary starts with where the connection arrived. `Caller` has three answers — this machine's programs, a container, and another distribution in WSL — and nothing the other end says can change it:
 
 ```rust
 pub enum Caller {
@@ -241,9 +260,9 @@ pub enum Caller {
 ```
 (`crates/kiri/src/daemon/caller.rs:28-37`)
 
-On a Mac a container reaches the daemon only through the VM's relay: `ports::serve_engine_api` forwards its requests out of the VM. On Linux and in Windows Subsystem for Linux (WSL), a container that mounts the engine's socket gets a socket of its own beside it, named by `container_socket` (`docker.sock` becomes `docker.container.sock`), served by the same Application Programming Interface (API) with `Caller::Container` (`crates/kiri/src/daemon/caller.rs:18-24`, `crates/kiri/src/daemon/caller.rs:48-53`). A separate accept thread serves it (`crates/kiri/src/daemon/mod.rs:419-423`).
+On a Mac a container reaches the daemon only through the VM's relay. On Linux and in WSL, a bind of the engine's socket is rewritten to a second socket file, `docker.container.sock`, which the daemon binds beside `docker.sock` (`crates/kiri/src/daemon/caller.rs:48-53`, `crates/kiri/src/daemon/mod.rs:249-255`, `crates/kiri/src/daemon/binds.rs:499-545`). The same API serves it with `Caller::Container` on a separate accept thread (`crates/kiri/src/daemon/mod.rs:419-423`). So the container mounts the second socket, not the daemon's own.
 
-The HTTP router then applies one rule. A container may call any Docker API path, such as `/containers/create`. It may make a `GET` or `HEAD` on a Kiri path, meaning a path under `/kiri`. It may make one state-changing Kiri call, `POST /kiri/wake`, which starts the VM it already runs in. Every other state-changing Kiri call is refused:
+The HTTP router then applies one rule. A container may call any Docker API path, such as `/containers/create`; make a `GET` or `HEAD` on a Kiri path, meaning a path under `/kiri`; or make one state-changing Kiri call, `POST /kiri/wake`, which runs `engine.unstop()` then `engine.vm()` (`crates/kiri/src/daemon/api.rs:183-186`). `unstop` clears the Stop latch; `vm` returns the running VM, booting it if needed. A container exists only inside a running VM, so for a caller inside the guest the call only clears the latch. Every other state-changing Kiri call is refused:
 
 ```rust
 const CONTAINER_MAY: &[(&str, &str)] = &[("POST", "/kiri/wake")];
@@ -255,7 +274,7 @@ fn container_may(method: &str, path: &str) -> bool {
 ```
 (`crates/kiri/src/daemon/api.rs:135-145`)
 
-When the rule says no, the router answers `403` and closes the connection (`crates/kiri/src/daemon/api.rs:155-162`). The rule limits only `Caller::Container`; `Caller::Wsl` acts as a host here. It protects Kiri's settings, Stop, Sleep, ports, Universal Serial Bus (USB) attach, the builder's limits, and the host root certificates (`crates/kiri/src/daemon/api.rs:133-139`). The root-certificate route adds a stricter check: `Caller::Host` only, and only inside WSL, because a native Linux engine reads its own store (`crates/kiri/src/daemon/api.rs:1115-1126`).
+When the rule says no, the router answers `403` and closes (`crates/kiri/src/daemon/api.rs:155-162`). The rule limits only `Caller::Container`; `Caller::Wsl` acts as a host here. That is deliberate: an integrated distribution is one the person enabled, so Kiri treats it as a host client. It protects Kiri's settings, Stop, Sleep, ports, Universal Serial Bus (USB) attach, the builder's limits, and the host root certificates (`crates/kiri/src/daemon/api.rs:133-139`). The root-certificate route is stricter: `Caller::Host` only, and only when the daemon is the engine in WSL (`crates/kiri/src/daemon/api.rs:1115-1126`). There, `Caller::Host` is Kiri on Windows (`kiri-win`) on the daemon's own socket; `Caller::Wsl` is another distribution on its own socket. Only the first reads the Windows certificate store; another distribution's members are not the Windows user, and a native Linux engine has its own store (`crates/kiri/src/daemon/hostroots.rs:35-40`).
 
 ```mermaid
 flowchart TD
@@ -265,10 +284,11 @@ flowchart TD
     B --> E[WSL distro sock gives Caller Wsl]
     C --> F[Route the request]
     E --> F
-    D --> G[Path is a kiri path]
-    G --> H[Method is GET or HEAD]
-    G --> I[Method and path are POST wake]
-    G --> J[Anything else]
+    D --> G[Path under kiri]
+    G -->|not a kiri path| F
+    G -->|kiri path| H[Method is GET or HEAD]
+    G -->|kiri path| I[Method and path are POST wake]
+    G -->|kiri path| J[Any other method]
     H --> F
     I --> F
     J --> K[Answer 403 and close]
@@ -287,11 +307,11 @@ if let Some(group) = access_group {
 ```
 (`crates/kiri/src/daemon/mod.rs:750-755`)
 
-A home socket belongs to one user, so `0600` is enough. The root socket serves many users, so it uses the Docker group model: `0660` with the `docker` group, else `kiri`, else root's group, and never world-writable (`crates/kiri/src/daemon/mod.rs:758-820`). The test pins it: mode `0660` and `mode & 0o007 == 0` (`crates/kiri/src/daemon/mod.rs:1097-1100`).
+A home socket belongs to one user, so `0600` is enough. The root socket serves many users, so it uses the Docker group model: `0660` with `docker`, else `kiri`, else root's group, never world-writable (`crates/kiri/src/daemon/mod.rs:758-820`). The test pins it: mode `0660` and `mode & 0o007 == 0` (`crates/kiri/src/daemon/mod.rs:1097-1100`).
 
-File mode alone is not enough, because a group change only applies to new sessions. Kiri adds a Portable Operating System Interface (POSIX) Access Control List (ACL) entry for each member — a per-file access list in the extended attribute `system.posix_acl_access` — so a member just added can connect without signing in again (`crates/kiri/src/daemon/access.rs:1-20`, `crates/kiri/src/daemon/access.rs:1851-1858`). The daemon also checks every new connection against the group, and a `kiri-access` thread rechecks connected people every two seconds, closing anyone removed (`crates/kiri/src/daemon/access.rs:14-20`, `crates/kiri/src/daemon/access.rs:1833-1848`). If the filesystem has no ACL support, the `0660` group is the only path (`crates/kiri/src/daemon/access.rs:1889-1893`).
+File mode alone is not enough, because a group change only applies to new sessions. Kiri adds a Portable Operating System Interface (POSIX) Access Control List (ACL) entry for each member — a per-file list in the extended attribute `system.posix_acl_access` — so a member just added can connect without signing in again (`crates/kiri/src/daemon/access.rs:1-20`, `crates/kiri/src/daemon/access.rs:1851-1858`). A `kiri-access` thread rechecks connected people every two seconds and closes anyone removed (`crates/kiri/src/daemon/access.rs:14-20`, `crates/kiri/src/daemon/access.rs:1833-1848`). Without ACL support, the `0660` group is the only path (`crates/kiri/src/daemon/access.rs:1889-1893`).
 
-The ACL is a convenience, not the authority. `admit` reads the peer's User Identifier (UID) with `SO_PEERCRED`, a Linux socket option that reports the connecting process, and checks membership; the seat it returns — a small handle — removes the connection from the gate's list of open connections when dropped (`crates/kiri/src/daemon/access.rs:1591-1597`, `crates/kiri/src/daemon/access.rs:1188-1197`). On the container socket, `admit_container` also accepts a containerized client whose numeric UID has no host account, but only when a pinned peer holds the group's Group Identifier (GID) and sits in a live Kiri container control group (`crates/kiri/src/daemon/access.rs:1599-1682`). A pinned peer is the connection's identity captured at accept time; it defeats Process Identifier (PID) reuse by reading credentials and `/proc/<pid>` once through one pinned descriptor (`crates/kiri/src/daemon/access.rs:896-947`).
+The ACL is a convenience, not the authority. `admit` reads the peer's User Identifier (UID) with `SO_PEERCRED`, a Linux socket option that reports the connecting process, and checks membership; the seat it returns — a small handle — removes the connection from the open list when dropped (`crates/kiri/src/daemon/access.rs:1591-1597`, `crates/kiri/src/daemon/access.rs:1188-1197`). On the container socket, `admit_container` also accepts a containerized client whose numeric UID has no host account, when a pinned peer holds the group's Group Identifier (GID) and sits in a live Kiri container control group (`crates/kiri/src/daemon/access.rs:1599-1682`).
 
 ## KIRI_SOCKET and private state
 
@@ -308,15 +328,15 @@ pub fn state_dir() -> io::Result<PathBuf> {
 ```
 (`crates/kiri/src/daemon/mod.rs:62-68`)
 
-Kiri Dev is a second build that keeps `~/.kiri-dev`, so its key and settings are separate.
+If `KIRI_SOCKET` chose the state directory too, another user could pre-create it, or a symlink at its path, and receive the CA key written there. The key signs TLS certificates for container domains, so a captured key lets an attacker sign for names Kiri vouches for.
 
-If `KIRI_SOCKET` chose the state directory too, another user could pre-create it, or a symlink at its path, and receive the CA key that Kiri writes there. The key signs the TLS certificates for container domains, so a captured key lets an attacker sign certificates for names Kiri vouches for. The path order is in [03-daemon-lifecycle.md](03-daemon-lifecycle.md): `KIRI_SOCKET` first, then `/run/kiri/docker.sock` for root on Linux, then `~/.kiri/run/docker.sock`.
+The socket path is separate: `KIRI_SOCKET` wins; root on Linux gets `/run/kiri/docker.sock`; every other case gets `~/.kiri/run/docker.sock` (`crates/kiri/src/daemon/mod.rs:74-100`). The full rules are in [03-daemon-lifecycle.md](03-daemon-lifecycle.md).
 
 ## Root certificates
 
-Kiri trusts the operating system's store and the Mozilla set it bundles (`crates/kiri-image/src/roots.rs:1-9`), merged by default. `KIRI_TLS_ROOTS=webpki` selects the bundled set alone; the value is the bundled set's upstream name (`crates/kiri-image/src/roots.rs:42-57`). `SSL_CERT_FILE` and `SSL_CERT_DIR` are honoured like OpenSSL, replacing the platform store; the bundled roots stay in (`crates/kiri-image/src/roots.rs:7-9`, `crates/kiri-image/src/roots.rs:437-452`).
+Kiri trusts the operating system's store and the Mozilla set it bundles (`crates/kiri-image/src/roots.rs:1-9`), merged by default. `KIRI_TLS_ROOTS=webpki` selects the bundled set alone (`crates/kiri-image/src/roots.rs:42-57`). `SSL_CERT_FILE` and `SSL_CERT_DIR` are honoured like OpenSSL, replacing the platform store; the bundled roots stay in (`crates/kiri-image/src/roots.rs:7-9`, `crates/kiri-image/src/roots.rs:437-452`).
 
-A distrusted root stays out even though the bundled set has it. macOS reads "Never Trust" from the user and admin trust settings only, not the system settings, because those would ask about every root again (`crates/kiri-image/src/roots.rs:363-386`). Windows reads the current user's `Disallowed` store, plus any bundled root whose Server Authentication Extended Key Usage (EKU) is disabled; the EKU says what a certificate may be used for, and Server Authentication is the TLS-server use (`crates/kiri-image/src/roots.rs:389-414`).
+A distrusted root stays out even though the bundled set has it. macOS reads "Never Trust" from the user and admin trust settings only. Those hold the few certificates a person changed; the system domain lists every root, so reading it would evaluate every root and ask about each (`crates/kiri-image/src/roots.rs:363-386`). Windows reads the current user's `Disallowed` store, plus any bundled root whose Server Authentication Extended Key Usage (EKU) — the field that says what a certificate may be used for — is disabled (`crates/kiri-image/src/roots.rs:389-414`).
 
 `identity` reads a certificate's issuer, subject and public key from its encoded bytes. A distrusted self-issued root is matched by subject and public key, so a re-issued copy goes too. A distrusted cross-certificate — a root's name and key, issued by another root — is matched as itself only, so the self-signed root it shares a key with stays:
 
@@ -340,15 +360,15 @@ pub fn without(
 ```
 (`crates/kiri-image/src/roots.rs:144-165`)
 
-The distrust list applies to the merged set, bundled roots included (`crates/kiri-image/src/roots.rs:256-268`). That is why a removed root must stay removed: if distrust applied only to the system store, a Mozilla root removed there would return through the bundled copy.
+The distrust list applies to the merged set, bundled roots included (`crates/kiri-image/src/roots.rs:256-268`), so a Mozilla root removed from the system store does not return through the bundled copy.
 
-Linux is an honest limit: it keeps no distrusted-root list Kiri can read, so `distrusted_by_system` returns nothing (`crates/kiri-image/src/roots.rs:417-421`). A Mozilla root removed from `/etc/ssl` is still trusted through the bundled set (`docs/features.md:198`).
+Linux keeps no distrusted-root list Kiri can read, so `distrusted_by_system` returns nothing (`crates/kiri-image/src/roots.rs:417-421`). A Mozilla root removed from `/etc/ssl` is still trusted through the bundled set (`docs/features.md:198`).
 
-On Windows the engine runs in WSL, away from the Windows store. Kiri on Windows sends the roots the bundled set lacks and the distrusted list, and the daemon adds them, keeping them in `~/.kiri/host-roots.json`: mode `0600`, `O_NOFOLLOW` and `O_NONBLOCK` on read, and an 8 MiB cap (`crates/kiri/src/daemon/hostroots.rs:16-18`, `crates/kiri/src/daemon/hostroots.rs:58-114`). A native Linux daemon ignores the file (`crates/kiri/src/daemon/hostroots.rs:35-40`).
+On Windows the engine runs in WSL, away from the Windows store. Kiri on Windows sends the roots the bundled set lacks and the distrusted list; the daemon adds them and keeps them in `~/.kiri/host-roots.json` at mode `0600`, read with `O_NOFOLLOW` and `O_NONBLOCK`, capped at 8 MiB (`crates/kiri/src/daemon/hostroots.rs:16-18`, `crates/kiri/src/daemon/hostroots.rs:58-114`). A native Linux daemon ignores the file (`crates/kiri/src/daemon/hostroots.rs:35-40`).
 
 ## Share attestation
 
-Kiri Share gives a local port a public HTTPS address through a remote server called the edge. It tells official builds from forks and scripts with a keyed Message Authentication Code (MAC). Each release compiles in a random 32-byte build key. The edge knows keys by id (`id:hex`) and sends a fresh 32-byte nonce, used once. The client answers with HMAC-SHA-256 — a Hash-based Message Authentication Code (HMAC) with the Secure Hash Algorithm 256-bit (SHA-256) — over a fixed context string, `kiri-share attest v1`, the nonce, the SHA-256 digest of its Kiri Cloud sign-in token, and its device id from its first message, `Hello` (`crates/kiri-share-proto/src/attest.rs:1-13`, `crates/kiri-share-proto/src/attest.rs:19-28`).
+Kiri Share tells official builds from forks and scripts with a keyed Message Authentication Code (MAC). Each release compiles in a random 32-byte build key. The edge knows keys by id (`id:hex`) and sends a fresh 32-byte nonce, used once. The client answers with HMAC-SHA-256 — a Hash-based Message Authentication Code (HMAC) with the Secure Hash Algorithm 256-bit (SHA-256) — over `kiri-share attest v1`, the nonce, the SHA-256 digest of its Kiri Cloud sign-in token, and its device id from `Hello`, the client's first message (`crates/kiri-share-proto/src/attest.rs:1-13`, `crates/kiri-share-proto/src/attest.rs:19-28`).
 
 ```rust
 fn mac(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], token: &str, device: &str) -> Hmac<Sha256> {
@@ -367,13 +387,13 @@ pub fn verify(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], token: &str, device:
 ```
 (`crates/kiri-share-proto/src/attest.rs:30-49`)
 
-The nonce makes each answer single-use. The token binding stops a relay of another session. The device-length field stops a byte-moving collision (`crates/kiri-share-proto/src/attest.rs:30-38`, `crates/kiri-share-proto/src/attest.rs:91-95`).
+The nonce makes each answer single-use, so an old answer cannot be replayed. The token binding ties an answer to one session, so it cannot be relayed into another. The device length is hashed before the device bytes, so two different field splits cannot produce the same input (`crates/kiri-share-proto/src/attest.rs:30-38`, `crates/kiri-share-proto/src/attest.rs:91-95`).
 
-The edge verifies that a known build key signed this nonce, token and device. It cannot verify the person or prove the binary unmodified: a key in a binary can be extracted. The module says so — "a key in a binary can be extracted, so this raises the bar rather than proving anything" — and a leaked key is revoked by removing its id (`crates/kiri-share-proto/src/attest.rs:11-13`).
+The edge verifies that a known build key signed this nonce, token and device. It cannot verify the person or prove the binary unmodified: a key in a binary can be extracted, as the module says; a leaked key is revoked by removing its id (`crates/kiri-share-proto/src/attest.rs:11-13`).
 
 ## Updates
 
-An update reads one JSON file with `version`, `url` and `sha256` (`crates/kiri/src/update.rs:3-5`, `crates/kiri/src/update.rs:48-56`). The download is hashed as it streams to disk, and the hash must match before anything is unpacked:
+On macOS, an update reads one JSON file with `version`, `url` and `sha256` (`crates/kiri/src/update.rs:3-5`, `crates/kiri/src/update.rs:48-56`). The download is hashed as it streams to disk, and the hash must match before anything is unpacked:
 
 ```rust
 let sum: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
@@ -402,7 +422,7 @@ if !verify.arg(new_app).status()?.success() {
 ```
 (`crates/kiri/src/update.rs:395-412`)
 
-The designated requirement names the signing identity, and `-R` applies it. `--verify` alone is not used: it passes for any self-consistent signature, including an attacker's own Developer ID or an ad-hoc one (`crates/kiri/src/update.rs:396-400`). Notarization is checked next with `spctl -a -t exec`, so Gatekeeper, the macOS launch check, must accept the app; notarization is Apple's ticket for a signed app (`crates/kiri/src/update.rs:414-416`). The bundle version must equal the promised version and be newer than the running build (`crates/kiri/src/update.rs:418-440`). The Central Processing Unit (CPU) slice is checked too, so an Intel feed cannot install on Apple silicon (`crates/kiri/src/update.rs:425-426`, `crates/kiri/src/update.rs:445-471`).
+The designated requirement names the signing identity; `-R` applies it. `-r -` writes it to standard output, where the code reads it; standard error carries `Executable=`. `--verify` alone is not used: it passes any self-consistent signature, including an attacker's own Developer ID (`crates/kiri/src/update.rs:396-400`). Gatekeeper, the macOS launch check, must accept the app through `spctl -a -t exec`; notarization is Apple's ticket for a signed app (`crates/kiri/src/update.rs:414-416`). The bundle version must equal the promised one and be newer (`crates/kiri/src/update.rs:418-440`). The Central Processing Unit (CPU) slice is checked too, so an Intel feed cannot install on Apple silicon (`crates/kiri/src/update.rs:425-426`, `crates/kiri/src/update.rs:445-471`).
 
 ```mermaid
 sequenceDiagram
@@ -420,7 +440,9 @@ sequenceDiagram
     Upd->>Upd: compare bundle version to promised and newer
 ```
 
-An attacker must break a later link. Control of the feed, or a SHA-256 preimage, defeats only the hash, because the feed supplies it. The attacker must still sign the app with Kiri's own signing identity and hold a valid notarization. On Linux `kiri update --check` reads only the version, because the Linux package is installed from the site (`crates/kiri/src/update.rs:39-42`).
+An attacker must break a later link. Control of the feed, or a SHA-256 preimage, defeats only the hash, because the feed supplies it; the attacker must still sign with Kiri's identity and hold a valid notarization.
+
+On Windows, Kiri checks the SHA-256, then reads the MSI and requires Kiri's UpgradeCode, this build's platform, and the promised newer version. The MSI is unsigned, so there is no signing-identity check; the feed is fetched over HTTPS and supplies the SHA-256 (`crates/kiri-win/src/update.rs:1-28`). On Linux, `kiri update --check` reads only the version; Kiri downloads and verifies nothing, and the person installs the `.deb` or `.rpm` from the site (`crates/kiri/src/update.rs:39-42`).
 
 ## Diagnostics
 
@@ -428,22 +450,20 @@ An attacker must break a later link. Control of the feed, or a SHA-256 preimage,
 
 The redactor runs a fixed chain: private keys, URL user information, `Bearer` values, `Authorization` headers, sensitive JSON keys, `KEY=value`, `key: value`, `--flag value`, JSON Web Tokens (JWTs), email addresses, and finally the token prefixes (`crates/kiri/src/diag/redact.rs:53-67`). The token-prefix list has 26 entries and includes Kiri's `ks_`, GitHub's `ghp_`, Stripe's `sk_live_`, Slack's `xoxb-` and Anthropic's `sk-ant-` (`crates/kiri/src/diag/redact.rs:513-523`). A key counts as sensitive when it matches `auth`, `pass`, `pgpass`, ends in `_pass`, or contains `token`, `password`, `secret`, `cookie` or similar (`crates/kiri/src/diag/redact.rs:73-80`).
 
-The home folder becomes `~`, in every form Windows writes it: doubled inside JSON, with forward slashes, as WSL mounts it, and as the WSL home of the same name (`crates/kiri/src/diag/redact.rs:82-107`). The known signed-in token is removed as an exact string, but only when it is at least 8 bytes: a shorter string is likely to appear in ordinary text, so removing it would damage the report (`crates/kiri/src/diag/redact.rs:24-27`).
+The home folder becomes `~` in four forms Windows writes it: `C:\\Users\\Ada` with doubled backslashes for JSON, `C:\Users\Ada` with backslashes, `C:/Users/Ada` with forward slashes, and `/mnt/c/Users/Ada` as WSL mounts it. A `/home/ada` form, the WSL home of the same name, is added too, and Windows forms match ignoring case (`crates/kiri/src/diag/redact.rs:82-107`). The known signed-in token is removed as an exact string, but only when it is at least 8 bytes: a shorter string is likely to appear in ordinary text, so removing it would damage the report (`crates/kiri/src/diag/redact.rs:24-27`).
 
-The line length limit is 16 KiB, and it applies to the guest console, not to log lines. A line past the limit is replaced with a fixed text:
+The line limit is 16 KiB, for the guest console, not log lines. A line past the limit is replaced with a fixed text:
 
 ```rust
 const MAX_LINE: u64 = 16 << 10;
 ...
 } else if omitted {
     "[guest console line omitted: exceeds 16 KiB]".to_owned()
-} else {
-    redactor.apply(text.trim_end_matches(['\r', '\n']))
-};
+}
 ```
-(`crates/kiri/src/diag/console.rs:10`, `crates/kiri/src/diag/console.rs:73-77`)
+(`crates/kiri/src/diag/console.rs:10`, `crates/kiri/src/diag/console.rs:64-75`)
 
-What a report may still contain is a real limit. A report is capped at 1 MiB, keeps 300 lines of each log, and reads 512 KiB from the end of a log (`crates/kiri/src/diag/report.rs:53-60`). Redaction can miss a secret whose shape the patterns do not know. A report can still carry file paths outside the home folder, network addresses, and image and container names. Only a crash upload leaves out the image and container names its log lines name (`crates/kiri/src/diag/report.rs:20-25`). A sent report goes to the Kiri Share edge; a crash goes without the account.
+What a report may still contain is a real limit. A report is capped at 1 MiB, keeps 300 lines of each log, and reads 512 KiB from the end of a log (`crates/kiri/src/diag/report.rs:53-60`). Redaction can miss a secret whose shape the patterns do not know. A report can still carry file paths outside the home folder, network addresses, and image and container names. A crash upload leaves out image and container names and goes without the account; a normal report keeps them and carries it (`crates/kiri/src/diag/report.rs:20-25`). A sent report goes to the Kiri Share edge.
 
 ## The macOS entitlement
 
@@ -455,7 +475,7 @@ The app carries one entitlement:
 ```
 (`crates/kiri/kiri.entitlements:5-6`)
 
-The entitlement is required by Apple's Virtualization.framework: without it, a signed process cannot create a VM. It grants the right to use that framework and nothing wider: not root, and no file-sandbox exception. The framework runs the guest, so the guest boundary depends on it.
+The entitlement is required by Apple's Virtualization.framework: without it, a signed process cannot create a VM. It grants the right to use that framework and nothing wider: not root, and no file-sandbox exception.
 
 ## Linux root access
 
@@ -469,7 +489,7 @@ if unsafe { libc::geteuid() } != 0 {
 ```
 (`crates/kiri/src/hostaccess.rs:147-150`)
 
-Four operations need root: creating the `kiri` group; adding the user to it (both write `/etc/group`); starting or restarting the engine (a systemd service); and writing the socket ACL (the socket is root-owned). The command resolves each tool from fixed system directories — never from `PATH` — and clears the environment before it runs one, so an inherited variable cannot change which program runs or how it behaves (`crates/kiri/src/hostaccess.rs:31-33`, `crates/kiri/src/hostaccess.rs:44-48`). It passes `--` before the user name, so a name cannot become an option (`crates/kiri/src/hostaccess.rs:55-86`). If the system keeps no ACLs, the command exits with status `10`: the work is done, but the user must sign in again once (`crates/kiri/src/hostaccess.rs:17-18`, `crates/kiri/src/hostaccess.rs:118-125`).
+Four operations need root: creating the `kiri` group; adding the user to it (both write `/etc/group`); starting or restarting the engine (a systemd service); and writing the socket ACL (the socket is root-owned). It resolves tools only from fixed system directories, clears the environment, and passes `--` before the user name (`crates/kiri/src/hostaccess.rs:31-33`, `crates/kiri/src/hostaccess.rs:44-48`, `crates/kiri/src/hostaccess.rs:55-86`). If the system keeps no ACLs, it exits with status `10`: the work is done, but the user must sign in again once (`crates/kiri/src/hostaccess.rs:17-18`, `crates/kiri/src/hostaccess.rs:118-125`).
 
 ## USB
 
@@ -484,42 +504,50 @@ if peer_uid != uid && peer_uid != 0 {
 ```
 (`crates/kiri/src/usb/helper.rs:227-230`)
 
-A request names a device location and passes a connection as a file descriptor sent over the socket, a standard Unix descriptor handover. The helper never opens a path the user named, and it checks that the descriptor is a socket (`crates/kiri/src/usb/helper.rs:1-13`, `crates/kiri/src/usb/helper.rs:242-248`). The trust is physical: an administrator installs a root helper once, and it hands the named device to the VM. A captured device is fully available to the guest, as if plugged in, through the VM's device model rather than the Mac's kernel. The bind and device side is in [12-storage-and-binds.md](12-storage-and-binds.md).
+`kiri usb attach` or the window connects to its own daemon and gets a stream for the USB/IP traffic, then sends the helper `attach LOCATION` and passes that stream as a file descriptor (`crates/kiri/src/usb/helper.rs:1-13`, `crates/kiri/src/usb/helper.rs:171-184`, `crates/kiri/src/usb/helper.rs:295-317`). The helper answers only its installing user, checks the line and that the descriptor is a socket, then starts `kiri usb serve LOCATION --fd 3 --status 4` (`crates/kiri/src/usb/helper.rs:221-268`). `serve` captures the device at that location, carries USB/IP over the passed socket, and returns the device to macOS when either side lets go. The helper never opens a device path; `LOCATION` is macOS's identifier for the device. An administrator installs a root helper once; it hands that device to the guest through the VM's device model, not the Mac's kernel. The bind and device side is in [12-storage-and-binds.md](12-storage-and-binds.md).
 
 ## Aha: the guest boundary is the same for every container
 
-**Aha:** the guest boundary is the same for every container, privileged or not, because it is the VM and not a per-container policy. `--privileged` changes capabilities and drops the default seccomp filter. It does not change the fact that the container's syscalls run on the guest kernel, inside the VM. The `boundary` filter is the only per-container piece, and it closes vsock and io_uring. The VM sits under every container.
+**Aha:** on macOS, and on Windows where the engine runs in the WSL 2 VM, the guest boundary is the same for every container, privileged or not, because it is the VM and not a per-container policy. `--privileged` changes capabilities and drops the default seccomp filter. The container's system calls still run on the guest kernel inside the VM. The host-boundary filter is the only per-container layer, and it closes vsock and io_uring. The VM sits under every container.
 
-This changes a threat model. On macOS, a kernel exploit inside a container reaches the guest kernel, and the guest kernel is a process of the VM. It does not reach the Mac's kernel. The attacker must then escape the VM as well. On a Linux host, there is no second kernel: a kernel exploit in a container is a host exploit, because the container already runs on the host kernel. So the same command has a different worst case on each platform, from the architecture rather than a setting. That is why the Linux limit has its own section. The daemon boundary uses the same rule on both platforms, though the socket mode differs by owner: `0600` for a home socket, `0660` plus a group for the root socket. It is the one boundary Kiri enforces in software alone.
+On Linux this does not hold: there is no VM. The boundary is the host kernel's, and `--privileged` changes real limits — every capability, the host's devices, writable `/sys`, no default seccomp — so a kernel exploit in any container is a host exploit.
+
+This changes a threat model. On macOS and Windows, a kernel exploit reaches the guest kernel inside the VM, not the host kernel unless the attacker also escapes the VM. On Linux it lands on the machine. The same command therefore has a different worst case on each platform. The daemon boundary uses the same rule on both, though the socket mode differs by owner: `0600` for a home socket, `0660` plus a group for the root socket. It is the one boundary Kiri enforces in software alone.
 
 ## Source map
+
+This map is selective; the ranges are those cited above.
 
 | Path | What it holds | Key lines |
 |------|---------------|-----------|
 | `SECURITY.md` | Reporting, supported versions, in-scope surface | 1-28 |
 | `crates/kiri/kiri.entitlements` | The virtualization entitlement | 5-6 |
 | `crates/kiri-vmm/src/lib.rs` | `Share` and `ShareDir` types | 10-28 |
+| `crates/kiri-vmm/src/process.rs` | Linux agent process and sockets | 1-4, 65-151 |
 | `crates/kiri/src/guest.rs` | Mac share tag and named directories | 17-38 |
-| `crates/kiri/src/daemon/caller.rs` | `Caller`, `container_socket`, limits | 28-53 |
-| `crates/kiri/src/daemon/api.rs` | `CAPS`, `DEFAULT_CAPS`, `caps_from`, `CONTAINER_MAY` | 135-145, 1115-1126, 2614-2660 |
+| `crates/kiri/src/daemon/caller.rs` | `Caller`, `container_socket`, limits | 11-16, 28-53 |
+| `crates/kiri/src/daemon/api.rs` | `CAPS`, `DEFAULT_CAPS`, `caps_from`, `CONTAINER_MAY` | 133-145, 183-186, 1115-1126, 2614-2660 |
+| `crates/kiri/src/daemon/binds.rs` | Engine-socket bind rewritten to the container socket | 499-575 |
 | `crates/kiri/src/daemon/engine.rs` | `seccomp_program`, `security_flags`, flags | 904-935, 4276-4278 |
-| `crates/kiri/src/daemon/seccomp.rs` | Profile parse, compile, emit | 1-82, 232-244, 583-619 |
+| `crates/kiri/src/daemon/seccomp.rs` | Profile parse, compile, emit | 1-82, 232-244, 584-590 |
 | `crates/kiri/src/daemon/seccomp/tree.rs` | libseccomp tree port | 1-30 |
 | `crates/kiri/src/daemon/seccomp/call.rs` | Tree to tests | 1-49 |
 | `crates/kiri/src/daemon/seccomp_names.rs` | Generated syscall tables | 1-11, 397 |
-| `crates/kiri-init/src/linux/seccomp.rs` | Default filter, host boundary, install | 113-189, 246-283, 311-349 |
-| `crates/kiri-init/src/linux/container.rs` | Install dispatch, capability drop | 2783-2811, 2857-2878 |
-| `crates/kiri/src/daemon/mod.rs` | State dir, socket path, modes | 62-100, 741-823 |
-| `crates/kiri/src/daemon/access.rs` | Gate, pinned peer, ACL | 829-947, 1160-1184, 1591-1682, 1851-1906 |
+| `crates/kiri-init/src/linux/mod.rs` | Guest mounts tag `kiri-mac` at `/mnt/mac` | 676-679 |
+| `crates/kiri-init/src/linux/seccomp.rs` | Default filter, host-boundary filter, install | 113-189, 246-283, 311-349 |
+| `crates/kiri-init/src/linux/container.rs` | Install dispatch, capability drop | 26-42, 2783-2811, 2857-2878 |
+| `crates/kiri/src/daemon/mod.rs` | State dir, socket path, modes | 62-100, 249-255, 741-823 |
+| `crates/kiri/src/daemon/access.rs` | Gate, pinned peer, ACL | 829-947, 1160-1197, 1591-1682, 1851-1906 |
 | `crates/kiri/src/daemon/hostroots.rs` | Windows roots kept privately | 16-128 |
-| `crates/kiri/src/daemon/hostetc.rs` | Generated `/etc` files, no secrets | 16-134 |
-| `crates/kiri-image/src/roots.rs` | Merge, distrust, `same_root`, `without` | 61-165, 256-268, 363-452 |
+| `crates/kiri/src/daemon/hostetc.rs` | Generated `/etc` files, synthetic accounts | 16-134 |
+| `crates/kiri-image/src/roots.rs` | Merge, distrust, `same_root`, `without` | 61-165, 242-268, 337-452 |
 | `crates/kiri-share-proto/src/attest.rs` | HMAC-SHA-256 proof and verify | 19-64 |
 | `crates/kiri/src/update.rs` | SHA-256, signature, notarization | 165-206, 395-440 |
-| `crates/kiri/src/diag/redact.rs` | Credential patterns and token prefixes | 1-107, 508-523 |
-| `crates/kiri/src/diag/console.rs` | Guest console line limit | 10, 46-84 |
+| `crates/kiri-win/src/update.rs` | Windows MSI update checks | 1-28, 161-215, 343-360 |
+| `crates/kiri/src/diag/redact.rs` | Credential patterns and token prefixes | 1-107, 513-523 |
+| `crates/kiri/src/diag/console.rs` | Guest console line limit | 10, 64-75 |
 | `crates/kiri/src/hostaccess.rs` | Root setup and pkexec entry | 1-18, 132-165 |
-| `crates/kiri/src/usb/helper.rs` | Root helper and peer check | 1-16, 186-261 |
+| `crates/kiri/src/usb/helper.rs` | Root helper, peer check, attach flow | 1-16, 69-115, 171-268, 295-317 |
 | `docs/features.md` | Stated security limits | 17-22, 148-153, 188-209 |
 
 ## What to read next
