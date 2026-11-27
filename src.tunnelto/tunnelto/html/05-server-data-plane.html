@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server Data Plane -- tunnelto</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/tunnelto/docs</span>
+    <div class="nav-actions">
+      <a href="02-wire-protocol.html" class="nav-breadcrumb">Wire Protocol</a><a href="03-client.html" class="nav-breadcrumb">The Client</a><a href="04-server-control-plane.html" class="nav-breadcrumb">Server Control Plane</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="04-server-control-plane.html" class="nav-btn" title="Previous: Server Control Plane">← prev</a>
+      <a href="06-introspection-dashboard.html" class="nav-btn nav-btn-next" title="Next: Introspection Dashboard">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Server Data Plane</h1>
+<p>Tunnelto exposes a local web server at a public address. A client program on the developer's machine holds one WebSocket (a persistent two-way message channel) open to the server and registers a sub-domain such as <code>app</code>. The public data plane accepts visitor connections, reads the first bytes of the head of the first Hypertext Transfer Protocol (HTTP) request, up to 4096, routes by the Host header, and then copies bytes in both directions. It never parses a body.</p>
+<p>A visitor is the external Transmission Control Protocol (TCP) peer. A client is the tunnelto program. The control plane is the WebSocket listener that admits clients. An instance is one server process. The owner is the instance whose registry holds the client for a host.</p>
+<p>One property protects the request: <code>TcpStream::peek</code> reads bytes without removing them (<code>tunnelto_server/src/remote.rs:177</code>). The later read in <code>process_tcp_stream</code> sees the same bytes. Nothing is consumed or rewritten, so the request reaches the client unchanged.</p>
+<p>Three constraints follow. A connection must start with an HTTP/1.x head. The head must carry a Host header. The host must end in an allowed suffix. Every other connection is dropped or answered with a fixed error, except the health path: it is answered 200 before the Host lookup, even without a Host header.</p>
+<h2>The listener: one task per connection</h2>
+<p><code>main</code> starts three listeners: control on <code>CTRL_PORT</code>/<code>CONFIG.control_port</code> (admits clients), network on <code>NET_PORT</code>/<code>CONFIG.internal_network_port</code> (answers instances), and data on <code>PORT</code>/<code>CONFIG.remote_port</code> (takes visitors) (<code>tunnelto_server/src/main.rs:86</code>, <code>tunnelto_server/src/main.rs:89</code>, <code>tunnelto_server/src/main.rs:95</code>). Defaults (<code>tunnelto_server/src/config.rs:87</code>): <code>CTRL_PORT</code> 5000, <code>PORT</code> 8080, <code>NET_PORT</code> 6000. <code>fly.toml</code> maps public 443 to 8080 and 10001 to 5000; 6000 stays private.</p>
+<p>The data plane spawns one task per socket on Tokio, the asynchronous runtime.</p>
+<pre><code class="language-rust">// tunnelto_server/src/main.rs:95
+    let listen_addr = format!(&quot;[::]:{}&quot;, CONFIG.remote_port);
+    // …
+    let listener = TcpListener::bind(listen_addr)
+        .await
+        .expect(&quot;failed to bind&quot;);
+
+    loop {
+        let socket = match listener.accept().await {
+            Ok((socket, _)) =&gt; socket,
+            // …
+        };
+
+        tokio::spawn(
+            async move {
+                remote::accept_connection(socket).await;
+            }
+            .instrument(observability::remote_trace(&quot;remote_connect&quot;)),
+        );
+    }
+</code></pre>
+<p>Each task gets a trace span (a timed unit in a distributed trace) named <code>remote_connect</code> (<code>tunnelto_server/src/main.rs:116</code>). The span records the instance identifier (<code>FLY_ALLOC_ID</code>, or a generated UUID) and one trace identifier for the connection (<code>tunnelto_server/src/observability.rs:5</code>).</p>
+<h2>The 4 KiB peek</h2>
+<p><code>accept_connection</code> calls <code>peek_http_request_host</code> first, which holds the only <code>httparse</code> pass (a small HTTP/1.x parser) in the data plane (<code>tunnelto_server/src/remote.rs:169</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:172
+    const MAX_HEADER_PEAK: usize = 4096;
+    let mut buf = vec![0; MAX_HEADER_PEAK]; //1kb
+    // …
+    let n = match socket.peek(&amp;mut buf).await {
+        Ok(n) =&gt; n,
+        Err(e) =&gt; {
+            error!(&quot;failed to read from tcp socket to determine host: {:?}&quot;, e);
+            return None;
+        }
+    };
+    // …
+    let mut headers = [httparse::EMPTY_HEADER; 64]; // 30 seems like a generous # of headers
+    let mut req = httparse::Request::new(&amp;mut headers);
+
+    if let Err(e) = req.parse(&amp;buf[..n]) {
+        error!(&quot;failed to parse incoming http bytes: {:?}&quot;, e);
+        return None;
+    }
+</code></pre>
+<p>The buffer is 4096 bytes (4 kibibytes, KiB). Only these bytes are inspected. A Host header that starts later in the head is invisible, so the connection is dropped. The header array holds 64 entries.</p>
+<p><code>httparse::Request::parse</code> returns <code>Ok(Status::Complete)</code>, <code>Ok(Status::Partial)</code>, or <code>Err</code>. The code tests only <code>Err</code>, so a <code>Partial</code> result passes with whatever reached the buffer.</p>
+<p>The health check runs before the Host lookup.</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:202
+    if req.path.map(|s| s.as_bytes()) == Some(HEALTH_CHECK_PATH) {
+        let _ = socket.write_all(HTTP_OK_RESPONSE).await.map_err(|e| {
+            error!(&quot;failed to write health_check: {:?}&quot;, e);
+        });
+
+        return None;
+    }
+</code></pre>
+<p><code>HEALTH_CHECK_PATH</code> is <code>/0xDEADBEEF_HEALTH_CHECK</code> (<code>tunnelto_server/src/remote.rs:160</code>). <code>HTTP_OK_RESPONSE</code> is <code>HTTP/1.1 200 OK</code> with <code>Content-Length: 2</code> and the body <code>ok</code> (<code>tunnelto_server/src/remote.rs:159</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:224
+    if let Some(Ok(host)) = req
+        .headers
+        .iter()
+        .filter(|h| h.name.to_lowercase() == &quot;host&quot;.to_string())
+        .map(|h| std::str::from_utf8(h.value))
+        .next()
+    {
+        tracing::info!(host=%host, path=%req.path.unwrap_or_default(), &quot;peek request&quot;);
+
+        return Some(StreamWithPeekedHost {
+            socket,
+            host: host.to_string(),
+            forwarded_for,
+        });
+    }
+</code></pre>
+<p>Only the first header named <code>host</code> is read. If its value is not valid UTF-8, the connection is dropped. <code>forwarded_for</code> records <code>X-Forwarded-For</code> and is only logged. The socket moves forward; the bytes stay queued for <code>process_tcp_stream</code>.</p>
+<p><code>None</code> means "do not route this socket": it is dropped, or the health reply is already sent. <code>Some</code> means "route this socket by its host".</p>
+<table><tr><th>Situation</th><th>Result</th><th>Response</th></tr><tr><td>`peek` returns 0 bytes or an error</td><td>`None`</td><td>none, socket dropped</td></tr><tr><td>Path is the health path</td><td>`None`</td><td>`200 OK`, body `ok`</td></tr><tr><td>No Host header</td><td>`None`</td><td>none, socket dropped</td></tr><tr><td>Host header present but not UTF-8</td><td>`None`</td><td>none, socket dropped</td></tr><tr><td>Host header present and valid UTF-8</td><td>`Some`</td><td>continue</td></tr></table>
+<h2>Parsing the Host header</h2>
+<p>The raw Host value is not the routing name. <code>validate_host_prefix</code> parses it and strips the allowed suffix (<code>tunnelto_server/src/remote.rs:124</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:124
+fn validate_host_prefix(host: &amp;str) -&gt; Option&lt;String&gt; {
+    let url = format!(&quot;http://{}&quot;, host);
+
+    let host = match url::Url::parse(&amp;url)
+        .map(|u| u.host().map(|h| h.to_owned()))
+        .unwrap_or(None)
+    {
+        Some(domain) =&gt; domain.to_string(),
+        None =&gt; {
+            // …
+        }
+    };
+
+    let domain_segments = host.split(&quot;.&quot;).collect::&lt;Vec&lt;&amp;str&gt;&gt;();
+    let prefix = &amp;domain_segments[0];
+    let remaining = &amp;domain_segments[1..].join(&quot;.&quot;);
+    // …
+    if CONFIG.allowed_hosts.contains(remaining) {
+        Some(prefix.to_string())
+    } else {
+        None
+    }
+}
+</code></pre>
+<p>It parses a Uniform Resource Locator (URL) with the <code>http</code> scheme. <code>Url::host</code> lowercases the host and drops any port, so <code>app.tunnelto.dev:8080</code> becomes <code>app.tunnelto.dev</code>. A bad value returns <code>None</code>, and the caller writes <code>HTTP_INVALID_HOST_RESPONSE</code> (<code>tunnelto_server/src/remote.rs:57</code>).</p>
+<p>The first segment is the tunnel name; the rest form the suffix. The suffix must appear in <code>CONFIG.allowed_hosts</code>. The tunnel name is the registered sub-domain.</p>
+<p><code>allowed_hosts</code> comes from <code>ALLOWED_HOSTS</code>, split on commas without trimming (<code>tunnelto_server/src/config.rs:50</code>). <code>a.com, b.com</code> stores <code>" b.com"</code>, which never matches. <code>fly.toml</code> writes <code>t2-svc.fly.dev,2.tunnelto.dev,t2-old.fly.dev,tunnelto.dev</code>.</p>
+<p>The list is required. When <code>ALLOWED_HOSTS</code> is unset the vector is empty. <code>Vec::contains</code> then fails for every suffix. Every tunnel host gets 400, and the deployment serves no tunnels. The list is the input that makes the split meaningful.</p>
+<p>The split also permits only one label in front of an allowed suffix. With <code>tunnelto.dev</code> in the list, <code>app.tunnelto.dev</code> gives the name <code>app</code>. <code>a.b.tunnelto.dev</code> gives the name <code>a</code> and the suffix <code>b.tunnelto.dev</code>, which fails.</p>
+<h2>The bare host and the wormhole</h2>
+<p>Two hosts do not reach stream allocation. The exact allowed host gets a redirect.</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:48
+    if CONFIG.allowed_hosts.contains(&amp;host) {
+        error!(&quot;redirect to homepage&quot;);
+        let _ = socket.write_all(HTTP_REDIRECT_RESPONSE).await;
+        return;
+    }
+</code></pre>
+<p><code>HTTP_REDIRECT_RESPONSE</code> is a 301 to <code>https://tunnelto.dev/</code> (<code>tunnelto_server/src/remote.rs:150</code>). The <code>Location</code> header ends with a slash; the body is <code>https://tunnelto.dev</code> without it (<code>Content-Length: 20</code>). It compares the full host before the split.</p>
+<p>The caller then rebinds <code>host</code> to the returned prefix (<code>tunnelto_server/src/remote.rs:53</code>). After that line, <code>host</code> is the tunnel name.</p>
+<p>The second special host is <code>wormhole</code>. It exists because the control WebSocket can arrive on public 443. Port 443 maps to the data plane, so the data plane needs a raw path to the control port. The check runs after the split, so the prefix must be <code>wormhole</code>.</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:63
+    if host.as_str() == &quot;wormhole&quot; {
+        direct_to_control(socket).await;
+        return;
+    }
+</code></pre>
+<p><code>direct_to_control</code> dials the control port and joins two copy loops (<code>tunnelto_server/src/remote.rs:8</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:8
+async fn direct_to_control(mut incoming: TcpStream) {
+    let mut control_socket =
+        match TcpStream::connect(format!(&quot;localhost:{}&quot;, CONFIG.control_port)).await {
+            Ok(s) =&gt; s,
+            // …
+        };
+
+    let (mut control_r, mut control_w) = control_socket.split();
+    let (mut incoming_r, mut incoming_w) = incoming.split();
+
+    let join_1 = tokio::io::copy(&amp;mut control_r, &amp;mut incoming_w);
+    let join_2 = tokio::io::copy(&amp;mut incoming_r, &amp;mut control_w);
+
+    match futures::future::join(join_1, join_2).await { /* … */ }
+}
+</code></pre>
+<p>The control route requires <code>/wormhole</code> (<code>tunnelto_server/src/control_server.rs:16</code>). A client on 443 reaches the data plane, and the rule forwards it to <code>localhost:5000</code>.</p>
+<h2>Finding the client</h2>
+<p><code>Connections</code> is a global registry with two maps: clients by identifier and hosts by sub-domain (<code>tunnelto_server/src/connected_clients.rs:23</code>). The control plane inserts into both on admission (<code>Connections::add</code>, <code>tunnelto_server/src/connected_clients.rs:83</code>). The data plane reads the host map to route and the client map to detect a dead client.</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:70
+    let client = match Connections::find_by_host(&amp;host) {
+        Some(client) =&gt; client.clone(),
+        None =&gt; {
+            match network::instance_for_host(&amp;host).await {
+                Ok((instance, _)) =&gt; {
+                    network::proxy_stream(instance, socket).await;
+                    return;
+                }
+                Err(network::Error::DoesNotServeHost) =&gt; {
+                    // …
+                    let _ = socket.write_all(HTTP_NOT_FOUND_RESPONSE).await;
+                    return;
+                }
+                Err(error) =&gt; {
+                    // …
+                    let _ = socket.write_all(HTTP_ERROR_LOCATING_HOST_RESPONSE).await;
+                    return;
+                }
+            }
+        }
+    };
+</code></pre>
+<p><code>find_by_host</code> reads the <code>hosts</code> map and returns a full <code>ConnectedClient</code>, the record with the client identifier, host, anonymity flag, and queue sender (<code>tunnelto_server/src/connected_clients.rs:79</code>). The query returns the owner's <code>ClientId</code> so the control plane can reject a name that another instance already holds (<code>tunnelto_server/src/auth/client_auth.rs:208</code>); the data plane needs only the instance, because the owner allocates the stream.</p>
+<p>All fixed responses are byte constants: six in <code>tunnelto_server/src/remote.rs:150</code>, and the last in <code>tunnelto_server/src/network/proxy.rs:6</code>.</p>
+<table><tr><th>Constant</th><th>Status line</th><th>Body</th><th>Length</th></tr><tr><td>`HTTP_REDIRECT_RESPONSE`</td><td>`HTTP/1.1 301 Moved Permanently`</td><td>`https://tunnelto.dev`</td><td>20</td></tr><tr><td>`HTTP_INVALID_HOST_RESPONSE`</td><td>`HTTP/1.1 400`</td><td>`Error: Invalid Hostname`</td><td>23</td></tr><tr><td>`HTTP_NOT_FOUND_RESPONSE`</td><td>`HTTP/1.1 404`</td><td>`Error: Tunnel Not Found`</td><td>23</td></tr><tr><td>`HTTP_ERROR_LOCATING_HOST_RESPONSE`</td><td>`HTTP/1.1 500`</td><td>`Error: Error finding tunnel`</td><td>27</td></tr><tr><td>`HTTP_TUNNEL_REFUSED_RESPONSE`</td><td>`HTTP/1.1 500`</td><td>`Tunnel says: connection refused.`</td><td>32</td></tr><tr><td>`HTTP_OK_RESPONSE`</td><td>`HTTP/1.1 200 OK`</td><td>`ok`</td><td>2</td></tr><tr><td>`HTTP_ERROR_PROXYING_TUNNEL_RESPONSE`</td><td>`HTTP/1.1 500`</td><td>`Error: Error proxying tunnel`</td><td>28</td></tr></table>
+<h2>Allocating a stream</h2>
+<p>A local hit creates an <code>ActiveStream</code>: the client, a generated identifier, and a queue sender (<code>tunnelto_server/src/active_stream.rs:9</code>). The queue is an unbounded channel: the sender never blocks, and messages keep their order.</p>
+<pre><code class="language-rust">// tunnelto_server/src/active_stream.rs:9
+    pub fn new(client: ConnectedClient) -&gt; (Self, UnboundedReceiver&lt;StreamMessage&gt;) {
+        let (tx, rx) = unbounded();
+        (
+            ActiveStream {
+                id: StreamId::generate(),
+                client,
+                tx,
+            },
+            rx,
+        )
+    }
+</code></pre>
+<p><code>accept_connection</code> inserts the stream, splits the socket, and spawns two tasks.</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:93
+    let (active_stream, queue_rx) = ActiveStream::new(client.clone());
+    let stream_id = active_stream.id.clone();
+    // …
+    let (stream, sink) = tokio::io::split(socket);
+
+    ACTIVE_STREAMS.insert(stream_id.clone(), active_stream.clone());
+
+    let span = observability::remote_trace(&quot;process_tcp_stream&quot;);
+    tokio::spawn(
+        async move {
+            process_tcp_stream(active_stream, stream).await;
+        }
+        .instrument(span),
+    );
+
+    let span = observability::remote_trace(&quot;tunnel_to_stream&quot;);
+    tokio::spawn(
+        async move {
+            tunnel_to_stream(host, stream_id, sink, queue_rx).await;
+        }
+        .instrument(span),
+    );
+</code></pre>
+<p>Two queues exist per stream. <code>ConnectedClient.tx</code> carries control packets to the WebSocket writer. <code>ActiveStream.tx</code> carries stream messages to the visitor writer. <code>ACTIVE_STREAMS</code> lets the control reader find that second queue. The control reader, <code>process_client_messages</code>, reads the client WebSocket and routes each packet (<code>tunnelto_server/src/control_server.rs:190</code>).</p>
+<div class="mermaid">
+sequenceDiagram
+    participant V as Visitor
+    participant R as process_tcp_stream
+    participant W as tunnel_to_stream
+    participant M as ACTIVE_STREAMS
+    participant C as Client
+    participant P as control reader
+    R-&gt;&gt;C: Init(stream_id) on ConnectedClient.tx
+    C-&gt;&gt;C: opens a local TCP connection
+    V-&gt;&gt;R: request head and body bytes
+    R-&gt;&gt;C: Data(stream_id, bytes)
+    C-&gt;&gt;P: Data frame over the WebSocket
+    P-&gt;&gt;M: get(stream_id)
+    M--&gt;&gt;P: ActiveStream clone
+    P-&gt;&gt;W: StreamMessage::Data on ActiveStream.tx
+    W-&gt;&gt;V: write_all bytes
+    V-&gt;&gt;R: end of file
+    R-&gt;&gt;C: End(stream_id)
+
+</div>
+<p>Lifecycle: <code>accept_connection</code> inserts the entry at <code>tunnelto_server/src/remote.rs:103</code>. Only <code>tunnel_to_stream</code> removes it, at <code>tunnelto_server/src/remote.rs:335</code>, when its match yields <code>None</code>. That happens on <code>TunnelRefused</code>, on <code>NoClientTunnel</code>, or when the queue closes. A normal end of file never closes the queue, because the map's stored <code>ActiveStream</code> holds a sender, so the entry stays. A read error and a sink write error also leave it.</p>
+<h2>Server to client: Init, Data, End</h2>
+<p><code>process_tcp_stream</code> owns the read half (<code>tunnelto_server/src/remote.rs:246</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:246
+async fn process_tcp_stream(mut tunnel_stream: ActiveStream, mut tcp_stream: ReadHalf&lt;TcpStream&gt;) {
+    control_server::send_client_stream_init(tunnel_stream.clone()).await;
+
+    let mut buf = [0; 1024];
+
+    loop {
+        // …
+        let n = match tcp_stream.read(&amp;mut buf).await {
+            Ok(n) =&gt; n,
+            // …
+        };
+
+        if n == 0 {
+            // …
+            let _ = tunnel_stream
+                .client
+                .tx
+                .send(ControlPacket::End(tunnel_stream.id.clone()))
+                .await
+                .map_err(|e| {
+                    error!(&quot;failed to send end signal: {:?}&quot;, e);
+                });
+            return;
+        }
+
+        // …
+        let data = &amp;buf[..n];
+        let packet = ControlPacket::Data(tunnel_stream.id.clone(), data.to_vec());
+        // …
+    }
+}
+</code></pre>
+<p><code>Init</code>, <code>Data</code>, and <code>End</code> open, carry, and close a stream.</p>
+<p><code>Init</code> is first (<code>tunnelto_server/src/control_server.rs:171</code>). A failed send removes the client. The elided part is the registry check at <code>tunnelto_server/src/remote.rs:255</code> and the send at <code>tunnelto_server/src/remote.rs:257</code>. That check runs at the top of every loop pass, before each read: when <code>Connections::get</code> returns <code>None</code>, the task sends <code>StreamMessage::NoClientTunnel</code> and closes the queue.</p>
+<p>Each read is at most 1024 bytes; <code>to_vec</code> copies it because the buffer is reused.</p>
+<p>When the client has left, the writer turns <code>NoClientTunnel</code> into a 404, and the read half drops when <code>process_tcp_stream</code> returns.</p>
+<p>A clean end of file sends <code>End</code> and returns (<code>tunnelto_server/src/remote.rs:271</code>). The entry stays; see the lifecycle above.</p>
+<p>A failed <code>Data</code> send removes the client, so the next pass exits.</p>
+<h2>Client to server: the stream queue</h2>
+<p><code>tunnel_to_stream</code> owns the write half and the <code>StreamMessage</code> queue (<code>tunnelto_server/src/remote.rs:300</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/remote.rs:300
+async fn tunnel_to_stream(
+    subdomain: String,
+    stream_id: StreamId,
+    mut sink: WriteHalf&lt;TcpStream&gt;,
+    mut queue: UnboundedReceiver&lt;StreamMessage&gt;,
+) {
+    loop {
+        let result = queue.next().await;
+
+        let result = if let Some(message) = result {
+            match message {
+                StreamMessage::Data(data) =&gt; Some(data),
+                StreamMessage::TunnelRefused =&gt; {
+                    tracing::debug!(?stream_id, &quot;tunnel refused&quot;);
+                    let _ = sink.write_all(HTTP_TUNNEL_REFUSED_RESPONSE).await;
+                    None
+                }
+                StreamMessage::NoClientTunnel =&gt; {
+                    tracing::info!(%subdomain, ?stream_id, &quot;client tunnel not found&quot;);
+                    let _ = sink.write_all(HTTP_NOT_FOUND_RESPONSE).await;
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        let data = match result {
+            Some(data) =&gt; data,
+            None =&gt; {
+                // …
+                ACTIVE_STREAMS.remove(&amp;stream_id);
+                return;
+            }
+        };
+        // …
+    }
+}
+</code></pre>
+<p><code>Data</code> is written as is. <code>TunnelRefused</code> writes the 500 "Tunnel says: connection refused." response. <code>NoClientTunnel</code> writes the 404. Both error cases take the shutdown branch (<code>// …</code>): <code>shutdown()</code> closes the visitor half (<code>tunnelto_server/src/remote.rs:331</code>), then the task removes the entry at <code>tunnelto_server/src/remote.rs:335</code>.</p>
+<p>A closed queue takes the same branch; the read task calls <code>close_channel</code> only after <code>NoClientTunnel</code> (<code>tunnelto_server/src/remote.rs:258</code>).</p>
+<p>A sink write error returns without removing the entry (<code>tunnelto_server/src/remote.rs:342</code>). The writer task has dropped the visitor write half, so no task can send the rest of the reply, and the entry stays.</p>
+<p><code>TunnelRefused</code> comes from <code>ControlPacket::Refused</code> (<code>tunnelto_server/src/control_server.rs:225</code>).</p>
+<h2>Multi-instance routing</h2>
+<p>The service can run as several instances. A client connects to one, so only that instance holds the host; a visitor can arrive at any instance. The data plane must find the owner before it allocates a stream. The list comes from the Domain Name System (DNS). <code>Config::from_env</code> builds <code>global.{FLY_APP_NAME}.internal</code> (<code>tunnelto_server/src/config.rs:65</code>). On Fly.io, the platform that runs the instances, that name resolves to every instance address in the private network. With <code>FLY_APP_NAME</code> unset, <code>gossip_dns_host</code> is <code>None</code>. <code>Instance::get_instances</code> logs "warning! gossip mode disabled!" and returns an empty list (<code>tunnelto_server/src/network/mod.rs:37</code>). The warning calls DNS discovery "gossip mode"; no gossip protocol runs. An empty list gives 404.</p>
+<p><code>get_instances</code> resolves it with <code>TokioAsyncResolver::tokio_from_system_conf</code> (<code>tunnelto_server/src/network/mod.rs:47</code>), so the private zone must be visible to the host resolver. Each address becomes an instance, and each gets one HTTP query (<code>tunnelto_server/src/network/mod.rs:57</code>):</p>
+<pre><code class="language-rust">// tunnelto_server/src/network/mod.rs:57
+    async fn serves_host(self, host: &amp;str) -&gt; Result&lt;(Instance, ClientId), Error&gt; {
+        let addr = SocketAddr::new(self.ip.clone(), crate::CONFIG.internal_network_port);
+        let url = format!(&quot;http://{}&quot;, addr.to_string());
+        let client = reqwest::Client::new();
+        let response = client
+            .get(url)
+            .timeout(std::time::Duration::from_secs(2))
+            .query(&amp;HostQuery { host: host.to_string() })
+            .send()
+            .await
+            .map_err(|e| {
+                tracing::error!(error=?e, &quot;failed to send a host query&quot;);
+                e
+            })?;
+        let status = response.status();
+        let result: HostQueryResponse = response.json().await?;
+        // …
+        match (status, result.client_id) {
+            (StatusCode::OK, Some(client_id)) =&gt; Ok((self, client_id)),
+            _ =&gt; Err(Error::DoesNotServeHost),
+        }
+    }
+</code></pre>
+<p>The request is <code>GET http://{ip}:{NET_PORT}/?host={name}</code> with a 2-second timeout. A 200 with <code>Some(client_id)</code> is a hit. Any other status whose body parses as <code>HostQueryResponse</code> is <code>DoesNotServeHost</code>. A connect error, timeout, or JSON parse error is <code>Error::Request</code>. The owner answers from its <code>hosts</code> map (<code>tunnelto_server/src/network/server.rs:34</code>).</p>
+<p><code>instance_for_host</code> runs all queries at once (<code>tunnelto_server/src/network/mod.rs:92</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/network/mod.rs:92
+pub async fn instance_for_host(host: &amp;str) -&gt; Result&lt;(Instance, ClientId), Error&gt; {
+    let instances = Instance::get_instances()
+        .await?
+        .into_iter()
+        .map(|i| i.serves_host(host).boxed());
+
+    if instances.len() == 0 {
+        return Err(Error::DoesNotServeHost);
+    }
+
+    let instance = select_ok(instances).await?.0;
+    Ok(instance)
+}
+</code></pre>
+<p><code>select_ok</code> returns the first success; a failure does not cancel the others. If every instance fails, it returns the error of the last future to fail, so completion time, not list order, decides. A parsed answer that is not a hit gives <code>DoesNotServeHost</code> (404); a connect error, timeout, or JSON parse error gives <code>Error::Request</code> (500). The slowest failure wins, so a timeout that outlasts the other failures produces 500.</p>
+<p><code>proxy_stream</code> closes the gap between the visitor socket and the owner (<code>tunnelto_server/src/network/proxy.rs:9</code>).</p>
+<pre><code class="language-rust">// tunnelto_server/src/network/proxy.rs:9
+pub async fn proxy_stream(instance: Instance, mut stream: TcpStream) {
+    let addr = SocketAddr::new(instance.ip, crate::CONFIG.remote_port);
+    let mut instance = match TcpStream::connect(addr).await {
+        Ok(stream) =&gt; stream,
+        // …
+    };
+
+    let (mut i_read, mut i_write) = instance.split();
+    let (mut r_read, mut r_write) = stream.split();
+
+    let _ = futures::future::join(
+        tokio::io::copy(&amp;mut r_read, &amp;mut i_write),
+        tokio::io::copy(&amp;mut i_read, &amp;mut r_write),
+    )
+    .await;
+}
+</code></pre>
+<p>The proxy dials the owner on its public <code>remote_port</code>. The <code>copy</code> loops run with <code>join</code>, not <code>select_ok</code>, so both must finish. If one direction stays open after the other ends, <code>join</code> keeps the task and both sockets alive until it closes. The owner runs the same pipeline on the new socket. Because the first peek consumed nothing, the owner reads the same head bytes and routes them again.</p>
+<div class="mermaid">
+flowchart TD
+    A[&quot;Visitor on instance A&quot;] --&gt; B[&quot;peek 4096 bytes, take Host&quot;]
+    B --&gt; C{&quot;find_by_host(prefix)&quot;}
+    C -- &quot;hit&quot; --&gt; D[&quot;allocate stream, copy locally&quot;]
+    C -- &quot;miss&quot; --&gt; E[&quot;get_instances&quot;]
+    E --&gt; F[&quot;DNS global.FLY_APP_NAME.internal&quot;]
+    F --&gt; G[&quot;GET per IP on NET_PORT, 2 s timeout&quot;]
+    G --&gt; H{&quot;any 200 with client_id?&quot;}
+    H -- &quot;no&quot; --&gt; I[&quot;404, or 500 on network error&quot;]
+    H -- &quot;yes&quot; --&gt; J[&quot;proxy_stream dials owner on remote_port&quot;]
+    J --&gt; K[&quot;instance B repeats the pipeline&quot;]
+    K --&gt; L[&quot;instance B finds the client&quot;]
+
+</div>
+<h2>Aha: the front door is a header, not a protocol</h2>
+<p><strong>Aha:</strong> The data plane inspects the request twice: one <code>httparse</code> pass over the head, and one <code>url::Url</code> parse of the Host value. Neither consumes nor rewrites the bytes. The peek window is 4096 bytes, but a typical head is only a few hundred. After that the tunnel carries an arbitrary byte stream in both directions. A WebSocket upgrade, an event stream, or a binary protocol with an HTTP head all take this path. The server never sees the body, so it cannot mis-parse it. A protocol that does not start with an HTTP/1.x head, or that lacks a Host header, is dropped with no reply, except the health path, which is answered 200 before the Host check. The Host header of the first request decides the owner for the whole connection. An HTTP client can send several requests on one connection, but a later Host change cannot switch tunnels. The check is a routing key, not a security boundary: the allow list, not the header, decides which suffixes can exist.</p>
+<h2>Source map</h2>
+<table><tr><th>File</th><th>Key lines</th><th>What it decides</th></tr><tr><td>`tunnelto_server/src/main.rs`</td><td>86-118</td><td>listeners, accept, task</td></tr><tr><td>`tunnelto_server/src/config.rs`</td><td>50-52, 65-67, 87-89</td><td>allow list, DNS, ports</td></tr><tr><td>`tunnelto_server/src/remote.rs`</td><td>8-30</td><td>raw copy to the control port</td></tr><tr><td>32-122</td><td>peek, lookup, allocation</td></tr><tr><td>124-147</td><td>Host rules</td></tr><tr><td>150-160</td><td>responses</td></tr><tr><td>169-242</td><td>peek, Host</td></tr><tr><td>246-297</td><td>visitor to client</td></tr><tr><td>300-347</td><td>client to visitor</td></tr><tr><td>`tunnelto_server/src/active_stream.rs`</td><td>1-30</td><td>stream, map</td></tr><tr><td>`tunnelto_server/src/connected_clients.rs`</td><td>23-89</td><td>registry, host lookup</td></tr><tr><td>`tunnelto_server/src/network/mod.rs`</td><td>14-27, 37-54</td><td>errors, DNS</td></tr><tr><td>57-105</td><td>query, `select_ok`</td></tr><tr><td>`tunnelto_server/src/network/server.rs`</td><td>7-39</td><td>internal answer</td></tr><tr><td>`tunnelto_server/src/network/proxy.rs`</td><td>6-27</td><td>proxy to the owner</td></tr><tr><td>`tunnelto_server/src/control_server.rs`</td><td>16, 171-186, 190-247</td><td>route, `Init`</td></tr><tr><td>`tunnelto_lib/src/lib.rs`</td><td>119-136, 151-204</td><td>packets, wire</td></tr></table>
+<h2>What to read next</h2>
+<ul><li>The WebSocket side that receives <code>Init</code>, <code>Data</code>, and <code>End</code>: <a href="./04-server-control-plane.html">Server Control Plane</a>.</li><li>The five packet types and the 9-byte header: <a href="./02-wire-protocol.html">Wire Protocol</a>.</li><li>The client that opens the local connection: <a href="./03-client.html">Client</a>.</li><li>Ports, Transport Layer Security (TLS), and the limits of the host check: <a href="./07-operations-and-security.html">Operations and Security</a>.</li></ul>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>
