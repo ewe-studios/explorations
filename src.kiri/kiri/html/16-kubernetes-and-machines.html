@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kubernetes and Linux Machines -- kiri</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/kiri/docs</span>
+    <div class="nav-actions">
+      <a href="13-builds-and-buildkit.html" class="nav-breadcrumb">Builds and BuildKit</a><a href="14-native-window.html" class="nav-breadcrumb">The Native Window</a><a href="15-share.html" class="nav-breadcrumb">Share</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="15-share.html" class="nav-btn" title="Previous: Share">← prev</a>
+      <a href="17-windows-wsl.html" class="nav-btn nav-btn-next" title="Next: Windows and WSL 2">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Kubernetes and Linux Machines</h1>
+<p>Kiri has one container engine, the part of Kiri that runs containers. The Kubernetes (K8s) cluster and the Linux machines use that engine. They are not two more engines. <code>kiri k8s start</code> runs one node of the Kubernetes Distribution (k3s) in a container (<code>crates/kiri/src/k8s.rs:688-787</code>). <code>kiri machine create</code> runs a long-lived Linux system with the caller's account, user identifier, passwordless sudo and host home folder at the same path (<code>crates/kiri/src/machine.rs:195-278</code>). Both are ordinary containers with a label. Start, stop, logs, exec, port forwarding and the window therefore serve them with no second supervisor.</p>
+<h2>1. Two features, one engine</h2>
+<p>The node container has the name <code>kiri-k8s</code> and the label <code>dev.kiri.k8s</code> (<code>crates/kiri/src/k8s.rs:20</code>, <code>crates/kiri/src/k8s.rs:742</code>). Its state lives in the volume <code>kiri-k8s</code>, mounted at <code>/var/lib/rancher/k3s</code> (<code>crates/kiri/src/k8s.rs:21</code>, <code>crates/kiri/src/k8s.rs:472-479</code>). A machine has the container name <code>machine-NAME</code> and the label <code>dev.kiri.machine</code> (<code>crates/kiri/src/machine.rs:16</code>, <code>crates/kiri/src/machine.rs:29-31</code>).</p>
+<p>Both use the same create, start, stop, inspect and exec routes (<code>crates/kiri/src/k8s.rs:732-757</code>, <code>crates/kiri/src/machine.rs:262-263</code>).</p>
+<p>Two names keep two Kiris apart. <code>crate::flavor::CONTEXT</code> is <code>kiri</code> or <code>kiri-dev</code> (<code>crates/kiri/src/flavor.rs:95</code>). <code>crate::flavor::STATE</code> is <code>.kiri</code> or <code>.kiri-dev</code>, and the cluster's settings file is <code><state>/k8s.json</code> (<code>crates/kiri/src/k8s.rs:116-118</code>).</p>
+<h2>2. The Kubernetes command surface</h2>
+<p>The dispatcher matches the first argument (<code>crates/kiri/src/k8s.rs:505-546</code>). <code>--use</code> and <code>--json</code> are found anywhere in the argument list (<code>crates/kiri/src/k8s.rs:528</code>).</p>
+<table><tr><th>Command</th><th>Flags</th><th>Effect</th><th>Source</th></tr><tr><td>`kiri k8s start`</td><td>`--use`</td><td>Create the node if missing, start it, wait for Ready, write the context. `--use` makes `kiri` current</td><td>`crates/kiri/src/k8s.rs:530`, `crates/kiri/src/k8s.rs:688-787`</td></tr><tr><td>`kiri k8s stop`</td><td>none</td><td>Stop the node. A `304` is success. The volume keeps the state</td><td>`crates/kiri/src/k8s.rs:531-540`</td></tr><tr><td>`kiri k8s status`</td><td>`--json`</td><td>One summary line, or one JavaScript Object Notation (JSON) object</td><td>`crates/kiri/src/k8s.rs:541`, `crates/kiri/src/k8s.rs:1053-1081`</td></tr><tr><td>`kiri k8s delete`</td><td>none</td><td>Remove the container, volume, private kubectl Configuration (kubeconfig) and kubectl entry</td><td>`crates/kiri/src/k8s.rs:1083-1097`</td></tr><tr><td>`kiri k8s set`</td><td>see below</td><td>Save the settings and recreate a running node</td><td>`crates/kiri/src/k8s.rs:398-429`</td></tr></table>
+<table><tr><th>`set` flag</th><th>Effect</th><th>Source</th></tr><tr><td>`--lan on\</td><td>off`</td><td>Bind the Application Programming Interface (API) server and `LoadBalancer` services on every interface (`on`, `true`, `1`) or on `127.0.0.1`</td><td>`crates/kiri/src/k8s.rs:199-203`</td></tr><tr><td>`--tls-san NAME,…`</td><td>Replace the extra certificate names with a validated list</td><td>`crates/kiri/src/k8s.rs:204-210`</td></tr><tr><td>`--port N`</td><td>Ask for host port `N`, at least 1024. `6443` is stored as unset, the default</td><td>`crates/kiri/src/k8s.rs:211-219`, `crates/kiri/src/k8s.rs:112-114`</td></tr><tr><td>`--version TAG\</td><td>default`</td><td>Use `rancher/k3s:TAG`. `default` or empty resets to `v1.37.1-k3s1`</td><td>`crates/kiri/src/k8s.rs:220-236`, `crates/kiri/src/k8s.rs:16-18`</td></tr><tr><td>`--k3s-arg ARG`</td><td>Append one `k3s server` argument. At most 64 values, each at most 512 bytes</td><td>`crates/kiri/src/k8s.rs:237-254`, `crates/kiri/src/k8s.rs:57-59`</td></tr><tr><td>`--clear-k3s-args`</td><td>Empty the extra argument list</td><td>`crates/kiri/src/k8s.rs:255-256`</td></tr></table>
+<p><code>apply_set_args</code> edits a clone, so a bad value changes nothing (<code>crates/kiri/src/k8s.rs:193-266</code>). A settings file that cannot be parsed is an error, not a replacement (<code>crates/kiri/src/k8s.rs:130-150</code>). A running node with changed settings is recreated. A stopped node takes them at its next start. With no node, they wait for the first <code>start</code> (<code>crates/kiri/src/k8s.rs:410-428</code>).</p>
+<h2>3. A cluster start, step by step</h2>
+<div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant C as kiri k8s start
+  participant E as Kiri engine
+  participant N as kiri-k8s container
+  participant K as kubectl config file
+  U-&gt;&gt;C: kiri k8s start
+  C-&gt;&gt;E: GET containers kiri-k8s json
+  E--&gt;&gt;C: missing or existing state
+  alt node is missing
+    C-&gt;&gt;E: pull rancher k3s image
+    C-&gt;&gt;E: create volume kiri-k8s
+    C-&gt;&gt;E: create node with privileged options
+  end
+  C-&gt;&gt;E: POST containers kiri-k8s start
+  loop every 1 s, up to 180 s
+    C-&gt;&gt;N: exec kubectl get nodes
+    N--&gt;&gt;C: node status column
+  end
+  C-&gt;&gt;N: read the k3s kubeconfig
+  C-&gt;&gt;K: install context kiri, current only on --use or a new file
+  C--&gt;&gt;U: Kubernetes is ready in N s
+
+</div>
+<p>When the node exists, the start rebuilds the settings label and compares it with the node's (<code>crates/kiri/src/k8s.rs:431-450</code>). A node with other settings, or one not running, is removed and made again; the volume keeps the state (<code>crates/kiri/src/k8s.rs:697-720</code>).</p>
+<p>When the node is missing, the start asks for a free port. The asked-for port is the configured one, or <code>6443</code>. <code>pick_port</code> tries that port and the next 20 (<code>crates/kiri/src/k8s.rs:53-55</code>, <code>crates/kiri/src/k8s.rs:102-110</code>). It pulls <code>rancher/k3s:<tag></code>, creates the volume, creates the container and starts it (<code>crates/kiri/src/k8s.rs:729-757</code>).</p>
+<p>Readiness is not a sleep. The start runs <code>kubectl get nodes --no-headers</code> inside the node, with <code>timeout -s KILL 20</code>, and accepts the answer when the second column is <code>Ready</code> (<code>crates/kiri/src/k8s.rs:676-679</code>). It polls every second and gives up after 180 seconds (<code>crates/kiri/src/k8s.rs:669-686</code>). The same loop stops early when the node exits or crash-loops. It compares <code>RestartCount</code> with the value at the start (<code>crates/kiri/src/k8s.rs:556-570</code>, <code>crates/kiri/src/k8s.rs:615-655</code>).</p>
+<p>The readiness time is measured. A successful start prints the elapsed seconds (<code>crates/kiri/src/k8s.rs:785</code>). The project documentation states the usual result: "ready in about 20 s" (<code>README.md:137</code>) and "ready in ~20 s" (<code>docs/features.md:138-139</code>).</p>
+<h2>4. The k3s container</h2>
+<p>It is one privileged container with a restart policy. The body is at <code>crates/kiri/src/k8s.rs:738-751</code>:</p>
+<pre><code class="language-rust">let body = json!({
+    &quot;Image&quot;: cfg.image(),
+    &quot;Cmd&quot;: cmd,
+    &quot;Hostname&quot;: &quot;kiri&quot;,
+    &quot;Labels&quot;: {&quot;dev.kiri.k8s&quot;: &quot;1&quot;, PORT_LABEL: port.to_string(), CONFIG_LABEL: made_with_for(&amp;cfg, zfs)},
+    &quot;ExposedPorts&quot;: {&quot;6443/tcp&quot;: {}},
+    &quot;HostConfig&quot;: {
+        &quot;Privileged&quot;: true,
+        &quot;Tmpfs&quot;: {&quot;/run&quot;: &quot;&quot;, &quot;/var/run&quot;: &quot;&quot;},
+        &quot;Binds&quot;: binds_for(zfs),
+        &quot;PortBindings&quot;: {&quot;6443/tcp&quot;: [{&quot;HostIp&quot;: if cfg.lan { &quot;0.0.0.0&quot; } else { &quot;127.0.0.1&quot; }, &quot;HostPort&quot;: port.to_string()}]},
+        &quot;RestartPolicy&quot;: {&quot;Name&quot;: &quot;unless-stopped&quot;},
+    },
+});
+</code></pre>
+<p><code>Privileged</code> is true because the node starts a container runtime and kubelet inside the container. It must set cgroups, mount filesystems and make network namespaces for pods. <code>/run</code> and <code>/var/run</code> are tmpfs, so the node has a writable runtime directory. The binds are the state volume and the host folders (<code>crates/kiri/src/k8s.rs:472-479</code>). The host folders are <code>/Users</code> and <code>/Volumes</code> on macOS, and <code>/home</code>, <code>/mnt</code> and <code>/media</code> on Linux (<code>crates/kiri/src/k8s.rs:457</code>), so a pod <code>hostPath</code> names a host file directly. <code>Hostname</code> is <code>kiri</code>, the node name. The restart policy is <code>unless-stopped</code>, not <code>always</code> (<code>crates/kiri/src/k8s.rs:749</code>). The labels keep the port of a stopped node and the settings it was made with (<code>crates/kiri/src/k8s.rs:80-89</code>, <code>crates/kiri/src/k8s.rs:431-450</code>).</p>
+<p>The command vector is at <code>crates/kiri/src/k8s.rs:312-336</code>:</p>
+<pre><code class="language-rust">pub(crate) fn server_cmd_for(cfg: &amp;Config, zfs: bool) -&gt; Vec&lt;String&gt; {
+    let mut cmd: Vec&lt;String&gt; = [
+        &quot;server&quot;,
+        &quot;--disable&quot;,
+        &quot;traefik&quot;,
+        &quot;--tls-san&quot;,
+        &quot;127.0.0.1&quot;,
+        &quot;--tls-san&quot;,
+        &quot;localhost&quot;,
+        &quot;--write-kubeconfig-mode&quot;,
+        &quot;644&quot;,
+    ]
+    .map(String::from)
+    .to_vec();
+    for name in cfg.tls_san.iter().filter(|n| valid_san(n)) {
+        cmd.extend([&quot;--tls-san&quot;.to_owned(), name.clone()]);
+    }
+    if zfs &amp;&amp; !has_kubelet_root_dir(&amp;cfg.k3s_args) {
+        cmd.push(ZFS_KUBELET_ROOT_ARG.to_owned());
+    }
+    for arg in cfg.k3s_args.iter().filter(|a| valid_k3s_arg(a)) {
+        cmd.push(arg.clone());
+    }
+    cmd
+}
+</code></pre>
+<p>The node runs <code>k3s server</code> with Traefik disabled. The certificate always covers <code>127.0.0.1</code> and <code>localhost</code>. The kubeconfig inside the node is mode 644, so the host can read it with exec. Custom arguments come last, so a caller can override a default. The <code>zfs</code> flag means the volume folder is on ZFS; it adds a kubelet root directory and a <code>:nocopy</code> bind (<code>crates/kiri/src/k8s.rs:268-289</code>).</p>
+<h2>5. The kubectl configuration file</h2>
+<p>The cluster's own kubeconfig file is inside the node at <code>/etc/rancher/k3s/k3s.yaml</code> (<code>crates/kiri/src/k8s.rs:790-796</code>). Kiri reads it with exec, so the host needs no kubectl. It writes two copies. The private copy is <code><state>/kubeconfig</code>, <code>~/.kiri/kubeconfig</code> for Kiri, mode 0600 (<code>crates/kiri/src/k8s.rs:965-970</code>). The shared copy is the user's kubectl file: the first path in <code>KUBECONFIG</code>, else <code>.kube/config</code> in the home folder (<code>crates/kiri/src/kubeconfig.rs:26-40</code>).</p>
+<p>The k3s file is renamed. The certificate authority data and the client certificate stay as k3s wrote them (<code>crates/kiri/src/kubeconfig.rs:44-61</code>):</p>
+<pre><code class="language-rust">pub fn from_k3s(raw: &amp;str, name: &amp;str, port: u16) -&gt; String {
+    raw.lines()
+        .map(|l| {
+            let t = l.trim_start();
+            let indent = &amp;l[..l.len() - t.len()];
+            match t {
+                &quot;name: default&quot; | &quot;- name: default&quot; =&gt; l.replace(&quot;default&quot;, name),
+                &quot;cluster: default&quot; | &quot;user: default&quot; =&gt; format!(&quot;{indent}{}&quot;, t.replace(&quot;default&quot;, name)),
+                &quot;current-context: default&quot; =&gt; format!(&quot;current-context: {name}&quot;),
+                // The node&#x27;s own port, published on the host&#x27;s `port`.
+                t if t.starts_with(&quot;server: https://127.0.0.1:&quot;) =&gt; format!(&quot;{indent}server: https://127.0.0.1:{port}&quot;),
+                _ =&gt; l.to_owned(),
+            }
+        })
+        .collect::&lt;Vec&lt;_&gt;&gt;()
+        .join(&quot;\n&quot;)
+        + &quot;\n&quot;
+}
+</code></pre>
+<p><code>merge</code> keeps every top-level key and every list item not named <code>kiri</code>, and puts Kiri's three items in place (the cluster, user and context) (<code>crates/kiri/src/kubeconfig.rs:278-340</code>). A user context is never overwritten. The current context changes only on request:</p>
+<pre><code class="language-rust">if top.key == &quot;current-context&quot; &amp;&amp; use_context {
+    out.push(format!(&quot;current-context: {name}&quot;));
+    out.extend(top.lines[1..].iter().map(|l| l.to_string()));
+    current = true;
+    continue;
+}
+</code></pre>
+<p>The old item with the same name is dropped by this filter (<code>crates/kiri/src/kubeconfig.rs:320</code>):</p>
+<pre><code class="language-rust">let kept: Vec&lt;&amp;Vec&lt;&amp;str&gt;&gt; = items.iter().filter(|i| item_name(i, dash) != Some(name)).collect();
+</code></pre>
+<p>A JSON or multi-document file is refused, never rewritten (<code>crates/kiri/src/kubeconfig.rs:258-263</code>, <code>crates/kiri/src/kubeconfig.rs:169-200</code>). Indentation and Windows line endings are kept (<code>crates/kiri/src/kubeconfig.rs:265-274</code>).</p>
+<p><code>--use</code> is the only switch that moves <code>current-context</code>. A new file gets <code>kiri</code> as current, because the file did not exist. An existing file keeps the user's context unless <code>--use</code> is present (<code>crates/kiri/src/kubeconfig.rs:304-337</code>, <code>crates/kiri/src/kubeconfig.rs:469-475</code>). <code>kiri k8s delete</code> removes the three items and clears the context if it was <code>kiri</code> (<code>crates/kiri/src/kubeconfig.rs:344-379</code>, <code>crates/kiri/src/k8s.rs:1093-1094</code>).</p>
+<p>After an engine restart, a background hook at daemon start installs the context again (<code>crates/kiri/src/k8s.rs:986-1041</code>, <code>crates/kiri/src/daemon/mod.rs:336</code>).</p>
+<h2>6. Certificate names, ports and the local network</h2>
+<p><code>--tls-san</code> adds a name to the server certificate. A value is an Internet Protocol (IP) address or a Domain Name System (DNS) name, and <code>*.</code> is allowed. <code>127.0.0.1</code> and <code>localhost</code> are always present.</p>
+<p><code>--port</code> sets the host port only. The API server listens on <code>6443</code> inside the node, and the container publishes <code>6443/tcp</code> on the chosen host port (<code>crates/kiri/src/k8s.rs:53</code>, <code>crates/kiri/src/k8s.rs:742-748</code>). If the port is taken, the node takes the next free one and the kubeconfig gets the live port (<code>crates/kiri/src/k8s.rs:782-785</code>). A stopped node keeps its port in the label, and a restart moves it only if something else took it (<code>crates/kiri/src/k8s.rs:80-89</code>, <code>crates/kiri/src/k8s.rs:702-718</code>).</p>
+<p><code>--lan</code> changes the address from <code>127.0.0.1</code> to <code>0.0.0.0</code> (<code>crates/kiri/src/k8s.rs:748</code>). The daemon uses the same setting for LoadBalancer services, so their host ports also move to every interface (<code>crates/kiri/src/daemon/engine.rs:2362</code>, <code>crates/kiri/src/daemon/engine.rs:2367-2370</code>).</p>
+<p>The security consequence follows from the address. With the default, only programs on this computer reach the API server and the published services. With <code>--lan</code>, every computer on the local network reaches them. The client certificate is still necessary for the API server, and it is cluster administrator access. The published LoadBalancer services need no certificate at all. Use <code>--lan</code> only on a trusted network. A settings change recreates the node, and the cluster state stays (<code>crates/kiri/src/k8s.rs:426-428</code>).</p>
+<h2>7. LoadBalancer services on localhost</h2>
+<p>A Service of type <code>LoadBalancer</code> is a Load Balancer (LB) service. It gets its port on the host. The engine keeps three fields (<code>crates/kiri/src/daemon/engine.rs:1738-1746</code>):</p>
+<pre><code class="language-rust">    /// Kubernetes LoadBalancer services published on the Mac&#x27;s localhost:
+    /// (port, protocol) → its forward.
+    k8s_lb: Mutex&lt;HashMap&lt;(u16, String), super::ports::Forwards&gt;&gt;,
+    /// The cluster&#x27;s pod and service ranges routed to the node, in which VM
+    /// (its link&#x27;s address) and through which node address.
+    k8s_routes: Mutex&lt;Option&lt;(usize, [u8; 4])&gt;&gt;,
+    /// Shares of Kubernetes services and pods: the Mac port → its forward
+    /// to a cluster address. They go when the cluster does.
+    k8s_fwd: Mutex&lt;HashMap&lt;u16, super::ports::Forwards&gt;&gt;,
+</code></pre>
+<p><code>start_k8s_lb</code> runs one thread for the engine's life. It sleeps 3 seconds per round, finds the running container with the <code>dev.kiri.k8s</code> label, and asks its node for the LoadBalancer ports with a jsonpath query (<code>crates/kiri/src/daemon/engine.rs:2331-2360</code>). Each wanted port and protocol without a forward gets one. The forward binds the host port equal to the service port and targets the node address (<code>crates/kiri/src/daemon/engine.rs:2372-2384</code>):</p>
+<pre><code class="language-rust">let b = super::ports::Binding { container_port: port, proto: proto.clone(), host_ip: host_ip.into(), host_port: port };
+match super::ports::start(vm.clone(), &amp;format!(&quot;lb-{port}-{proto}&quot;), &amp;[b], ip) {
+</code></pre>
+<p>It is the same forwarder as <code>docker run -p</code> (<code>crates/kiri/src/daemon/ports.rs:972-974</code>). Forwards of services that are gone are dropped, and a new binding address rebinds them all (<code>crates/kiri/src/daemon/engine.rs:2367-2371</code>). When the node stops, every forward and share is cleared (<code>crates/kiri/src/daemon/engine.rs:2339-2349</code>).</p>
+<div class="mermaid">
+flowchart TD
+  A[Client on the host connects to localhost port 8080] --&gt; B[Forward bound on 127.0.0.1 port 8080]
+  B --&gt; C[Guest relay inside the VM]
+  C --&gt; D[Node container address port 8080]
+  D --&gt; E[k3s service load balancer]
+  E --&gt; F[kube-proxy on the node]
+  F --&gt; G[Pod]
+  H[k8s_lb map keyed by port and protocol] -.-&gt; B
+  I[kubectl get svc inside the node every 3 s] -.-&gt; H
+
+</div>
+<p>The Kubernetes ranges are routed too. <code>K8S_RANGES</code> is <code>10.42.0.0/16</code> for pods and <code>10.43.0.0/16</code> for services (<code>crates/kiri/src/daemon/engine.rs:1802-1811</code>). <code>route_k8s</code> installs both routes to the node address, once per Virtual Machine (VM) and node pair (<code>crates/kiri/src/daemon/engine.rs:2392-2409</code>). These routes carry a ClusterIP packet from the host to the node, where kube-proxy forwards it to a pod; a share of a service or pod needs this. <code>POST /kiri/k8s/forward</code> opens such a forward, and <code>DELETE /kiri/k8s/forward/{port}</code> closes it (<code>crates/kiri/src/daemon/api.rs:234-236</code>). See <a href="15-share.html">15-share.md</a>.</p>
+<h2>8. The status object</h2>
+<p><code>kiri k8s status --json</code> prints one object, built at <code>crates/kiri/src/k8s.rs:383-394</code>:</p>
+<pre><code class="language-rust">serde_json::json!({
+    &quot;state&quot;: info.map(|i| i[&quot;State&quot;][&quot;Status&quot;].as_str().unwrap_or(&quot;unknown&quot;)),
+    &quot;version&quot;: info.map_or_else(|| cfg.version_tag(), |i| node_version(i, cfg)),
+    &quot;port&quot;: info.map(|i| bound_port(i).unwrap_or(API_PORT)),
+    &quot;requested_port&quot;: cfg.api_port(),
+    &quot;lan&quot;: cfg.lan,
+    &quot;tls_san&quot;: cfg.tls_san,
+    &quot;k3s_args&quot;: cfg.k3s_args,
+    &quot;context&quot;: CONTEXT.get(),
+})
+</code></pre>
+<p><code>state</code> is the container's <code>State.Status</code>, such as <code>running</code> or <code>exited</code>. <code>version</code> is the running image tag, else the configured tag. <code>port</code> is the live host port, and <code>requested_port</code> is the configured port, <code>6443</code> by default. <code>context</code> is <code>kiri</code> or <code>kiri-dev</code>. With no node, <code>state</code> and <code>port</code> are <code>null</code> (<code>crates/kiri/src/k8s.rs:1383-1385</code>). The human line has the same data, plus a note when the port moved (<code>crates/kiri/src/k8s.rs:352-370</code>).</p>
+<h2>9. Linux machines</h2>
+<p><code>kiri machine create NAME [--distro D] [--image IMAGE] [--systemd]</code> makes one container that stays up. The default is <code>ubuntu</code> (<code>crates/kiri/src/machine.rs:70</code>). Seven names are known (<code>crates/kiri/src/machine.rs:18-27</code>):</p>
+<table><tr><th>Name</th><th>Image</th></tr><tr><td>`ubuntu`</td><td>`ubuntu:24.04`</td></tr><tr><td>`debian`</td><td>`debian:trixie`</td></tr><tr><td>`alpine`</td><td>`alpine:3.22`</td></tr><tr><td>`fedora`</td><td>`fedora:42`</td></tr><tr><td>`arch`</td><td>`archlinux:latest`</td></tr><tr><td>`rocky`</td><td>`rockylinux:9`</td></tr><tr><td>`opensuse`</td><td>`opensuse/tumbleweed:latest`</td></tr></table>
+<p>Any other <code>--image</code> value is a full reference (<code>crates/kiri/src/machine.rs:141-165</code>). Kiri probes <code>GET /images/{ref}/json</code> and pulls only on <code>404</code>, as <code>docker run --pull=missing</code> does (<code>crates/kiri/src/machine.rs:167-193</code>). A machine name has letters, digits and dashes, and does not start with a dash (<code>crates/kiri/src/machine.rs:256-258</code>).</p>
+<p>The account is the caller's, and the home is the host home at the same path (<code>crates/kiri/src/machine.rs:99-115</code>):</p>
+<pre><code class="language-rust">fn user() -&gt; (String, u32, u32) {
+    // SAFETY: getuid/getgid cannot fail.
+    let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
+    let name = if uid == 0 { &quot;root&quot;.to_owned() } else { std::env::var(&quot;USER&quot;).ok().filter(|u| !u.is_empty()).unwrap_or_else(|| &quot;user&quot;.to_owned()) };
+    (name, uid, gid)
+}
+
+const HOMES: &amp;str = if cfg!(target_os = &quot;macos&quot;) { &quot;/Users&quot; } else { &quot;/home&quot; };
+
+fn home(user: &amp;str) -&gt; String {
+    if user == &quot;root&quot; { &quot;/root&quot;.to_owned() } else { format!(&quot;{HOMES}/{user}&quot;) }
+}
+</code></pre>
+<p>The machine spec is at <code>crates/kiri/src/machine.rs:219-238</code>:</p>
+<pre><code class="language-rust">let mut body = json!({
+    &quot;Image&quot;: image,
+    &quot;Cmd&quot;: [&quot;/bin/sh&quot;, &quot;-c&quot;, init],
+    &quot;Hostname&quot;: name,
+    &quot;Labels&quot;: {LABEL: name},
+    &quot;HostConfig&quot;: {
+        &quot;Binds&quot;: [format!(&quot;{HOMES}:{HOMES}&quot;)],
+        &quot;RestartPolicy&quot;: {&quot;Name&quot;: &quot;unless-stopped&quot;},
+        &quot;CapAdd&quot;: [&quot;NET_ADMIN&quot;, &quot;SYS_PTRACE&quot;],
+    },
+});
+if systemd {
+    body[&quot;StopSignal&quot;] = &quot;SIGRTMIN+3&quot;.into();
+    body[&quot;Env&quot;] = json!([&quot;container=docker&quot;]);
+    body[&quot;HostConfig&quot;][&quot;Privileged&quot;] = true.into();
+    body[&quot;HostConfig&quot;][&quot;Tmpfs&quot;] = json!({&quot;/run&quot;: &quot;exec&quot;, &quot;/run/lock&quot;: &quot;&quot;, &quot;/tmp&quot;: &quot;exec&quot;});
+}
+</code></pre>
+<p>The bind of <code>HOMES</code> at the same path makes the machine's home the host home. The first command creates the user and the sudo rule (<code>crates/kiri/src/machine.rs:200-211</code>). If the image has a user with the same user identifier, as Ubuntu's <code>ubuntu</code> does at 1000, that account is renamed to the caller's name. The sudo rule is one line:</p>
+<pre><code class="language-sh">mkdir -p /etc/sudoers.d &amp;&amp; echo &#x27;{user} ALL=(ALL) NOPASSWD:ALL&#x27; &gt; /etc/sudoers.d/kiri &amp;&amp; chmod 440 /etc/sudoers.d/kiri
+</code></pre>
+<p>A machine stays alive two ways. Without <code>--systemd</code>, it traps <code>TERM</code> and <code>INT</code> and sleeps in a loop (<code>crates/kiri/src/machine.rs:215-217</code>):</p>
+<pre><code class="language-sh">trap &#x27;exit 0&#x27; TERM INT
+while :; do sleep 3600 &amp; wait $!; done
+</code></pre>
+<p>With <code>--systemd</code>, it starts systemd as process identifier 1, and installs systemd first when the image has none (<code>crates/kiri/src/machine.rs:212-214</code>). The extra settings give systemd its own cgroup tree, writable <code>/run</code> and <code>/tmp</code> with <code>exec</code>, the <code>container=docker</code> marker, and <code>SIGRTMIN+3</code> as the stop signal.</p>
+<p><code>create_with</code> starts the container, then waits up to 300 steps of 0.1 seconds for <code>id -u USER</code> to succeed (<code>crates/kiri/src/machine.rs:262-269</code>). Without that wait, a shell straight after create failed with "unknown user" on Fedora.</p>
+<h2>10. The machine lifecycle</h2>
+<div class="mermaid">
+stateDiagram-v2
+  [*] --&gt; Running: machine create
+  Running --&gt; Stopped: machine stop
+  Stopped --&gt; Running: machine start
+  Running --&gt; Running: machine restart
+  Running --&gt; [*]: machine delete
+  Stopped --&gt; [*]: machine delete
+
+</div>
+<p><code>list</code> and <code>ls</code> read the container list with the label filter. <code>--json</code> gives <code>name</code>, <code>image</code>, <code>state</code> and <code>status</code> per machine (<code>crates/kiri/src/machine.rs:280-302</code>).</p>
+<p><code>start</code>, <code>stop</code> and <code>restart</code> send one request to <code>/containers/machine-NAME/{verb}</code>. A <code>304</code> means the wanted state is already there, and it is success (<code>crates/kiri/src/machine.rs:79-88</code>). <code>delete</code> and <code>rm</code> remove the container with <code>?force=1&v=1</code>. A removed container loses its writable layer and its anonymous volumes (<code>crates/kiri/src/machine.rs:89-94</code>).</p>
+<p><code>docker container prune</code> skips containers with the <code>dev.kiri.machine</code> label (<code>crates/kiri/src/daemon/ops.rs:386-389</code>).</p>
+<p><code>kiri machine shell NAME [-- CMD...]</code> opens a login shell as the caller's user. It uses the docker command line tool with <code>DOCKER_HOST</code> set to Kiri's socket and <code>DOCKER_CONTEXT</code> removed, so a second Kiri's machines do not answer "No such container" (<code>crates/kiri/src/machine.rs:311-322</code>):</p>
+<pre><code class="language-rust">c.env(&quot;DOCKER_HOST&quot;, format!(&quot;unix://{}&quot;, client::socket()?.display())).env_remove(&quot;DOCKER_CONTEXT&quot;);
+let tty = unsafe { libc::isatty(0) } == 1;
+c.args([&quot;exec&quot;, if tty { &quot;-it&quot; } else { &quot;-i&quot; }, &quot;-u&quot;, &amp;user, &quot;-w&quot;, &amp;cwd, &quot;-e&quot;, &amp;format!(&quot;HOME={home}&quot;), &amp;container(name)]);
+if cmd.is_empty() {
+    c.args([&quot;sh&quot;, &quot;-c&quot;, &quot;exec $(command -v bash || command -v sh) -l&quot;]);
+} else {
+    c.args(cmd);
+}
+</code></pre>
+<p>The working directory is the same path as on the host under <code>HOMES</code>, else the home (<code>crates/kiri/src/machine.rs:315</code>). Without a command, the shell is bash when present, else <code>sh</code>. The <code>--</code> split keeps <code>kiri machine shell dev -- ls --help</code> from reading as help for <code>kiri machine</code> (<code>crates/kiri/src/machine.rs:42-52</code>, <code>crates/kiri/src/machine.rs:74-78</code>). The window terminal is in <a href="14-native-window.html">14-native-window.md</a>.</p>
+<h2>11. The window</h2>
+<p>The window's Kubernetes page and machine rows read the same data as the command line.</p>
+<p>The Kubernetes page does not start the cluster itself; its buttons run the command. It reads <code>/containers/kiri-k8s/json</code> and reports <code>absent</code> for a <code>404</code> (<code>crates/kiri/src/ui/k8s.rs:190-196</code>). For a running node it runs kubectl inside the container, with a 30-second kill timeout (<code>crates/kiri/src/ui/k8s.rs:221-229</code>). The list call is <code>kubectl get pods,services --all-namespaces -o json</code>, reduced to pod and service rows (<code>crates/kiri/src/ui/k8s.rs:285-293</code>, <code>crates/kiri/src/ui/k8s_items.rs:17-60</code>). A pod row carries the status <code>kubectl get pods</code> prints (<code>crates/kiri/src/ui/k8s_items.rs:62-106</code>).</p>
+<p>The page's actions are the command itself. <code>start</code>, <code>stop</code>, <code>deletecluster</code> and <code>set</code> spawn a child process of the same binary, and each output line becomes page progress (<code>crates/kiri/src/ui/k8s.rs:328-389</code>). Settings sends <code>set</code> with <code>--lan</code>, <code>--tls-san</code>, <code>--port</code>, <code>--version</code> and <code>--k3s-arg</code> or <code>--clear-k3s-args</code> (<code>crates/kiri/src/ui/k8s.rs:59-81</code>).</p>
+<p>Machines have no separate page. A machine is a container row. The window reads <code>/containers/json?all=1</code> (<code>crates/kiri/src/ui/mod.rs:1567</code>) and filters out only probe containers and BuildKit workers (<code>crates/kiri/src/ui/index.html:8786</code>). The row shows <code>machine-NAME</code>, the image and the status, and the detail view shows the labels. <code>kiri machine list</code> filters that same list.</p>
+<h2>12. Aha: one supervisor</h2>
+<p><strong>Aha:</strong> the Kubernetes cluster is a container with the restart policy <code>unless-stopped</code> (<code>crates/kiri/src/k8s.rs:749</code>), and a machine has the same policy (<code>crates/kiri/src/machine.rs:226</code>). Kiri therefore needs no second supervisor. The engine starts them, stops them, restarts them after a failure and reports their state, as for any container.</p>
+<p>Logs use the same path: the cluster's error message tells the user to run <code>docker --context kiri logs kiri-k8s</code> (<code>crates/kiri/src/k8s.rs:604</code>, <code>crates/kiri/src/k8s.rs:650</code>). Exec serves status, readiness, kubeconfig, manifest sync and the window (<code>crates/kiri/src/k8s.rs:676-679</code>, <code>crates/kiri/src/ui/k8s.rs:200-215</code>). A LoadBalancer service uses the ordinary published-port forwarder, so it gets the same binding code, error text and teardown (<code>crates/kiri/src/daemon/engine.rs:2377</code>). Stop and start tolerate a <code>304</code>, and delete uses the ordinary remove route (<code>crates/kiri/src/k8s.rs:534-537</code>, <code>crates/kiri/src/k8s.rs:754-757</code>, <code>crates/kiri/src/k8s.rs:1085</code>).</p>
+<p>A separate supervisor would bring its own state machine, log buffer, port forwarder and crash handling. Each would need a second set of fixes. Because both are containers, one loop detects a crash loop through <code>RestartCount</code> and the last log lines (<code>crates/kiri/src/k8s.rs:556-570</code>, <code>crates/kiri/src/k8s.rs:615-655</code>). The cluster inherits container rules: it needs <code>Privileged</code> for its nested runtime, and the host folders it binds must exist. That cost is explicit in one container body (<code>crates/kiri/src/k8s.rs:738-751</code>), not spread across a second subsystem.</p>
+<h2>Source map</h2>
+<table><tr><th>Claim</th><th>Source</th></tr><tr><td>cluster as one k3s container, volume and context</td><td>`crates/kiri/src/k8s.rs:1-5`, `crates/kiri/src/k8s.rs:16-21`</td></tr><tr><td>machine as one long-lived container</td><td>`crates/kiri/src/machine.rs:1-7`, `crates/kiri/src/machine.rs:16-31`</td></tr><tr><td>`Config` fields and defaults</td><td>`crates/kiri/src/k8s.rs:34-61`</td></tr><tr><td>dispatch of start, stop, status, delete, set</td><td>`crates/kiri/src/k8s.rs:505-546`</td></tr><tr><td>start sequence, pull, volume, create, start</td><td>`crates/kiri/src/k8s.rs:688-787`</td></tr><tr><td>k3s command vector</td><td>`crates/kiri/src/k8s.rs:312-336`</td></tr><tr><td>node binds and host folders</td><td>`crates/kiri/src/k8s.rs:457-491`</td></tr><tr><td>privileged body and restart policy</td><td>`crates/kiri/src/k8s.rs:738-751`</td></tr><tr><td>readiness, timeout, crash detection</td><td>`crates/kiri/src/k8s.rs:277`, `crates/kiri/src/k8s.rs:556-686`</td></tr><tr><td>"about 20 s" in the documentation</td><td>`README.md:137`, `docs/features.md:138-139`</td></tr><tr><td>kubeconfig path and `KUBECONFIG`</td><td>`crates/kiri/src/kubeconfig.rs:26-40`</td></tr><tr><td>rename and port rewrite</td><td>`crates/kiri/src/kubeconfig.rs:44-61`</td></tr><tr><td>merge, user items, `--use`</td><td>`crates/kiri/src/kubeconfig.rs:278-340`</td></tr><tr><td>LB fields, forwarder, ranges, routes</td><td>`crates/kiri/src/daemon/engine.rs:1738-1746`, `crates/kiri/src/daemon/engine.rs:1802-1811`, `crates/kiri/src/daemon/engine.rs:2331-2409`</td></tr><tr><td>`status --json` fields</td><td>`crates/kiri/src/k8s.rs:383-394`, `crates/kiri/src/k8s.rs:1380-1386`</td></tr><tr><td>machine distributions and image pull</td><td>`crates/kiri/src/machine.rs:18-27`, `crates/kiri/src/machine.rs:141-193`</td></tr><tr><td>machine spec, sudo, alive loop, systemd</td><td>`crates/kiri/src/machine.rs:195-240`</td></tr><tr><td>user, home, created-user wait</td><td>`crates/kiri/src/machine.rs:99-115`, `crates/kiri/src/machine.rs:262-269`</td></tr><tr><td>list, start, stop, delete, prune</td><td>`crates/kiri/src/machine.rs:79-97`, `crates/kiri/src/machine.rs:280-302`, `crates/kiri/src/daemon/ops.rs:386-389`</td></tr><tr><td>`machine shell` terminal and socket</td><td>`crates/kiri/src/machine.rs:311-336`</td></tr><tr><td>window Kubernetes page and items</td><td>`crates/kiri/src/ui/k8s.rs:1-8`, `crates/kiri/src/ui/k8s.rs:190-389`, `crates/kiri/src/ui/k8s_items.rs:10-115`</td></tr></table>
+<h2>What to read next</h2>
+<p>Read <a href="05-engine-container-model.html">05-engine-container-model.md</a> for the container record both features create, and <a href="09-container-start.html">09-container-start.md</a> for what happens in the Virtual Machine at start. Read <a href="04-docker-engine-api.html">04-docker-engine-api.md</a> for the routes they call, and <a href="12-storage-and-binds.html">12-storage-and-binds.md</a> for the volume and host folder binds. Read <a href="10-networking-and-domains.html">10-networking-and-domains.md</a> for the forwarder and guest relay behind the LoadBalancer path. Read <a href="15-share.html">15-share.md</a> for service and pod shares, and <a href="18-security-model.html">18-security-model.md</a> for the privileged container and <code>--lan</code> exposure. Read <a href="14-native-window.html">14-native-window.md</a> for the window terminal and page bridge. Read <a href="README.html">README.md</a> for the full document set.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>

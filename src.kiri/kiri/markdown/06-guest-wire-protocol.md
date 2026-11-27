@@ -1,0 +1,454 @@
+---
+title: Guest Wire Protocol
+---
+
+# Guest Wire Protocol
+
+Kiri has no serialization library between the host and the guest. Every request is one frame in a hand-written binary protocol, defined in `crates/kiri-proto/src/lib.rs`. The frame is `len: u32 little-endian (LE) | kind: u16 LE | payload`, and `len` counts `kind` plus payload. Encoding appends into a caller-owned buffer it clears. Decoding borrows slices of the frame. So steady-state traffic does not allocate. The protocol has 68 message variants, one control stream, one version number, and a frame size limit that both sides enforce. A frame over that limit costs the virtual machine (VM).
+
+## One stream, one frame
+
+The host listens on virtual socket (vsock) port 1024 (`HOST_PORT`, `crates/kiri-proto/src/lib.rs:19`). The guest dials it when ready; the host waits up to 10 seconds (`crates/kiri/src/guest.rs:216-222`). After `Hello`, all control traffic uses this stream, which gives total order for reply matching. Other streams have their own protocols and ports: `COPY_PORT = 1028`, `DNS_RELAY_PORT = 1037`, `EGRESS_TCP_PORT = 1038`, and `USB_PORT = 1040` for Universal Serial Bus (USB) passthrough (`crates/kiri-proto/src/lib.rs:268-282`).
+
+```
+offset:   0        4        6                         4 + len
+        +--------+--------+---------------------------+
+        | len    | kind   | payload                   |
+        | u32 LE | u16 LE | len - 2 bytes             |
+        +--------+--------+---------------------------+
+```
+
+`len` counts `kind` plus payload, so a frame takes `len + 4` bytes. A `Ping` with value 0 is a full example:
+
+```
+0A 00 00 00   02 00   00 00 00 00 00 00 00 00
+^ len = 10    ^ kind  ^ eight-byte value
+```
+
+Sizes use Mebibyte (MiB) and Kibibyte (KiB). The limits are fixed (`crates/kiri-proto/src/lib.rs:19-64`):
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `HOST_PORT` | 1024 | port the host listens on |
+| `HEADER` | 6 | length plus kind |
+| `MAX_FRAME` | `1 << 20` (1 MiB) | largest accepted frame |
+| `MAX_BODY` | `MAX_FRAME - HEADER` = 1,048,570 | send-side body budget |
+| `MAX_OUTPUT_CHUNK` | `64 * 1024` (64 KiB) | largest output and input chunk |
+| `INPUT_WINDOW` | `4 << 20` (4 MiB) | stdin credit per process |
+
+`MAX_BODY` is the send-side budget: an oversized frame is a protocol error. The comment says one huge reply "overflows `MAX_FRAME`, the peer rejects the frame, and the whole VM is declared lost and restarted" (`crates/kiri-proto/src/lib.rs:29-33`).
+
+## Encoding and decoding
+
+`frame` is the only header writer: it reserves six bytes, runs the body, then fills in length and kind:
+
+```rust
+// crates/kiri-proto/src/lib.rs:1092
+fn frame(out: &mut Vec<u8>, kind: u16, body: impl FnOnce(&mut Vec<u8>)) {
+    let start = out.len();
+    out.extend_from_slice(&[0; HEADER]);
+    body(out);
+    let len = (out.len() - start - 4) as u32;
+    out[start..start + 4].copy_from_slice(&len.to_le_bytes());
+    out[start + 4..start + HEADER].copy_from_slice(&kind.to_le_bytes());
+}
+```
+
+Every string and byte blob carries its own 32-bit length prefix:
+
+```rust
+// crates/kiri-proto/src/lib.rs:922
+fn put_str(out: &mut Vec<u8>, s: &str) {
+    put_bytes(out, s.as_bytes());
+}
+
+fn put_bytes(out: &mut Vec<u8>, b: &[u8]) {
+    put_u32(out, b.len() as u32);
+    out.extend_from_slice(b);
+}
+```
+
+The reader borrows. `Reader::take` is the only bounds check, and a short buffer becomes an error instead of a panic. `bytes` reads a `u32` length and that many bytes:
+
+```rust
+// crates/kiri-proto/src/lib.rs:1383
+fn take(&mut self, n: usize) -> Result<&'a [u8], DecodeError> {
+    let end = self.pos.checked_add(n).ok_or(DecodeError::Truncated)?;
+    let s = self.buf.get(self.pos..end).ok_or(DecodeError::Truncated)?;
+    self.pos = end;
+    Ok(s)
+}
+
+fn str(&mut self) -> Result<&'a str, DecodeError> {
+    core::str::from_utf8(self.bytes()?).map_err(|_| DecodeError::BadUtf8)
+}
+```
+
+A list is a 32-bit count followed by that many strings. `Reader::list` checks every element once, so a bad frame fails early; the returned `StrList` re-parses those checked bytes lazily, so `Msg<'a>` stays small and `Copy`:
+
+```rust
+// crates/kiri-proto/src/lib.rs:776
+pub struct StrList<'a> {
+    count: u32,
+    raw: &'a [u8],
+}
+```
+
+The crate is `#![forbid(unsafe_code)]` and `no_std` outside tests (`crates/kiri-proto/src/lib.rs:11-12`), so it runs in the guest's process identifier 1 (PID 1). Host and guest each reuse one write buffer and one read buffer (`crates/kiri/src/daemon/vmlink.rs:166`, `373`; `crates/kiri/src/guest.rs:128-138`). Host adapters allocate when they hand an owned `String` to a caller; the codec does not.
+
+A reader sizes its read from the first four bytes. `frame_len` returns `TooLarge` for a `len` below 2, or for a total `len + 4` above `MAX_FRAME` (`crates/kiri-proto/src/lib.rs:1438-1444`). So a frame is at most `MAX_FRAME` bytes including its prefix. `decode` then matches `kind` at offset 4. The four errors are `TooLarge`, `UnknownKind`, `Truncated` and `BadUtf8` (`crates/kiri-proto/src/lib.rs:906-912`).
+
+## The message catalogue
+
+`Msg` is one enum of 68 variants, deriving `Copy` (`crates/kiri-proto/src/lib.rs:69-265`). Kinds 50 to 69 are unused, so the numbering jumps from 49 to 70. `H` is host to guest, `G` guest to host; a dash means no reply.
+
+Fields are in wire order; widths follow the type: `u64` (8), `u32` (4), `u16` (2), `u8` (1), addresses, and length-prefixed strings and lists. `RunSpec`, `ExecSpec`, `Limits`, `NetSpec` and `CopySpec` are encoded structs; `FsEntry` is file metadata; `fs_entries` iterates `FsList`; `OUT` and `STAT` are `copy_op` values; `NO_LIMIT` is `u64::MAX`.
+
+| Variant, kind and direction | Fields | Reply |
+|---|---|---|
+| `Hello` 1 G | protocol, boot times, memory | First frame; host checks version |
+| `Ping` 2 H and G | `u64` | `Pong` with the same value |
+| `Pong` 3 H and G | `u64` | Answers `Ping` |
+| `Shutdown` 4 H | none | Flush and power off |
+| `Error` 5 G | text | No length prefix; text to frame end |
+| `StatsRequest` 6 H | none | `Stats` |
+| `Stats` 7 G | nine `u64` words | Answers `StatsRequest` |
+| `LayerQuery` 8 H | digest | `LayerStatus` |
+| `LayerStatus` 9 G | `bool` | Answers `LayerQuery` |
+| `LayerBegin` 10 H | digest, media type, size | `LayerStored`; `size` raw bytes follow |
+| `LayerStored` 11 G | unpacked bytes, elapsed | Answers `LayerBegin` |
+| `Run` 12 H | `RunSpec` | `Started`, `Output`, `Exited` or `Error` |
+| `Started` 13 G | id, pid, starting | Answers `Run`, `Exec` or `AwaitStart` |
+| `Output` 14 G | id, stream, data | Event |
+| `Exited` 15 G | id, code, timings, out of memory | Event |
+| `Kill` 16 H | id, signal | — effect `Exited` |
+| `Remove` 17 H | id | — |
+| `SetTime` 18 H | Unix nanoseconds | — guest has no clock |
+| `Input` 19 H | id, data | — |
+| `CloseStdin` 20 H | id | — |
+| `Resize` 21 H | id, rows, cols | — |
+| `Exec` 22 H | `ExecSpec` | `Started`, `Output`, `Exited` with the exec id |
+| `Retain` 23 H | container ids | — |
+| `FsStatRequest` 24 H | id, path | `FsStat` |
+| `FsStat` 25 G | `FsEntry` | Answers `FsStatRequest` |
+| `FsListRequest` 26 H | id, path | `FsList` |
+| `FsList` 27 G | count, raw entries | Use `fs_entries` |
+| `FsRead` 28 H | id, path, offset, length | `FsData` |
+| `FsData` 29 G | bytes | Answers `FsRead` or `FsReadLink` |
+| `MemoryPressure` 30 G | available memory, stall | — event |
+| `RemoveVolume` 31 H | name | — |
+| `Copy` 32 H | `CopySpec` | `CopyStat` or `CopyDone`; on `COPY_PORT` |
+| `CopyStat` 33 G | entry, link target | Reply for `OUT` and `STAT` |
+| `CopyDone` 34 G | none | Reply for the other operations |
+| `Update` 35 H | id, `Limits` | `Ack` |
+| `Freeze` 36 H | id, frozen | `Ack` |
+| `StatsQuery` 37 H | id | `ContainerStats` |
+| `ContainerStats` 38 G | 19 fields | Answers `StatsQuery` |
+| `TopQuery` 39 H | id | `Top` |
+| `Top` 40 G | lines | Answers `TopQuery` |
+| `NetAttach` 41 H | id, interface, `NetSpec` | `Ack` |
+| `NetDetach` 42 H | id, interface, bridge, address | `Ack` |
+| `Ack` 43 G | none | Success |
+| `InputConsumed` 44 G | id, bytes | Unsolicited credit |
+| `Publish` 45 H | id, udp, host and container address and port | `Ack` |
+| `Unpublish` 46 H | id | — |
+| `ListenQuery` 47 H | id | `Listening` |
+| `Listening` 48 G | lines | Answers `ListenQuery` |
+| `Route` 49 H | destination, prefix, gateway, add | `Ack` |
+| `UplinkQuery` 70 H | none | `Uplink` |
+| `Uplink` 71 G | address, gateway | Answers `UplinkQuery` |
+| `RemoveBridge` 72 H | bridge | — |
+| `RetainLayers` 73 H | digests | — |
+| `UsageQuery` 74 H | none | `Usage` |
+| `Usage` 75 G | lines | Stored aside, not queued |
+| `UsbNodesQuery` 76 H | none | `UsbNodes` |
+| `UsbNodes` 77 G | lines | Answers `UsbNodesQuery` |
+| `FsEvents` 78 H | operation and path lines | — |
+| `AwaitStart` 79 H | id | `Started` or `Error` |
+| `CancelStart` 80 H | id | — |
+| `DnsRename` 81 H | id, bridge, Internet Protocol addresses, v4, names | — at most `MAX_DNS_NAMES` |
+| `FsReadLink` 82 H | id, path | `FsData` |
+| `SetUplink` 83 H | address, prefix, gateway, Domain Name System (DNS) address | `Ack` |
+| `SetEgressRoutes` 84 H | Classless Inter-Domain Routing (CIDR) prefixes | — |
+| `DiskUsageQuery` 85 H | none | `DiskUsage` |
+| `DiskUsage` 86 G | in use, capacity | Answers `DiskUsageQuery` |
+| `TrimDisk` 87 H | none | `DiskTrimmed` |
+| `DiskTrimmed` 88 G | trimmed, in use, capacity | Answers `TrimDisk` |
+
+Two details matter. `Error` takes the rest of the frame. `Started` writes its `starting` byte only when true, so a normal start matches the old wire format (`crates/kiri-proto/src/lib.rs:1163-1170`).
+
+## The bulk-data escape hatch
+
+A layer blob can be hundreds of MiB, and `MAX_FRAME` is 1 MiB. So `LayerBegin` is a promise about the stream, not a container for data: the frame names digest, media type and size, then exactly `size` raw bytes follow outside any frame. The receiver reads exactly `size` bytes before it parses another frame; a header that follows is just more blob. The receiving code is the guest agent's unpacker, not the host client.
+
+The host opens the blob first, so a missing file fails one call, not the connection (`crates/kiri/src/daemon/vmlink.rs:627-635`). It takes the size from the open file and gives the writer the file and size; the writer sends the frame, then copies the file in 256 KiB pieces (`crates/kiri/src/daemon/vmlink.rs:193-210`).
+
+The host-side boot client in `guest.rs` does the same with a 256 KiB buffer (`crates/kiri/src/guest.rs:293-313`):
+
+```rust
+// crates/kiri/src/guest.rs:296
+self.send(Msg::LayerBegin(LayerBegin { digest, media_type, size }))?;
+let mut buf = vec![0u8; 256 * 1024];
+let mut left = size;
+while left > 0 {
+    let want = left.min(buf.len() as u64) as usize;
+    let n = file.read(&mut buf[..want])?;
+    if n == 0 {
+        return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "layer blob shrank while sending"));
+    }
+    self.conn.write_all(&buf[..n])?;
+    left -= n as u64;
+}
+```
+
+The protocol stays bounded, and bulk data is never copied. A copy or export uses the same pattern on `COPY_PORT`. `call_long` is a call with the 600-second timeout. In the other direction, `Writer::fits` refuses a request larger than `MAX_FRAME` before it is sent (`crates/kiri/src/daemon/vmlink.rs:172-177`): the agent ends on an over-limit frame, with every container, so the request must fail alone (`crates/kiri/src/daemon/vmlink.rs:1128-1131`).
+
+## Flow control on stdin
+
+The guest buffers stdin for a process that does not read. `INPUT_WINDOW` is the credit, in bytes, that the host may send ahead of what the guest reported consumed (`crates/kiri-proto/src/lib.rs:40`). `Windows::open` gives a run or exec 4 MiB; `add` adds what `InputConsumed` reports, capped at the window; `take` blocks until enough credit exists:
+
+```rust
+// crates/kiri/src/daemon/vmlink.rs:332
+fn take(&self, id: &str, n: usize) -> io::Result<bool> {
+    let mut g = self.lock();
+    loop {
+        if g.lost {
+            return Err(io::Error::other("the VM stopped"));
+        }
+        let Some(c) = g.by_id.get_mut(id) else { return Ok(false) };
+        if *c >= n {
+            *c -= n;
+            return Ok(true);
+        }
+        g = self.changed.wait(g).unwrap_or_else(|e| e.into_inner());
+    }
+}
+```
+
+`VmLink::input` splits a client write into 64 KiB pieces and takes credit for each (`crates/kiri/src/daemon/vmlink.rs:773-782`). So the client write blocks. The guest never holds more than 4 MiB per process, and no input is dropped while the process lives. If the process is gone, `take` returns `Ok(false)` and the bytes are dropped. `Exited` closes the window (`crates/kiri/src/daemon/vmlink.rs:391-394`). `Windows` is shared by the channel, writer and reader thread; the reader adds credit and wakes a blocked `take`.
+
+```mermaid
+sequenceDiagram
+    participant C as client thread
+    participant V as VmLink
+    participant R as reader thread
+    participant G as guest agent
+    C->>V: write stdin bytes
+    V->>V: take credit for each 64 KiB piece
+    Note over V: take waits when credit is short
+    V->>G: Input frame
+    G->>R: InputConsumed bytes
+    R->>V: add credit up to INPUT WINDOW
+```
+
+## Versioning: one number, nine stories
+
+`PROTOCOL` is 11 (`crates/kiri-proto/src/lib.rs:61`). The guest sends it in `Hello`. The host compares it for equality and refuses a mismatch with a message that tells the user to reopen Kiri (`crates/kiri/src/guest.rs:244-250`). The agent ships in the same install, so another version means the files changed under a running program. The table below records what would break if that check were removed.
+
+The file records nothing for versions 1 and 2. From 3, the comment on `PROTOCOL` records the reason for each number:
+
+| Version | Change | Failure with an older peer |
+|---|---|---|
+| 3 | `InputConsumed` | The host waits for credit that never comes, so stdin blocks after `INPUT_WINDOW` bytes |
+| 4 | `UsageQuery` | No positional reply; `Usage` arrives in a side slot, and an older agent's error is taken as the next reply |
+| 5 | `RunSpec::seccomp` | The older agent ignores the container's own filter and runs the default one |
+| 6 | `Started::starting` and `AwaitStart` | An older host reads a start still filling a volume as started, and lets an exec in early |
+| 7 | `CancelStart` | No reply; the older agent's error is taken as the next request's reply |
+| 8 | `DnsRename` | No reply; same confusion as version 7 |
+| 9 | `Limits::swap_max` | The older agent reads the limits structure one field short |
+| 10 | Payload on `MemoryPressure`: MemAvailable and Pressure Stall Information (PSI) full avg10 | The older agent sends a bare frame; decode rejects it as truncated |
+| 11 | `SetEgressRoutes` | No reply, sent every boot; the older agent's error is taken as the next reply |
+
+**Aha:** The hardest version change is not a new field. It is a new message with no reply. Requests block until a reply arrives, and replies are matched by position, not by a request identifier. An old guest answers an unknown frame with an `Error`. That error is not a reply to the no-reply frame, so the reader hands it to the oldest waiting caller, usually the *next* request. One version skew turns a rename into a failed status query. The source says:
+
+> 4 added `UsageQuery`, which has no reply: an older agent's "unexpected" error would be taken as the reply to the next request. (`crates/kiri-proto/src/lib.rs:43-46`)
+
+`SetEgressRoutes` is the sharpest case: a guest one version behind could not survive a single boot.
+
+The `Hello` check is the general protection. `takes_no_reply` is a narrow guard for the two kinds a newer host may send, `DnsRename` and `SetEgressRoutes`: a frame of either kind that fails to decode is dropped, not answered (`crates/kiri-proto/src/lib.rs:975-977`).
+
+Tests pin each version, such as `the_protocol_version_covers_set_egress_routes` and `memory_pressure_payload_survives_encoding_and_covers_protocol` (`crates/kiri-proto/src/lib.rs:1833-1998`).
+
+## The name limit on a rename
+
+`MAX_DNS_NAMES` is 256 (`crates/kiri-proto/src/lib.rs:64`). A `DnsRename` carries one container's names on one bridge: its name, aliases and hostname. The decoder checks both bounds:
+
+```rust
+// crates/kiri-proto/src/lib.rs:1601
+// The address is empty or a whole IPv6 address, and the list is
+// bounded, so the guest never reads a half address or a frame of
+// endless names.
+if !(ip6.is_empty() || ip6.len() == 16) || names.len() > MAX_DNS_NAMES {
+    return Err(DecodeError::Truncated);
+}
+```
+
+It is a decode-time bound, not a Docker policy: it stops an unbounded loop and makes the Internet Protocol version 6 (IPv6) field 16 bytes or absent.
+
+## VmLink: the host side of the connection
+
+`VmLink` owns the daemon transport (`crates/kiri/src/daemon/vmlink.rs:79-93`). It holds the channel, a layer-digest cache, the VM and a vsock connector:
+
+```rust
+// crates/kiri/src/daemon/vmlink.rs:79
+pub struct VmLink {
+    rpc: Channel,
+    layers: Mutex<std::collections::HashSet<String>>,
+    _vm: Mutex<Vm>,
+    connector: kiri_vmm::Connector,
+    #[cfg(target_os = "linux")]
+    agent_dir: std::path::PathBuf,
+}
+```
+
+`Channel` splits the stream: writers share one mutex, and `kiri-vm-reader` owns the read side (`crates/kiri/src/daemon/vmlink.rs:372`).
+
+```mermaid
+sequenceDiagram
+    participant T as caller thread
+    participant W as Writer
+    participant Q as pending queue
+    participant G as guest agent
+    participant R as reader thread
+    participant E as engine
+    T->>Q: push reply slot
+    T->>W: encode and write under writer lock
+    W->>G: one frame
+    G->>R: one reply frame
+    R->>Q: pop oldest slot
+    Q->>T: Reply
+    G->>R: Output or Exited frame
+    R->>E: Event callback
+```
+
+Correlation is positional: `call_with` encodes, checks the size, and pushes a reply slot **before** it writes, so a reply cannot arrive before its slot (`crates/kiri/src/daemon/vmlink.rs:476-495`). The reader sorts frames into three buckets: events call `on_event`, side values update slots, replies go to the oldest waiter:
+
+```rust
+// crates/kiri/src/daemon/vmlink.rs:376
+let reply = match msg {
+    Ok(Msg::Output { id, stream, data }) => {
+        on_event(Event::Output { id, stream, data });
+        continue;
+    }
+    Ok(Msg::Usage(lines)) => { /* store for VmLink::usage */ continue; }
+    Ok(Msg::Exited(e)) => {
+        wins.close(e.id);
+        on_event(Event::Exited { id: e.id, code: e.code, oom: e.oom_killed });
+        continue;
+    }
+    Ok(Msg::InputConsumed { id, bytes }) => {
+        wins.add(id, bytes as usize);
+        continue;
+    }
+    Ok(Msg::Started { pid, starting, .. }) => Reply::Started(pid, starting),
+    // ...
+    Ok(other) => Reply::Error(format!("unexpected message from guest: {other:?}")),
+    Err(e) => Reply::Error(format!("bad frame from guest: {e:?}")),
+};
+```
+
+An unexpected or bad frame does not crash the link: it becomes an error reply for the oldest caller, whose call returns `io::Error`. Recovery means failing that call and keeping the stream.
+
+Two send paths exist. `call` and `call_long` push a reply slot before writing; `send` takes the same writer lock but pushes no slot, which is how every "No reply" kind goes out (`crates/kiri/src/daemon/vmlink.rs:530-538`). `Channel` owns the pending queue, stdin windows, usage slot and lost flag (`crates/kiri/src/daemon/vmlink.rs:104-120`). `Usage` is stored in that slot, so the catalogue calls it a side value. `Reply` mirrors the reply frames: `LayerStatus`, `LayerStored`, `Started(u32, bool)`, `Stats`, `Pong`, `FsStat`, `FsList`, `FsData`, `Ack`, `ContainerStats`, `Top`, `Listening`, `UsbNodes`, `Uplink`, `DiskUsage`, `DiskTrimmed` and `Error` (`crates/kiri/src/daemon/vmlink.rs:22-43`).
+
+Fast calls wait 30 seconds, long calls 600 (`crates/kiri/src/daemon/vmlink.rs:75-77`). A fast call behind a long one extends its deadline; the guest answers one frame at a time. On a timeout, `disconnect` shuts the socket: the positional queue cannot be repaired once a slot is abandoned (`crates/kiri/src/daemon/vmlink.rs:513-516`).
+
+`Event` is the link's event type:
+
+```rust
+// crates/kiri/src/daemon/vmlink.rs:64
+pub enum Event<'a> {
+    Output { id: &'a str, stream: Stream, data: &'a [u8] },
+    Exited { id: &'a str, code: i32, oom: bool },
+    Pressure { mem_available_kib: u64, mem_stall: u64 },
+    Lost,
+}
+```
+
+`Event::GuestConnected`, used by the boot client, is a different type: a `kiri_vmm::Event` from the VM (`crates/kiri/src/guest.rs:216-218`).
+
+## When the socket closes
+
+A frame that was read but does not decode is survivable: `decode` errors, the reader answers the oldest caller, and the stream keeps its position. A failed `read_frame` is fatal because the stream position is unknown. The reader loop ends on the first failed `read_frame`. Before it exits it publishes loss in a fixed order (`crates/kiri/src/daemon/vmlink.rs:432-439`): `wins.lose()` clears stdin credit and sets the lost flag, it drains `pending` with `Reply::Error("the VM stopped")`, it calls `on_event(Event::Lost)`, then `wins.finish_loss()`. A retry must not borrow the dead link during exit accounting, so `is_lost` waits for the end and `is_disconnected` only reads the flag (`crates/kiri/src/daemon/vmlink.rs:323-329`, `541-549`).
+
+The engine handles `Event::Lost` as a mass exit (`crates/kiri/src/daemon/engine.rs:3370`). Every running container becomes exited with code 255 and `vm_stopped` set; forwards close and addresses are released. If the VM crashed rather than stopping on request, and the restart policy says the container comes back, the engine marks it `restart_pending`, and a later start brings it back. The engine's VM accessor, `vm_inner`, sees the lost link on its next call and boots a fresh VM (`crates/kiri/src/daemon/engine.rs:2061-2067`).
+
+## The host-side boot client
+
+`crates/kiri/src/guest.rs` is the host-side, single-threaded boot client; its peer is the guest agent. `Guest` keeps the VM, the socket, and reused `frame` and `out` buffers (`crates/kiri/src/guest.rs:128-138`).
+
+`Guest::start` waits for `Event::GuestConnected`, reads `Hello`, checks the protocol, and sends `SetTime` because the guest has no real-time source (`crates/kiri/src/guest.rs:238-256`). The VM config passes `agent_port: HOST_PORT` (`crates/kiri/src/guest.rs:163`, `199`).
+
+Guest assets live under `guest_dir()`: `Image` on Apple silicon or `bzImage` on Intel, and `initramfs.cpio` (`crates/kiri/src/guest.rs:479-527`). On a Linux host the initrd is `kiri-init` (`crates/kiri/src/guest.rs:410-415`). The Mac's folders are shared under `kiri-mac`, only `Users`, `Volumes` and `private` (`crates/kiri/src/guest.rs:18-33`), because sharing `/` would put the whole disk behind `/mnt/mac` (`crates/kiri/src/guest.rs:535-550`).
+
+## The data disk on the host
+
+The VM's writable state lives in `<data_dir>/vm/data.img`. `data_disk` copies the template, or unpacks a sparse tarball, then grows it (`crates/kiri/src/guest.rs:420-451`); `guest/disk.rs` decides the size.
+
+`DEFAULT_GB` is 64, `MAX_UI_GB` 1024 (`crates/kiri/src/guest/disk.rs:9-11`). `size_bytes` rejects zero and values above `i64::MAX` (`crates/kiri/src/guest/disk.rs:23-30`). `KIRI_DISK_GB` wins over `disk_gb`; an invalid value fails. `effective_gb` never shrinks the report. `grow` extends with `set_len`, creating holes, and never shrinks (`crates/kiri/src/guest/disk.rs:110-124`). The guest grows ext4 at the next boot; Settings uses `DiskUsageQuery` and `TrimDisk`.
+
+## One Run, byte by byte
+
+Take a container `c1` with one layer, arguments `echo hi`, working directory `/`, hostname `c1`, default limits and nothing else. `vmlink.run` opens the stdin window, then calls `encode_run` (`crates/kiri/src/daemon/vmlink.rs:656-663`).
+
+`encode_run` writes the fields in order, seccomp (secure computing mode) last. The body is 154 bytes, so `len` is 156 and the frame is 160 bytes:
+
+```
+9C 00 00 00  0C 00                 len 156, kind 12 (Run)
+02 00 00 00  63 31                 id, 2 bytes: "c1"
+01 00 00 00                        1 layer
+0A 00 00 00  73 68 61 32 35 36 3A 74 6F 70   10 bytes: "sha256:top"
+02 00 00 00                        2 argv entries
+04 00 00 00  65 63 68 6F           4 bytes: "echo"
+02 00 00 00  68 69                 2 bytes: "hi"
+00 00 00 00                        env: empty list
+01 00 00 00  2F                    cwd: "/"
+00 00 00 00                        user: empty
+02 00 00 00  63 31                 hostname: "c1"
+00 00 00 00                        flags: 0
+00 00 00 00                        bridge: empty
+00 00 00 00 00 00 00 00 00         ip, prefix, gateway
+...
+```
+
+Those nine bytes are a raw four-byte address, one prefix byte and four gateway bytes, with no length prefix. The `...` hides the zero-valued lists, limits, capabilities and seccomp.
+
+The limits block is 8+8+4+4+4+8+8 = 44 bytes: `memory_max`, `cpu_quota`, `shm_size` and `swap_max` (`u64`), then `cpu_period`, `cpu_weight` and `pids_max` (`u32`); `swap_max` is `FF FF FF FF FF FF FF FF` (`NO_LIMIT`). The frame ends with four zero bytes for the empty seccomp program.
+
+The guest `decode` matches kind 12 and rebuilds the borrowed `RunSpec`. The trailing network options, container options and seccomp are read only if bytes remain, so an older daemon's frame still decodes (`crates/kiri-proto/src/lib.rs:1518-1526`).
+
+State moves through four frames:
+
+| Step | Direction | Frame | `VmLink` state | Engine state |
+|---|---|---|---|---|
+| 1 | H | `Run`, 160 bytes | 4 MiB credit for `c1`; one reply slot | start waits on `run` |
+| 2 | G | `Started`, pid 421 | slot resolves as `Reply::Started(421, false)` | container marked running |
+| 3 | G | `Output`, stream 1, `hi\n` | `Event::Output` | bytes appended to the log |
+| 4 | G | `Exited`, code 0 | window closed; `Event::Exited` | exit status recorded |
+
+`Started` is 16 bytes, `Output` 20, `Exited` 33; pid 421 is `A5 01 00 00`:
+
+```
+0C 00 00 00  0D 00  02 00 00 00 63 31  A5 01 00 00
+10 00 00 00  0E 00  02 00 00 00 63 31  01  03 00 00 00 68 69 0A
+1D 00 00 00  0F 00  02 00 00 00 63 31  00 00 00 00
+80 4F 12 00 00 00 00 00  C0 C6 2D 00 00 00 00 00  00
+```
+
+The last block is `Exited` with code 0, setup 1,200,000 ns, run 3,000,000 ns and no memory kill. In the `Output` line, `01` is the stream and `03 00 00 00` is the data length. `Started` has no `starting` byte because the value is false.
+
+A `Started` reply with `starting = true` is not final. The host asks `AwaitStart` with a backoff of 0, 1, 2, 4, 8 and 16 ms, then every 25 ms, until the container's root file system is in place (`crates/kiri/src/daemon/vmlink.rs:1025-1047`). A `CancelStart` during this wait is sent again after the `Run`, so a stop that races the start still reaches the guest.
+
+## Source map
+
+| Source | Lines | What it defines |
+|---|---|---|
+| `crates/kiri-proto/src/lib.rs` | 19-64 | ports and protocol constants |
+| `crates/kiri/src/daemon/vmlink.rs` | 22-120 | `Reply`, `Event`, `VmLink`, `Channel` |
+| `crates/kiri/src/guest.rs` | 128-389 | boot client, handshake, assets |
+| `crates/kiri/src/guest/disk.rs` | 9-124 | disk size and sparse grow |
+
+## What to read next
+
+- [07-vm-boot.md](07-vm-boot.md) covers the VM and vsock, and produces `Event::GuestConnected`.
+- [README.md](README.md) returns to the index.
