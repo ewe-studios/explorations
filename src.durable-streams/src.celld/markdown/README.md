@@ -153,6 +153,13 @@ The documents fall into five groups.
 | [Resonate S3 and celld](11-resonate-s3-and-celld.md) | Two models for durable state in a bucket, point by point |
 | [Work placement and sharding](12-work-placement-and-sharding.md) | How Resonate distributes tasks and how celld places cells |
 
+### Coordination
+
+| Document | What it explains |
+|----------|------------------|
+| [Workerd and celld S3 coordination](14-workerd-and-celld-s3-coordination.md) | How the workerd cluster and celld use the bucket as the coordination plane |
+| [Laws of bucket coordination](15-s3-coordination-laws.md) | The numbered laws for the lease, the ownership record, the epoch, the log, and the acknowledgement |
+
 ### Reference
 
 | Document | What it explains |

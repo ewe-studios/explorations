@@ -14,6 +14,7 @@ language: Rust, TypeScript, SQL
 | Property | Value |
 |----------|-------|
 | Location | `/Users/darkvoid/GitSources/src.s3/celld` |
+| Companion source | `/Volumes/Outside/GitSources/src.Cloudflare/workerd`, commit `cf5c5f4ba` (cluster mode) |
 | Remote | `git@github.com:denoland/celld.git` |
 | Commit | `8702f6d186c77698dbfb30cf29e3b1922a88f008` |
 | Version | `0.6.3` (`Cargo.toml`) |
@@ -67,7 +68,9 @@ src.durable-streams/src.celld/
 │   ├── 10-limitations-and-compatibility.md← Cloudflare gaps and operational risks
 │   ├── 11-resonate-s3-and-celld.md        ← the storage comparison
 │   ├── 12-work-placement-and-sharding.md  ← distribution and sharding in both systems
-│   └── 13-glossary.md                     ← every term, spelled out
+│   ├── 13-glossary.md                     ← every term, spelled out
+│   ├── 14-workerd-and-celld-s3-coordination.md ← the bucket as the coordination plane
+│   └── 15-s3-coordination-laws.md         ← the numbered laws for lease, ownership, epoch, and ack
 └── html/                                  ← generated
 ```
 
@@ -90,6 +93,8 @@ src.durable-streams/src.celld/
 | 13 | Grandfather review against source for every document | DONE (every document revised against commit `8702f6d`) |
 | 14 | Fresh-reader review for every document | DONE (every document revised from a fresh-reader report; documents 05, 10, and 13 also passed a second pass) |
 | 15 | Build HTML, verify navigation, and update the parent index | DONE |
+| 16 | Write the workerd and celld S3 coordination overview and laws | DONE |
+| 17 | Review the new coordination pages | DONE (grandfather and fresh-reader reports applied) |
 
 ## 6. Build System
 

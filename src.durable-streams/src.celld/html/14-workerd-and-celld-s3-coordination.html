@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workerd and celld: the bucket as the coordination plane -- src.celld</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue('--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        toolbar.appendChild(mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); }));
+        toolbar.appendChild(mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); }));
+        toolbar.appendChild(mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); }));
+        toolbar.appendChild(mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); }));
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/src.celld/docs</span>
+    <div class="nav-actions">
+      <a href="11-resonate-s3-and-celld.html" class="nav-breadcrumb">Resonate S3 and celld: two ways to keep durable state in a bucket</a><a href="12-work-placement-and-sharding.html" class="nav-breadcrumb">Work placement and sharding</a><a href="13-glossary.html" class="nav-breadcrumb">Glossary</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="13-glossary.html" class="nav-btn" title="Previous: Glossary">← prev</a>
+      <a href="15-s3-coordination-laws.html" class="nav-btn nav-btn-next" title="Next: Laws of bucket coordination">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Workerd and celld: the bucket as the coordination plane</h1>
+<p>This page explains how two implementations coordinate many server processes without a control plane or a consensus service. The first is the new cluster mode in <code>workerd</code>, the Cloudflare Workers runtime. The second is <code>celld</code>, the self-hosted Workers platform.</p>
+<p>The thesis is simple. The bucket is the shared memory. A small conditional write is the only atomic operation. A lease is the timeout. An epoch is the fence. A log is the durable state.</p>
+<div class="mermaid">
+flowchart LR
+  A[&quot;Node A lease&lt;br/&gt;nodes/A.json&quot;] --&gt; L[&quot;Leader record&lt;br/&gt;do/ns/actor/leader.json&quot;]
+  B[&quot;Node B lease&lt;br/&gt;nodes/B.json&quot;] --&gt; L
+  L --&gt; E[&quot;Epoch 6 log&lt;br/&gt;log/6/...&quot;]
+  E --&gt; S[&quot;Snapshot&lt;br/&gt;snapshot/6/...&quot;]
+  L --&gt; R[&quot;Route cache&lt;br/&gt;node + address&quot;]
+  R --&gt; P[&quot;Peer HTTP&quot;]
+
+</div>
+<h2>1. Two implementations, one pattern</h2>
+<p><code>workerd</code> cluster mode runs several <code>workerd</code> server processes that share one bucket:</p>
+<pre><code class="language-text">workerd --experimental --cluster-addr=&lt;pod-ip&gt;:7000 \
+        --data-dir=/data
+</code></pre>
+<p>The bucket can be S3-compatible or Google Cloud Storage. The code lives in <code>src/workerd/server/cluster/</code>.</p>
+<p><code>celld</code> runs several <code>celld</code> processes that share one bucket. The bucket can be S3-compatible, Google Cloud Storage, or Azure Blob Storage. The code lives in <code>crates/celld/</code>.</p>
+<p>Both have the same rules:</p>
+<ul><li>No serving control plane.</li><li>No membership protocol beyond a lease record.</li><li>No failure detector beyond the lease expiry.</li><li>No consensus service.</li><li>A conditional write decides the owner of one object.</li></ul>
+<p>Source: <code>src/workerd/server/cluster/lib.rs:5-11</code>, <code>README.md</code>.</p>
+<h2>2. Identity: namespace, actor, cell</h2>
+<p>In <code>workerd</code>, the unit is one Durable Object instance:</p>
+<pre><code class="language-text">do/&lt;namespace-hash&gt;/&lt;actor&gt;/...
+</code></pre>
+<ul><li><code><namespace-hash></code> is the first 16 bytes of a labelled SHA-256 of the</li></ul>
+<p>  Worker namespace, in base64url.</p>
+<ul><li><code><actor></code> is the Durable Object ID in hex.</li><li>The path is the object's state.</li></ul>
+<p>Source: <code>src/workerd/server/cluster/lib.rs:170</code>, <code>object_prefix</code>.</p>
+<p>In <code>celld</code>, the unit is one cell:</p>
+<pre><code class="language-text">cells/&lt;cell&gt;/...
+</code></pre>
+<p>A cell can be a Durable Object, a Key-Value namespace, a queue, a D1 database, or another stateful service. Source: <code>README.md</code> at the celld repository root.</p>
+<table><tr><th>Level</th><th>workerd</th><th>celld</th></tr><tr><td>Server process</td><td>A node</td><td>A node</td></tr><tr><td>Deployed program</td><td>A Worker namespace</td><td>A deployment</td></tr><tr><td>Stateful unit</td><td>A Durable Object (namespace, actor)</td><td>A cell</td></tr><tr><td>Owner</td><td>The node named in <code>leader.json</code></td><td>The node named in <code>own.json</code></td></tr></table>
+<p>One script has many actors. One actor has one logical object. One object has one leader at a time. One node can lead many objects.</p>
+<h2>3. The records</h2>
+<p>Both systems keep a small, fixed set of records in the bucket.</p>
+<table><tr><th>Record</th><th>workerd</th><th>celld</th><th>Mutable?</th></tr><tr><td>Membership</td><td><code>nodes/<node>.json</code></td><td><code>nodes/<node>.json</code></td><td>Yes, conditional write</td></tr><tr><td>Ownership</td><td><code>do/<ns>/<actor>/leader.json</code></td><td><code>cells/<cell>/own.json</code></td><td>Yes, conditional write</td></tr><tr><td>Log</td><td><code>do/<ns>/<actor>/log/<session>/<end></code></td><td><code>cells/<cell>/ltx/e<epoch>/</code></td><td>No, unique keys</td></tr><tr><td>Snapshot</td><td><code>do/<ns>/<actor>/snapshot/<session>/<frame></code></td><td>LTX snapshots</td><td>No, unique keys</td></tr><tr><td>Messages</td><td>Not in the shipped cluster</td><td><code>wake/</code>, <code>fleet/</code>, <code>telemetry/</code></td><td>Some mutable</td></tr></table>
+<p><code><session></code> is the epoch. <code><end></code> is the frame number after the last commit in the batch. <code><frame></code> is the frame where the snapshot starts. In <code>celld</code>, the epoch is the <code>e<epoch></code> part of the prefix, and the segment number orders the objects inside it.</p>
+<p>The ownership record is two fields in <code>celld</code>:</p>
+<pre><code class="language-rust">struct OwnerWire&lt;&#x27;a&gt; {
+    node: &amp;&#x27;a str,
+    epoch: u64,
+}
+</code></pre>
+<p>Source: <code>crates/celld/ownership_store.rs:21-26</code>.</p>
+<p>The ownership record is three fields in <code>workerd</code>:</p>
+<pre><code class="language-rust">struct LeaderRecord {
+    node: String,
+    epoch: u64,
+    from: u64,
+}
+</code></pre>
+<p>Source: <code>src/workerd/server/cluster/leadership.rs</code>.</p>
+<p><code>from</code> is the epoch being recovered. A claim writes <code>epoch + 1</code> and keeps the <code>from</code> of the record it replaces. The opening write sets <code>from = epoch</code>.</p>
+<p>The sequence is:</p>
+<pre><code class="language-text">A opened:   {node: A, epoch: 6, from: 6}
+B claims:   {node: B, epoch: 7, from: 6}   recover = 6
+B opens:    {node: B, epoch: 7, from: 7}   recover = none
+</code></pre>
+<p>The rule exists for a claimant that dies during recovery. Suppose A claimed epoch 6 from 5 and died before it opened 6. The record is <code>{node: A, epoch: 6, from: 5}</code>. B's claim becomes <code>{node: B, epoch: 7, from: 5}</code>, so B recovers epoch 5, not 6. Epoch 6 never opened, so it has no state to recover.</p>
+<p>Source: <code>leadership.rs</code>, <code>successor</code> and <code>open</code>.</p>
+<p><code>celld</code> has no <code>from</code> field. It builds an epoch chain from the <code>ltx/e<epoch></code> prefixes, from the newest epoch down to an epoch that opened with a whole database snapshot. Source: <code>docs/guarantees.md</code>, "Epoch-chain restore".</p>
+<p>The membership record carries the address, the expiry, a process instance, a draining flag, and a write counter:</p>
+<pre><code class="language-rust">pub struct NodeRecord {
+    pub node: String,
+    pub address: String,
+    pub expires_ms: u64,
+    pub instance: u64,
+    pub draining: bool,
+    pub write: u64,
+}
+</code></pre>
+<p>Source: <code>src/workerd/server/cluster/registry.rs</code>, <code>NodeRecord</code>.</p>
+<table><tr><th>Field</th><th>Meaning</th></tr><tr><td><code>node</code></td><td>The process identity: 16 random bytes, hex, new per start.</td></tr><tr><td><code>address</code></td><td>Where peers reach it, <code>host:port</code>.</td></tr><tr><td><code>expires_ms</code></td><td>The lease expiry. The node renews before it.</td></tr><tr><td><code>instance</code></td><td>A random value for this process. It separates a lost renewal from another writer's.</td></tr><tr><td><code>draining</code></td><td>The node is stopping and claims no new objects.</td></tr><tr><td><code>write</code></td><td>Counts this process's writes, so no two bodies are identical.</td></tr></table>
+<p><code>instance</code> is a random per-process value. On a failed renewal, the node reads the record back. If <code>record.instance</code> is not its own, another process wrote the record, and the node fences. The <code>write</code> counter makes every renewal body distinct. S3's ETag is a hash of the body, so an identical body could reuse an ETag; the counter prevents that.</p>
+<h2>4. Membership: the lease</h2>
+<p>Each node writes one lease record. A peer is live while the record has not expired.</p>
+<pre><code class="language-text">{ &quot;node&quot;: &quot;...&quot;, &quot;address&quot;: &quot;host:port&quot;, &quot;expires_ms&quot;: ..., &quot;draining&quot;: false }
+</code></pre>
+<p>The <code>workerd</code> defaults:</p>
+<table><tr><th>Value</th><th>Default</th></tr><tr><td>Lease</td><td>20 seconds</td></tr><tr><td>Renewal interval</td><td>3 seconds</td></tr><tr><td>Renewal request bound</td><td>4 seconds</td></tr><tr><td>Listing bound</td><td>2 seconds</td></tr><tr><td>Retry after a failed renewal</td><td>1 second</td></tr><tr><td>Maximum clock skew</td><td>2 seconds</td></tr><tr><td>Event-loop stall that fences the node</td><td>60 seconds</td></tr></table>
+<p>Source: <code>src/workerd/server/cluster/logic/lease.rs</code>, <code>Timing::DEFAULT</code>.</p>
+<p><code>celld</code> uses <code>CELLD_TTL_MS</code>, default 10 seconds.</p>
+<p><code>expires_ms</code> and <code>now_ms</code> are absolute wall-clock milliseconds. The holder uses its own clock for its early stop. A peer uses its own clock to judge liveness. The 2-second maximum skew bounds the difference between those clocks.</p>
+<h3>The renewal is a conditional write</h3>
+<p>The first write uses <code>If-None-Match: *</code>. Every later write uses <code>If-Match: <the previous ETag></code>. If another writer replaced the record, the write fails, and the node must stop serving.</p>
+<h3>The listing is a cache</h3>
+<p>Each node periodically does this:</p>
+<ol><li><code>LIST nodes/</code>.</li><li>Read each <code>nodes/<node>.json</code> record.</li><li>Replace its in-memory <code>listed</code> map.</li></ol>
+<p>Source: <code>src/workerd/server/cluster/registry.rs</code>, <code>peers_inner</code>.</p>
+<p>Routing checks the map without a bucket read. If a node is missing from the map, <code>Registry::live</code> reads that one record.</p>
+<h2>5. The request path</h2>
+<p>A request for one object follows this path:</p>
+<ol><li>Check the in-memory route cache for the object.</li><li>If the route's node is listed live, or the bucket listing is stalled, send</li></ol>
+<p>   the request to that peer.</p>
+<ol><li>Otherwise, read <code>leader.json</code>.</li><li>If it names a live peer, route to it and cache the route.</li><li>If it names this node, this node leads.</li><li>If it names no node, or the named node's lease is expired, try a conditional</li></ol>
+<p>   write:</p>
+<ul><li>absent record: <code>If-None-Match: *</code>,</li><li>present record: <code>If-Match: <ETag></code> with <code>epoch + 1</code>.</li></ul>
+<ol><li>One claimant wins. The others read the new record and route.</li></ol>
+<p>Source: <code>src/workerd/server/cluster/leadership.rs</code>, <code>claim</code> and <code>acquire_or_route</code>.</p>
+<p>The route cache holds the peer's node id and address. It is used while the peer is listed live, or while the bucket is stalled. A route older than 5 seconds is marked stale, and the caller refreshes it in the background. It is still used.</p>
+<p><code>stalled</code> means the latest listing failed (<code>list_err_seq > list_ok_seq</code>). The route stands because no node can claim an object without the bucket. If the cached peer is dead, it answers <code>NotHere</code>, which means "this node does not serve the object." The caller reads the leader record and routes again.</p>
+<p>There is no global leader. Each object has its own record. A node can lead thousands of objects and route thousands more.</p>
+<h3>One request, step by step</h3>
+<div class="mermaid">
+sequenceDiagram
+  participant C as Client
+  participant N as Node
+  participant B as Bucket
+  participant A as Leader
+  C-&gt;&gt;N: request object O
+  N-&gt;&gt;N: check route cache
+  alt route is live
+    N-&gt;&gt;A: peer request
+  else no route
+    N-&gt;&gt;B: read leader.json
+    B--&gt;&gt;N: {node: A, epoch: 6}
+    N-&gt;&gt;A: peer request
+  end
+  A-&gt;&gt;B: put log/6/...
+  A-&gt;&gt;B: read leader.json
+  B--&gt;&gt;A: epoch 6
+  A--&gt;&gt;N: result
+  N--&gt;&gt;C: result
+
+</div>
+<p>The claim reads the record and builds the guard:</p>
+<pre><code class="language-rust">let (previous, guard) = match self.bucket.get(&amp;key).await? {
+    None =&gt; (LeaderRecord::default(), Guard::Absent),
+    Some((body, version)) =&gt; {
+        let record: LeaderRecord = serde_json::from_slice(&amp;body)?;
+        // If a live peer leads, route to it instead.
+        (record, Guard::Match(version))
+    }
+};
+let record = previous.successor(me);
+</code></pre>
+<p>Source: <code>src/workerd/server/cluster/leadership.rs</code>, <code>claim</code>.</p>
+<table><tr><th>Guard</th><th>HTTP condition</th><th>Meaning</th></tr><tr><td><code>Absent</code></td><td><code>If-None-Match: *</code></td><td>The object must not exist.</td></tr><tr><td><code>Match(version)</code></td><td><code>If-Match: <ETag></code></td><td>The object must still be that version.</td></tr></table>
+<p>The claim tries up to 8 times (<code>ATTEMPTS</code>). Each failure means another claimant won. After 8, it returns <code>Error::Contended</code>.</p>
+<p>An unknown write outcome is settled by reading the object back. If the object holds the body that was sent, the write landed. If it holds another version than the guarded one, the write was refused. <code>SETTLE_WRITES</code> is 3.</p>
+<p>Source: <code>bucket.rs</code>, <code>put_if_settled</code>; <code>client.rs</code>, the <code>Sent::maybe_applied</code> field.</p>
+<h2>6. The leader path</h2>
+<p>The winning node opens the object at its epoch:</p>
+<ol><li>If <code>from</code> names an earlier epoch, restore that epoch.</li><li>Write a snapshot for the new epoch from the restored state.</li><li>Open the object's SQLite database.</li><li>Append batches under <code>log/<epoch>/...</code> as commits arrive.</li></ol>
+<p>In <code>workerd</code>, the log is a set of Cap'n Proto frames. Each frame holds the SQLite pages that one transaction wrote. The files are gzipped.</p>
+<p>Source: <code>src/workerd/server/cluster/capture.rs:1-20</code>, <code>src/workerd/server/cluster/log.rs:16-26</code>.</p>
+<p>In <code>celld</code>, the log is the Lite Transaction (LTX) format under <code>cells/<cell>/ltx/e<epoch>/</code>.</p>
+<h3>The acknowledgement</h3>
+<p>A commit is acknowledged only after two things happen:</p>
+<ol><li>The batch is in the bucket.</li><li>A re-read of <code>leader.json</code> still names this node at this epoch.</li></ol>
+<pre><code class="language-rust">let file = put(&amp;replica, round, staged).await?;
+if leadership.current_epoch(&amp;ns, &amp;actor).await? != Some(epoch) {
+    return Err(Error::Replica(...));
+}
+</code></pre>
+<p>Source: <code>src/workerd/server/cluster/leader.rs</code>, <code>push</code>.</p>
+<p><code>celld</code> has the same rule. After a bucket proof, it reads the ownership record and releases the client response only if the record still names the node at that epoch. Source: <code>docs/guarantees.md</code>, "The acknowledgement rule".</p>
+<h3>One commit, step by step</h3>
+<ol><li>SQLite writes frames to the database's WAL.</li><li><code>capture.rs</code> cuts the WAL at the commit frame. One transaction becomes one</li></ol>
+<p>   <code>frames.capnp</code> frame on that database's lane.</p>
+<ol><li>The frames are merged into a batch, gzipped, and uploaded under</li></ol>
+<p>   <code>log/<session>/<end></code>.</p>
+<ol><li>The leader reads <code>leader.json</code>.</li><li>If the record still names this node at this epoch, the commit is</li></ol>
+<p>   acknowledged.</p>
+<ol><li>The client receives success.</li></ol>
+<pre><code class="language-rust">// capture.rs: one transaction becomes a frame with its pages
+// log.rs: log/&lt;session&gt;/&lt;end&gt;, snapshot/&lt;session&gt;/&lt;frame&gt;
+</code></pre>
+<p>Source: <code>src/workerd/server/cluster/capture.rs:1-20</code>, <code>src/workerd/server/cluster/log.rs:16-26</code>.</p>
+<p>The leader also keeps the open SQLite database locally. The local database is the materialized state that serves reads. The bucket holds the durable log.</p>
+<p><code>celld</code> adds a fleet proof. The owner sends each write to one or two follower nodes, and each follower fsyncs it. The write is durable when the followers hold it. The bucket upload happens afterwards. The output gate holds the client response until a proof covers every write it can reveal.</p>
+<p>Source: <code>docs/guarantees.md</code>, "The acknowledgement rule" and "The ensemble needs two nodes".</p>
+<h3>One takeover, step by step</h3>
+<ol><li>Node B reads <code>leader.json</code> and sees that A's lease has expired.</li><li>B writes <code>{node: B, epoch: 7, from: 6}</code> with <code>If-Match</code>.</li><li><code>led.recover</code> is <code>Some(6)</code>, because <code>from != epoch</code>.</li><li>B restores session 6:</li></ol>
+<pre><code class="language-rust">let restored = crate::log::restore(&amp;log, recover as u32, &amp;spool).await;
+</code></pre>
+<ol><li><code>plan</code> selects the newest snapshot in session 6 and the batches after it.</li><li>B writes <code>snapshot/7/0</code> from the restored files.</li><li>B opens epoch 7 and writes <code>log/7/...</code>.</li></ol>
+<p>Source: <code>src/workerd/server/cluster/leader.rs</code>, <code>take_over</code>; <code>src/workerd/server/cluster/log.rs</code>, <code>restore</code> and <code>plan</code>.</p>
+<p>The new epoch starts with a snapshot of the state it inherited. Epoch 6 is not rewritten. It stays in the bucket until compaction deletes it, after the new snapshot covers it.</p>
+<h3>The unacknowledged window</h3>
+<p>A stale leader can still write into its old epoch before it fences.</p>
+<ul><li><code>push</code> uploads a batch, then checks <code>current_epoch</code>.</li><li><code>compact</code> uploads a snapshot, then checks the in-memory epoch.</li></ul>
+<p>The upload happens before the check. So a batch or a snapshot can land in session 6 after A lost leadership.</p>
+<p>The new leader's <code>plan</code> takes the newest snapshot in session 6. If A's late snapshot is present when B lists session 6, B can include it. B cannot tell which leader wrote it.</p>
+<p>Those writes were never acknowledged. The guarantee is:</p>
+<blockquote>An acknowledged write is never lost.</blockquote>
+<p>It is not:</p>
+<blockquote>An unacknowledged write never appears.</blockquote>
+<p>The client saw no success, so it must treat the outcome as unknown. A commit watermark would close the window, but it would need a conditional write on every acknowledgement. The current design avoids that cost. See <a href="15-s3-coordination-laws.html">15-s3-coordination-laws.md</a>, BC-21, BC-22, BC-31, and BC-32.</p>
+<h2>7. Failure and takeover</h2>
+<p>When a node cannot renew its lease, it fences itself. It stops serving and the process exits. The supervisor restarts it.</p>
+<p>The supervisor is external to the process:</p>
+<ul><li>Kubernetes, in <code>samples/kubernetes/kubernetes.yaml</code>: three pods, a readiness</li></ul>
+<p>  probe on <code>/ready</code>, <code>terminationGracePeriodSeconds: 40</code>, a 20-second shutdown   delay, and an 8-second stop timeout. The Deployment controller restarts a pod   whose process exits.</p>
+<ul><li>systemd, with <code>Restart=always</code>.</li><li>Docker, with a restart policy such as <code>unless-stopped</code>.</li><li>A test harness, which starts the binary again.</li></ul>
+<p>The supervisor must restart without an attempt limit. It should wait at least one lease between attempts, so a node that keeps losing the bucket does not spin.</p>
+<p>A peer takes an object over when the recorded leader's lease has expired. It writes the next epoch. It restores the previous epoch's log. It opens the new epoch.</p>
+<p>A planned handoff is different. The leader writes a released record: an empty <code>node</code>, with the same epoch and <code>from</code>. The next claim increments the epoch. A release does not wait for a lease expiry; a crash takeover does.</p>
+<p>Source: <code>src/workerd/server/cluster/leadership.rs</code>, <code>release</code>; <code>crates/celld/ownership_store.rs</code>, <code>release_owner</code>.</p>
+<p>A stale leader can still write to its old epoch prefix. No one reads that prefix after the takeover. It cannot write the new epoch, because it cannot win the conditional write. It cannot acknowledge, because the leadership record no longer names it.</p>
+<p>The old leader's late writes may still be in the old epoch when the new leader restores. They were never acknowledged. The guarantee is "no acknowledged write is lost", not "no unacknowledged write ever appears". See <a href="15-s3-coordination-laws.html">15-s3-coordination-laws.md</a>, BC-18 to BC-22.</p>
+<h3>What the client sees</h3>
+<ul><li><strong>A request to a dead leader.</strong> The peer connection fails, or the peer answers</li></ul>
+<p>  <code>NotHere</code>. The caller reads the leader record again and routes to the new   leader. The client may retry.</p>
+<ul><li><strong>A read during a takeover.</strong> The new leader may still be restoring. The</li></ul>
+<p>  request waits or receives a not-ready answer. The client retries.</p>
+<ul><li><strong>A write whose response is lost.</strong> The write may have been acknowledged or</li></ul>
+<p>  not. The client sees an unknown outcome, the same as any network failure. It   must retry with an idempotent operation or accept the ambiguity.</p>
+<ul><li><strong>A draining node.</strong> Readiness returns 503, so the load balancer stops sending</li></ul>
+<p>  new requests. The node hands its objects off and exits.</p>
+<p>No client sees a partial write as success. The acknowledgement is the only success signal, and it comes after the proof and the record check.</p>
+<h2>8. Efficiency</h2>
+<p>The coordination writes are small and rare.</p>
+<ul><li>The leadership record is written only on a claim, release, or takeover. It</li></ul>
+<p>  is not written per request.</p>
+<ul><li>The node lease is one small object per node, renewed every few seconds.</li><li>The route cache removes the bucket read from the common request path.</li><li>The log is append-only. Each batch is a new key. No object is updated.</li><li>Snapshots are checkpoints. Compaction replaces many batches with one</li></ul>
+<p>  snapshot.</p>
+<ul><li>Conditional writes use ETags, one round trip.</li><li>The node record's <code>write</code> counter makes every renewal body distinct, so an</li></ul>
+<p>  S3 ETag cannot be reused by an identical body.</p>
+<p><code>celld</code> adds two costs for stronger durability:</p>
+<ul><li>A fleet proof sends each write to one or two follower nodes, which fsync it.</li></ul>
+<p>  The write is acknowledged sooner than a bucket round trip.</p>
+<ul><li>The node log holds acknowledged writes that are not yet in the per-cell</li></ul>
+<p>  prefix. A takeover recovers it.</p>
+<p>Source: <code>docs/guarantees.md</code>.</p>
+<h3>The two proofs</h3>
+<p>A durable write needs a proof before the client can see success.</p>
+<table><tr><th>System</th><th>Proof</th><th>Check</th><th>Ack</th></tr><tr><td>workerd</td><td>The batch is in the bucket.</td><td><code>leader.json</code> still names the node at the epoch.</td><td>The client response.</td></tr><tr><td>celld, bucket mode</td><td>The write is in the bucket.</td><td>The ownership record still names the node at the epoch.</td><td>The output gate releases the response.</td></tr><tr><td>celld, fleet mode</td><td>One or two followers fsync the write.</td><td>The ownership record check still runs for a bucket proof; a fleet proof uses the node log and the takeover seal.</td><td>The output gate releases the response.</td></tr></table>
+<p>In workerd, the proof is always the bucket. In celld, the default is the fleet proof: the owner sends the write to a follower, the follower fsyncs it, and the write is durable sooner than a bucket round trip. The bucket upload happens afterwards. A takeover seals the prior node-log session before it restores, so a stale owner cannot complete another fleet proof.</p>
+<p>Source: <code>docs/guarantees.md</code>, "The acknowledgement rule" and "The takeover recovery gate".</p>
+<h3>celld fleet mode</h3>
+<p>In fleet mode, the proof is not only the bucket. It is the follower ensemble.</p>
+<ul><li>The node log is <code>log/<node>.json</code>. It is a compare-and-swap (CAS) record of</li></ul>
+<p>  the session's log epoch and its follower set. It is created before the first   fleet-durable acknowledgement and never deleted.</p>
+<ul><li>The owner sends each per-cell Level 0 (L0) LTX segment to one or two</li></ul>
+<p>  followers over signed peer HTTP.</p>
+<ul><li>A write is acknowledged when every member holds its segment on disk, or when</li></ul>
+<p>  the bucket upload proves it first.</p>
+<ul><li>A follower refuses an append at or below its persisted <code>sealed_to</code> epoch.</li><li>On takeover, the recovery gate reads the dead owner's node log:</li><li>absent: the owner never acknowledged past the bucket;</li><li>sealed: recovery completed;</li><li>open or recovering: CAS the record to fence it, seal the reachable</li></ul>
+<p>    followers, upload their retained segments and bundles into the per-cell     prefixes, and mark the record sealed.</p>
+<ul><li>The seal is what stops a stale owner from completing another fleet proof.</li></ul>
+<p>  The successor seals the prior session before it restores.</p>
+<p>Source: <code>crates/celld/node_log.rs:1-20</code>, <code>docs/guarantees.md</code>, "The takeover recovery gate".</p>
+<h3>The numbers</h3>
+<table><tr><th>Value</th><th>workerd</th><th>celld</th></tr><tr><td>Lease</td><td>20 s</td><td>10 s (<code>CELLD_TTL_MS</code>)</td></tr><tr><td>Renewal interval</td><td>3 s</td><td>TTL / 3</td></tr><tr><td>Renewal request bound</td><td>4 s</td><td>—</td></tr><tr><td>Listing bound</td><td>2 s</td><td>—</td></tr><tr><td>Retry after a failed renewal</td><td>1 s</td><td>—</td></tr><tr><td>Maximum clock skew</td><td>2 s</td><td>—</td></tr><tr><td>Holder stops before expiry</td><td>4 s</td><td>—</td></tr><tr><td>Event-loop stall fence</td><td>60 s</td><td>—</td></tr><tr><td>Route refresh hint</td><td>5 s</td><td>—</td></tr><tr><td>Claim attempts</td><td>8</td><td>—</td></tr><tr><td>Unknown-write settle attempts</td><td>3</td><td>—</td></tr><tr><td>Waker lease (GC)</td><td>—</td><td>3 ticks</td></tr></table>
+<p>A typical request reads no bucket object. The route cache serves it. A typical commit writes one batch. The coordination records change only on a claim, release, renewal, or takeover.</p>
+<h2>9. Comparison</h2>
+<table><tr><th>workerd cluster</th><th>celld</th></tr><tr><td>Unit</td><td>Durable Object <code>(namespace, actor)</code></td><td>Cell</td></tr><tr><td>Ownership record</td><td><code>leader.json</code> <code>{node, epoch, from}</code></td><td><code>own.json</code> <code>{node, epoch}</code></td></tr><tr><td>Lease</td><td>20s, renew 3s, skew margin 4s</td><td><code>CELLD_TTL_MS</code>, default 10s</td></tr><tr><td>Log</td><td>Cap'n Proto SQLite page frames</td><td>LTX</td></tr><tr><td>Acknowledgement</td><td>Bucket batch + leadership re-read</td><td>Bucket or fleet proof + ownership re-read</td></tr><tr><td>Fleet-wide role</td><td>None; per-object leaders</td><td>A garbage-collection waker, by lease</td></tr><tr><td>Supervisor</td><td>External</td><td>External</td></tr><tr><td>Strongest guarantee</td><td>No acknowledged write lost</td><td>No acknowledged write lost (RPO=0)</td></tr></table>
+<h2>10. Aha</h2>
+<p><strong>Aha:</strong> the bucket is not a database with a lock. It is shared memory with one atomic operation: the conditional write. Every other rule follows from that. The lease makes liveness a value with an expiry. The epoch makes a takeover a new namespace for writes. The log makes the state append-only. The acknowledgement is a response, not a bucket object.</p>
+<p>The second insight is that the system chooses availability and at-least-once semantics for unacknowledged writes. It does not try to make the old epoch forget a late write. It makes the new epoch safe, and it never tells a client that an unproven write succeeded.</p>
+<h2>Related documents</h2>
+<ul><li><a href="06-ownership-failure-and-rebalancing.html">06-ownership-failure-and-rebalancing.md</a>:</li></ul>
+<p>  celld's lease, ownership record, takeover, and handoff.</p>
+<ul><li><a href="05-cell-storage-and-durability.html">05-cell-storage-and-durability.md</a>:</li></ul>
+<p>  celld's LTX, epochs, proofs, and restore.</p>
+<ul><li><a href="11-resonate-s3-and-celld.html">11-resonate-s3-and-celld.md</a>: the storage</li></ul>
+<p>  comparison with Resonate.</p>
+<ul><li><a href="15-s3-coordination-laws.html">15-s3-coordination-laws.md</a>: the numbered laws</li></ul>
+<p>  for both systems.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>
