@@ -274,7 +274,7 @@ Each law has the prefix DP, for Durable Promise.
 
 **DP-38.** Each listener receives one unblock message that carries the settled promise. The server then deletes the listeners.
 
-**DP-39.** A listener is accepted only for a pending external promise. The caller refuses any other request with status 422 and writes nothing.
+**DP-39.** A listener is accepted only for an external promise. A non-awaitable promise is refused with status 422. A settled external promise returns 200 and writes nothing.
 
 **DP-40.** A promise cannot await itself. A suspend request also rejects a duplicate awaited name. The request validator refuses both with status 400 before an engine sees the request. PostgreSQL adds the constraint `well_formed_promise_awaiter_is_not_self` as a second defence.
 
@@ -567,7 +567,7 @@ Source: `impl/server/core/crates/resonate-server-sqlite/src/lib.rs:3868-3975`.
 | Create | `INSERT OR IGNORE`, then one task update; a settled state when the deadline has passed | A create at or after the deadline inserts a settled row, creates a fulfilled task, and arms no deadline (DP-6). A live create arms the retry deadline and emits one execute message (DP-23). |
 | Settle | The deadline check, then `UPDATE ... WHERE id = ? AND state = 'pending'` | A second settle matches zero rows and returns `false` |
 | Register callback | Conditional insert; direct resume when the awaited is settled | A late callback does not block forever |
-| Register listener | Insert only when the promise is pending and external | The caller refuses any other request with status 422 and writes nothing |
+| Register listener | Insert only when the promise is pending and external | A non-awaitable promise returns 422. A settled external promise returns 200 and writes nothing |
 | Acquire | `UPDATE ... WHERE id = ? AND task_version = ? AND task_state = 'pending'` | A stale worker cannot acquire |
 | Suspend | Count missing, non-awaitable, and settled awaits first | A suspend with a settled external await is an immediate resume: the task stays acquired and no message is sent. A settled internal await is not awaitable and fails the check. |
 | Fulfil | Guarded update, then settle | A stale fulfil matches zero rows |
@@ -1512,7 +1512,7 @@ PASS  Settling a halted task fulfils it
 | A suspend names the same promise twice | DP-40 | Validation fails with status 400. The name list must be unique. |
 | A task awaits itself | DP-40 | The request validator rejects it with status 400. PostgreSQL also rejects the row by the constraint `well_formed_promise_awaiter_is_not_self`. |
 | A callback names a settled promise | DP-35 | The awaiter does not block. A suspended awaiter returns to pending; a pending or acquired awaiter gets one ready callback. |
-| A listener registers on a settled promise | DP-39 | The caller refuses the request with status 422. Nothing is written. |
+| A listener registers on a settled external promise | DP-39 | The server returns 200 and writes nothing. A non-awaitable promise gets 422. |
 | A promise names itself as an awaiter | DP-40 | The request validator rejects it with status 400. PostgreSQL also rejects the row by constraint. |
 | A promise has a task but no target | DP-2, DP-20 | The PostgreSQL constraint rejects the row. SQLite has no constraint; its engine writes a task only through the target path, so a row written by hand could break the law. |
 | A settled promise keeps an acquired task | DP-18 | PostgreSQL accepts the settlement because one update sets the promise state and the task state together; the constraint rejects any intermediate state. SQLite has no constraint, so its guarded statement sets both fields together. |

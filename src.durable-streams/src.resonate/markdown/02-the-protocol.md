@@ -249,7 +249,7 @@ The diagram groups the 21 names for reading. The Lean definition is one inductiv
 | `promise.create` | `id`, `timeoutAt`, `param`, `tags` | `{promise}` | Idempotent. An existing promise returns 200 unchanged. 400 if `resonate:timer` and `resonate:target` are both present. |
 | `promise.settle` | `id`, `state`, `value` | `{promise}` | 400 if `state` is not `resolved`, `rejected`, or `rejected_canceled`. An already settled promise returns 200 unchanged. |
 | `promise.register_callback` | `awaited`, `awaiter` | `{promise}` | 400 if the two identifiers are equal or have different origins. 404 if the awaited promise is absent. 422 if the awaiter is absent, the awaiter is not runnable, or the awaited promise is not awaitable. |
-| `promise.register_listener` | `awaited`, `address` | `{promise}` | 404 when absent. 422 if the promise is not awaitable. |
+| `promise.register_listener` | `awaited`, `address` | `{promise}` | 404 when absent. 422 if the promise is not awaitable. A settled external promise returns 200 and writes nothing. |
 | `promise.search` | `state`, `tags`, `limit`, `cursor` | `{promises, cursor}` | The Lean model returns 501. Shipped servers implement it. |
 
 Source: `spec/spec/02-abstract/external.lean:28-100`, `impl/server/core/crates/resonate-core/src/types.rs:313-455`

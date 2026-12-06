@@ -76,7 +76,8 @@ src.resonate/
 │   ├── 18-laws-of-durable-promises.md ← the law set, Behavior-Driven Development cases, and the PostgreSQL and SQLite tables
 │   ├── 19-the-rust-sdk.md           ← the Rust software development kit and its promise naming
 │   ├── 20-deterministic-identifiers.md ← the shared identifier grammar, the per-SDK counters, and the server checks
-│   └── 21-documents-rows-and-partitions.md ← the Blob and S3 documents, and the SQL, ScyllaDB, and Neo4j shapes
+│   ├── 21-documents-rows-and-partitions.md ← the Blob and S3 documents, and the SQL, ScyllaDB, and Neo4j shapes
+│   └── 22-core-laws-quick-reference.md ← the short path through the fence, the origin, the identifiers, and the edge cases
 └── html/                            ← generated
 ```
 
@@ -108,9 +109,12 @@ src.resonate/
 | 7 | 19-the-rust-sdk.md | DONE |
 | 7 | 20-deterministic-identifiers.md | DONE |
 | 8 | 21-documents-rows-and-partitions.md | DONE |
-| 9 | Grandfather review of every document | TODO |
-| 10 | Fresh-reader review of every document | TODO |
-| 11 | Build and verify HTML | DONE |
+| 8 | 22-core-laws-quick-reference.md | DONE |
+| 9 | Grandfather review of 22-core-laws-quick-reference.md | DONE |
+| 10 | Fresh-reader review of 22-core-laws-quick-reference.md | DONE |
+| 11 | Grandfather review of the original 21 documents | TODO |
+| 12 | Fresh-reader review of the original 21 documents | TODO |
+| 13 | Build and verify HTML | DONE |
 
 ## Build System
 

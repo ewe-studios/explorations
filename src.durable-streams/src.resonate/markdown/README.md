@@ -83,6 +83,7 @@ The documents build in dependency order. A reader who wants the shortest path sh
 | [19-the-rust-sdk.md](19-the-rust-sdk.md) | Explain the separate Rust workspace: its three crates, the function macro, registration and naming, promise creation, retries, replay, and the mirror in the main repository. |
 | [20-deterministic-identifiers.md](20-deterministic-identifiers.md) | Show the shared identifier grammar, the per-SDK counters, detached hashes, task identity, and the server checks. |
 | [21-documents-rows-and-partitions.md](21-documents-rows-and-partitions.md) | Show the Blob and S3 documents, the SQLite row, the ScyllaDB partition, and the Neo4j node, and compare their write cost with SQLite as the baseline. |
+| [22-core-laws-quick-reference.md](22-core-laws-quick-reference.md) | Distill the one-row model, the fence, the lineage origin, the stable identifiers, and the edge cases into one short path, with links to the full laws. |
 
 Source: `README.md:69-79`
 
