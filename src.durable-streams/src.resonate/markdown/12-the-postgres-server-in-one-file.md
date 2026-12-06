@@ -140,6 +140,8 @@ Source: `impl/server/postgres/resonate.sql:376-882`
 
 Source: `impl/server/postgres/resonate.sql:384-520`
 
+One gap: `promise_register_callback` does not check that the awaited and the awaiter share the origin. The Lean model and the Rust core return 400 (`origin_mismatch`) when they do not. A direct SQL caller can create a cross-origin edge, which the protocol forbids. Treat this as a gap in this backend, not a rule of the protocol.
+
 ### Task actions
 
 | Identifier | Function and signature | Behavior |

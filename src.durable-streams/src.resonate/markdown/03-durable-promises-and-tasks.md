@@ -322,6 +322,8 @@ Source: `spec/spec/02-abstract/external.lean:295-305`
 
 The SQLite implementation follows the same shape. It locks the task row before checking timeouts, so a concurrent timeout of the task's own promise cannot fulfill the task between the check and the suspend. A successful suspend returns 200 with empty data.
 
+`promise.register_callback` is the other path to the same edge. It requires both promises to be pending, the awaiter to have a target, the awaited to be awaitable, and both to share the origin. A cross-origin request returns 400. The single-file PostgreSQL function does not show the origin check; the Lean model and the Rust core do.
+
 An immediate resume returns 300 with a preload. The preload is a list of promise records from the same branch as the task, excluding the task's own promise, up to a server limit. A branch sibling is one of those records. Replay can read them without a separate request.
 
 Source: `impl/server/core/crates/resonate-server-sqlite/src/lib.rs:1297-1413`, `impl/server/core/crates/resonate-server-sqlite/src/lib.rs:3409-3433`

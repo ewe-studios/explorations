@@ -6,6 +6,8 @@ title: Transports and Workers
 
 A durable promise can carry a target. The target is an address. When the server creates the promise's task and wants it to run, it emits an execute message to that address. The server does not know what the address means past its scheme. A worker plugin owns the rest.
 
+The outbox row is written in the same transaction as the state change. Delivery happens after the commit, through the transport that owns the address scheme.
+
 This chapter follows four worker plugins. A transport moves the message to another process. A worker executes the task itself. Three plugins are transports, and one is the bash worker. Together they claim five address schemes: `http` and `https` for push, `poll` for poll, `gcps` for Google Cloud Pub/Sub, and `bash` for the bash worker. Those five are the complete set that the shipped binary registers.
 
 | Plugin | Scheme | Kind | Enabled by default |

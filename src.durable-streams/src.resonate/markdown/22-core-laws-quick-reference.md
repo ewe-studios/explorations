@@ -108,6 +108,12 @@ settle request returns the existing record and writes nothing. Source:
 status 400. Source: `spec/spec/01-protocol/validation.lean:47`,
 `impl/server/postgres/resonate.sql:442`.
 
+**The deadline is a required field.** The protocol has no default. The client
+sends `timeoutAt`. The TypeScript software development kit (SDK) uses 24 hours.
+A local or remote child uses the smaller of its own timeout and the parent
+timeout. A detached child may use a larger maximum. A deadline in the past makes
+the promise born settled.
+
 **A promise can be born settled.** If the deadline has passed at creation, the
 promise is not stored as pending. A timer resolves. A promise that is not a timer
 rejects with `rejected_timedout`. If the promise is runnable, the same step
@@ -225,7 +231,10 @@ the identifier where the current control path started. A local child keeps its
 parent's branch. A remote or detached child starts a new branch at its own
 identifier. For a root, all three tags are the root identifier.
 
-The origin is an authority scope. It is used in five places.
+The origin is a logical scope, not a physical location. It does not name a host,
+a region, or a network address. Some backends use it as a storage partition key,
+but that is an implementation choice, not the definition. The origin is an
+authority scope. It is used in five places.
 
 | Use | Rule | Source |
 |---|---|---|
@@ -234,6 +243,13 @@ The origin is an authority scope. It is used in five places.
 | Callback scope | Awaited and awaiter share the origin | `external.lean:60` |
 | Suspend scope | Every awaited promise shares the task origin | `external.lean:271` |
 | Cleanup and grouping | Garbage collection waits for the root, and the console read model uses `origin_id` | `resonate.sql:1271`, `ui.rs:33-35` |
+
+**Callback origin rule.** The awaited promise and the awaiter promise must share
+the origin. A task can await only promises in its own origin. The Lean model and
+the Rust core return 400 (`origin_mismatch`) when the origins differ. The
+single-file PostgreSQL function does not show this check, so that backend relies
+on the caller; the protocol rule still applies. A callback cannot wake a task in
+another workflow.
 
 The origin prevents five mistakes:
 
@@ -289,6 +305,12 @@ flowchart LR
   R -. "same origin" .-> C1
   R -. "same origin" .-> G0
 ```
+
+Within one parent context, the integer segment gives the mint order: `root:0`
+was minted before `root:1`. It does not give a global order. `root:2` and
+`root:1.0` are in different contexts. It does not give time: a create can arrive
+later or out of order. Text sorting is not numeric sorting, so parse each segment
+as a number.
 
 The counter increases on every durable call. The five kinds are:
 
@@ -387,6 +409,7 @@ finishes, and start new work on the new version.
 | A suspend names a settled promise | DP-29 | The task does not suspend. The server returns 300 and the worker continues. |
 | A suspend names no promise, itself, or a duplicate | DP-28, DP-40 | The request fails with 400. |
 | A callback is registered on a settled promise | DP-35 | The callback does not block. The worker reads the settled value. |
+| A callback names a promise in another origin | DP-34 | The model and the Rust core return 400. No edge is written. |
 | A listener is registered on a settled external promise | DP-39 | The server returns 200 and writes nothing. A non-awaitable promise gets 422. |
 | A task halts | DP-48 | Dispatch stops. The promise can still time out. |
 | A halted task continues | DP-49 | It returns to pending with a new retry deadline. |
@@ -404,7 +427,45 @@ Three implementation notes:
 - A promise identifier is idempotent. Reusing it with different arguments returns
   the old promise. The server does not compare the function or the arguments.
 
-## 8. The laws in ten lines
+## 8. The outbox and delivery
+
+The outbox is the server's durable delivery queue. It is not a log of every
+settlement. It has two message kinds.
+
+| Kind | Address | Payload | Consumer | Retry |
+|---|---|---|---|---|
+| `execute` | A worker target (`resonate:target`) | Task identifier and version | The worker acquires and runs the task | Repeats while the task is pending |
+| `unblock` | A listener address | The settled promise record | The listener reacts | One-shot |
+
+The address scheme selects the transport:
+
+| Scheme | How the message travels |
+|---|---|
+| `http`, `https` | The server sends an HTTP POST to the worker URL. |
+| `poll` | The worker holds a Server-Sent Events (SSE) connection. The server pushes the message down it. |
+| `gcps` | The server publishes to Google Cloud Pub/Sub. |
+| `bash` | The worker is in the server process. It acquires the task and runs the script. |
+
+The order is fixed:
+
+1. The server handles the request.
+2. It writes the state change and the outbox row in one transaction.
+3. The transaction commits.
+4. A separate delivery path sends the message.
+
+Delivery is not part of the request. If the process dies after the commit and
+before delivery, the row is still there. An `execute` message repeats through
+the task retry deadline. An `unblock` message does not repeat.
+
+A settlement can produce two kinds of message:
+
+- `unblock` for each listener.
+- `execute` for each suspended awaiter task that becomes ready. That message
+  goes to the awaiter's target, not to the settled promise's target.
+
+A promise with no listener and no suspended awaiter produces no outbox message.
+
+## 9. The laws in ten lines
 
 If you remember only ten lines, remember these:
 
@@ -421,7 +482,7 @@ If you remember only ten lines, remember these:
 10. Reordering durable calls changes identifiers. It is unsafe for a running
     execution.
 
-## 9. Aha
+## 10. Aha
 
 **Aha:** the fence is not a lock. It is a conditional write with a version. The
 server never holds a task locked while a worker thinks. The worker presents a
@@ -448,5 +509,9 @@ storage partition, and a cleanup boundary. One small string does three jobs.
   identifier grammar, the per-SDK counters, and the full move table.
 - [11-schedules-timers-and-time.md](11-schedules-timers-and-time.md): timers,
   deadlines, and the durable sleep.
+- [07-transports-and-workers.md](07-transports-and-workers.md): the transport
+  plugins and how an `execute` or `unblock` message is delivered.
+- [12-the-postgres-server-in-one-file.md](12-the-postgres-server-in-one-file.md):
+  the SQL functions, the outbox trigger, and the listener gap.
 - [04-the-formal-specification.md](04-the-formal-specification.md): the Lean
   machine, the 92 properties, and the TLA+ model.

@@ -198,7 +198,7 @@ Each law has the prefix DP, for Durable Promise.
 
 **DP-2.** A promise with a `resonate:target` tag is a task. A promise without the tag has no task. The row must agree with the tag.
 
-**DP-3.** The origin is the identifier text before the first colon. The protocol does not limit the number of later colons: `parse` keeps them in the suffix. Only the core PostgreSQL deployment adds a constraint that allows at most one colon, and its migration calls that rule this deployment's convention, not a catalogue entry. The branch is a tag named `resonate:branch`, and the parent is a tag named `resonate:parent`. They are not parts of the identifier.
+**DP-3.** The origin is the identifier text before the first colon. The protocol does not limit the number of later colons: `parse` keeps them in the suffix. Only the core PostgreSQL deployment adds a constraint that allows at most one colon, and its migration calls that rule this deployment's convention, not a catalogue entry. The branch is a tag named `resonate:branch`, and the parent is a tag named `resonate:parent`. They are not parts of the identifier. The origin is a logical scope, not a physical location. A backend may use it as a partition key, but that is not the protocol's definition. Only a task in the origin can await a promise in that origin.
 
 **DP-4.** A settled promise has a settlement time. A pending promise has no settlement time.
 
@@ -264,7 +264,7 @@ Each law has the prefix DP, for Durable Promise.
 
 **DP-33.** A callback is the pair (awaited promise, awaiter promise) plus a ready flag.
 
-**DP-34.** A callback is written only when both promises are pending and the awaiter has a target. The test is on the promise state, not the task state. An acquired task still has a pending promise.
+**DP-34.** A callback is written only when both promises are pending, the awaiter has a target, and both share the origin. The test is on the promise state, not the task state. An acquired task still has a pending promise.
 
 **DP-35.** A callback registered on a settled promise never blocks. If the awaiter is suspended, the server returns it to pending with a retry deadline and emits an execute message. If the awaiter is pending or acquired, the server writes one ready callback, and the next acquire consumes it. If the awaiter is halted or fulfilled, nothing changes. An *immediate resume* is this whole outcome: the server does not write a blocked callback, and a suspended awaiter does not stay suspended.
 
@@ -986,6 +986,7 @@ class Store:
             raise PromiseError("an awaiter is not itself")
 
         # Law DP-34: both promises pending, and the awaiter has a target.
+        # This model does not check the origin; the Lean model and the Rust core do.
         if (
             awaited.state == PENDING
             and awaiter is not None
