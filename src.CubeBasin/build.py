@@ -1,0 +1,127 @@
+"""Publish the guide and all repository indexes using the shared renderer."""
+import html
+import os
+from pathlib import Path
+import re
+import runpy
+
+ROOT = Path(__file__).resolve().parent
+SHARED = runpy.run_path(str(ROOT.parent / 'build.py'))
+CSS = (ROOT.parent / 'styles.css').read_text() + """
+.prose, .nav { overflow-wrap: anywhere; }
+.nav-actions { flex-wrap: wrap; }
+.nav-breadcrumb { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-brand { color: var(--fg); }
+#lookup { box-sizing: border-box; width: 100%; padding: .75rem; border-radius: .45rem;
+  font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line-strong); }
+#matches { max-height: 24rem; overflow: auto; }
+#matches small { display: block; color: var(--fg-soft); }
+.prose pre { overflow-x: auto; }
+.prose table { display: block; overflow-x: auto; }
+"""
+LINK = re.compile(r'href="([^"]+)"')
+
+
+def output(source):
+    if source == ROOT / 'README.md':
+        return ROOT / 'html/index.html'
+    if source.name in ('spec.md', 'exploration.md'):
+        return source.parent / 'html' / source.with_suffix('.html').name
+    return source.parent.parent / 'html' / source.with_suffix('.html').name
+
+
+def convert(source, text):
+    def rewrite(match):
+        url = match[1]
+        if '://' in url:
+            return match[0]
+        target = (source.parent / url).resolve()
+        if target.suffix == '.html' and not url.endswith('html/index.html'):
+            original = target.with_suffix('.md')
+            if not original.is_file():
+                raise ValueError(f'{source}: missing {original}')
+            target = output(original) if ROOT in original.parents else original
+        return f'href="{os.path.relpath(target, output(source).parent)}"'
+
+    text = re.sub(r'^---\n.*?\n---\n', '', text, flags=re.S)
+    body = SHARED['Md2Html']().convert(text)
+    body = re.sub(r'<(td|th)>(.*?)</\1>', lambda m:
+                  f'<{m[1]}>{SHARED["Md2Html"]()._inline(m[2])}</{m[1]}>', body)
+    return LINK.sub(rewrite, body)
+
+
+def search_box():
+    rows = []
+    for path in sorted(ROOT.glob('*/markdown/[0-9]*.md')):
+        text = path.read_text()
+        name = path.parents[1].name
+        heading = html.escape(text.splitlines()[0][2:])
+        summary = html.escape(text.splitlines()[2])
+        url = os.path.relpath(output(path), ROOT / 'html')
+        rows.append(f'<li hidden><a href="{url}">{name} / {heading}</a><small>{summary}</small></li>')
+    return r"""<label for="lookup">Find a repository or package</label>
+<input id="lookup" type="search" placeholder="Try Iceberg, FreeAgent or event-ingest">
+<div role="status" id="count"></div><ul id="matches">""" + ''.join(rows) + r"""</ul>
+<script>
+const field = document.getElementById('lookup');
+const entries = document.querySelectorAll('#matches li');
+function filterPages() {
+  const terms = field.value.trim().toLowerCase().split(/\s+/);
+  let count = 0;
+  for (const entry of entries) {
+    entry.hidden = !terms[0] || !terms.every(term => entry.textContent.toLowerCase().includes(term));
+    if (!entry.hidden) count++;
+  }
+  document.getElementById('count').textContent = terms[0] ? count + ' matches' : '';
+}
+field.addEventListener('input', filterPages);
+filterPages();
+</script>"""
+
+
+def publish(project):
+    folder = project / 'html'
+    folder.mkdir(exist_ok=True)
+    (folder / 'styles.css').write_text(CSS)
+    home = ROOT / 'html/index.html'
+    library = os.path.relpath(home, folder)
+    pages = sorted((project / 'markdown').glob('[0-9]*.md'),
+                   key=lambda p: int(p.name.split('-')[0]))
+    pages.insert(0, project / 'markdown/README.md')
+    pages.extend([project / 'exploration.md', project / 'spec.md'])
+    if project == ROOT:
+        pages.insert(0, ROOT / 'README.md')
+    titles = [html.escape(re.search(r'^# (.+)$', p.read_text(), re.M)[1]) for p in pages]
+    for i, source in enumerate(pages):
+        def anchor(j, label, css='nav-btn'):
+            return f'<a class="{css}" href="{output(pages[j]).name}">{label}</a>'
+        body = convert(source, source.read_text())
+        if source.name == 'README.md':
+            body += '<hr>' + anchor(-2, 'Exploration') + ' ' + anchor(-1, 'Review record')
+        if source == ROOT / 'README.md':
+            body = body.replace('href="index.html">HTML library', 'href="00-overview.html">first chapter')
+            guide = re.search(r'^- .*?(?=\n\n)', pages[1].read_text(), re.M | re.S)[0]
+            body = body.replace('<h2>', search_box() + '<h2>Product guide</h2>' +
+                                convert(pages[1], guide) + '<h2>', 1)
+        page = SHARED['HTML_TEMPLATE'].format(
+            project=project.name, title=f'{titles[i]} · {project.name}', content=body,
+            breadcrumbs=''.join(anchor(k, titles[k], 'nav-breadcrumb') for k in range(max(0, i-3), i)),
+            prev_btn=anchor(i-1, '← prev') if i else '',
+            next_btn=anchor(i+1, 'next →', 'nav-btn nav-btn-next') if i+1 < len(pages) else '')
+        page = page.replace('<div class="nav-actions">', f'<div class="nav-actions"><a class="nav-btn" href="{library}">All repositories</a>')
+        page = re.sub(r'[ \t]+$', '', page, flags=re.M)
+        output(source).write_text(page)
+        if project != ROOT and i == 0:
+            (folder / 'index.html').write_text(page)
+
+
+if __name__ == '__main__':
+    projects = sorted(path.parent for path in ROOT.glob('*/markdown') if path.is_dir())
+    for project in [ROOT, *projects]:
+        publish(project)
+    outputs = list(ROOT.rglob('html/*.html'))
+    for page in outputs:
+        for url in LINK.findall(page.read_text()):
+            if '://' not in url and not (page.parent / url).is_file():
+                raise ValueError(f'Broken link from {page} to {url}')
+    print(f'Checked {len(outputs)} pages across the guide and {len(projects)} repositories.')

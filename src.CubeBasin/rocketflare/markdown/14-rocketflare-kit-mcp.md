@@ -1,0 +1,72 @@
+# @rocketflare/kit-mcp
+
+Builds the Model Context Protocol server context and handles tool results.
+
+Source `rocketflare/packages/kit-mcp/package.json:1`. This page covers `packages/kit-mcp` at `9d7205085f79`.
+
+## Where the code lives
+
+`packages/kit-mcp/src/server.ts`, `packages/kit-mcp/src/cimd.ts`, `packages/kit-mcp/src/seal.ts`, `packages/kit-mcp/src/unit.ts`, `packages/kit-mcp/src/admin.ts`, `packages/kit-mcp/src/config.ts`.
+
+Selected declarations and module names in source order include `McpServerContext`, `mcpInstructions`, `untrustedNotice`, `capResult`, `runMcpToolCall`, `buildMcpServer`, `CIMD_MAX_BYTES`, `CIMD_TIMEOUT_MS`, `CIMD_REFRESH_MS`, `CIMD_UNUSABLE`, `REDIRECT_NOT_REGISTERED`, `OAuthClientError`, `clientIdUrl`, `isLoopbackRedirect`, `cimdDocumentSchema`, `CimdDocument`.
+
+
+```mermaid
+flowchart TD
+    N0["rocketflare source tree"] --> N1["packages/kit-mcp"] --> N2["package.json"] --> N3["@rocketflare/kit-mcp"]
+```
+
+## Dependency boundary
+
+Direct dependencies with matching names in this tree include `@rocketflare/kit-agents`, `@rocketflare/kit-ai`, `@rocketflare/kit-contracts`, `@rocketflare/kit-core`, `@rocketflare/kit-integrations`.
+
+Other manifests here that declare this name include `@rocketflare/web`, `@rocketflare/kit-testkit`.
+
+Declared dependencies include `@modelcontextprotocol/server`, `@rocketflare/kit-agents`, `@rocketflare/kit-ai`, `@rocketflare/kit-contracts`, `@rocketflare/kit-core`, `@rocketflare/kit-integrations`, `hono-pino`. Check the resolved version in the consuming build. A matching package name can refer to a registry release.
+
+
+```mermaid
+flowchart TD
+    N0["@rocketflare/web"] --> N1["@rocketflare/kit-mcp"] --> N2["@modelcontextprotocol/server"]
+```
+
+## Read the implementation
+
+Source `rocketflare/packages/kit-mcp/src/server.ts:14`
+
+```ts
+import { McpServer, type ScopeChallengeHandler } from '@modelcontextprotocol/server'
+import { recordMcpToolCall } from '@rocketflare/kit-agents/governance/audit'
+import { unitOfTool } from '@rocketflare/kit-ai/knowledge/tools'
+import type { Tool } from '@rocketflare/kit-ai/tool-loop/agent-loop'
+```
+
+Source `rocketflare/packages/kit-mcp/src/server.ts:18`
+
+```ts
+import { mcpToolProfile, mcpWithoutApproval } from '@rocketflare/kit-ai/tool-loop/internal/surfaces'
+import { ReadOnlyConnectionError } from '@rocketflare/kit-ai/tool-loop/internal/tool-person'
+import {
+  capUntrusted,
+```
+
+Source `rocketflare/packages/kit-mcp/src/server.ts:24`
+
+```ts
+import type { McpCallOutcome, McpPromptDef } from '@rocketflare/kit-contracts/mcp'
+import { pgErrorCode } from '@rocketflare/kit-core/db/client'
+import { READ_ONLY_VIOLATION } from '@rocketflare/kit-core/db/internal/read-only'
+import { isApiError } from '@rocketflare/kit-core/http/errors'
+```
+
+## Verification
+
+Start with `packages/kit-mcp/tests/api/mcp-admin-rules.test.ts`, `packages/kit-mcp/tests/api/mcp-oauth-admission.test.ts`, `packages/kit-mcp/tests/api/mcp-oauth.test.ts`, `packages/kit-mcp/tests/api/mcp-prompts.test.ts`.
+
+Declared script names include `typecheck`.
+
+**Change impact.** Check the contract in `@rocketflare/web` when changing `@rocketflare/kit-mcp`. A package test can pass while its caller still expects the earlier interface.
+
+## Continue
+
+[rocketflare](00-overview.md) · [Local index](README.md) · [Next chapter](15-rocketflare-kit-platform-cloudflare.md)

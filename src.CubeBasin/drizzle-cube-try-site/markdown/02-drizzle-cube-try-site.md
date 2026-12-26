@@ -1,0 +1,65 @@
+# drizzle-cube-try-site
+
+Source code for https://try.drizzle-cube.dev
+
+Source `drizzle-cube-try-site/package.json:1`. This page covers `.` at `fdef08265361`.
+
+## Where the code lives
+
+`app.ts`, `src/index.ts`, `src/worker.ts`, `client/src/main.tsx`, `client/src/types/index.ts`, `cubes.ts`.
+
+Selected declarations and module names in source order include `AnalyticsPage`, `CreateAnalyticsPageRequest`, `UpdateAnalyticsPageRequest`, `Notebook`, `CreateNotebookRequest`, `UpdateNotebookRequest`, `allCubes`, `employees`, `departments`, `productivity`, `timeEntries`, `prEvents`, `teams`, `employeeTeams`, `analyticsPages`, `notebooks`.
+
+
+```mermaid
+flowchart TD
+    N0["drizzle-cube-try-site source tree"] --> N1["Root"] --> N2["package.json"] --> N3["drizzle-cube-try-site"]
+```
+
+## Dependency boundary
+
+Declared dependencies include `@anthropic-ai/sdk`, `@google/generative-ai`, `@hono/node-server`, `@neondatabase/serverless`, `@nivo/heatmap`, `@tanstack/react-query`, `@xyflow/react`, `d3`, `dotenv`, `drizzle-cube`, `drizzle-orm`, `elkjs`, `hono`, `modern-screenshot`. Check the resolved version in the consuming build. A matching package name can refer to a registry release.
+
+
+```mermaid
+flowchart TD
+    N0["drizzle-cube-try-site"] --> N1["@anthropic-ai/sdk"]
+```
+
+## Read the implementation
+
+Source `drizzle-cube-try-site/app.ts:6`
+
+```ts
+import { Hono } from 'hono'
+import { logger } from 'hono/logger'
+import { cors } from 'hono/cors'
+import { drizzle } from 'drizzle-orm/postgres-js'
+```
+
+Source `drizzle-cube-try-site/src/index.ts:5`
+
+```ts
+import 'dotenv/config'
+import { serve } from '@hono/node-server'
+import app from '../app'
+```
+
+Source `drizzle-cube-try-site/app.ts:10`
+
+```ts
+import { drizzle as drizzleNeon } from 'drizzle-orm/neon-http'
+import postgres from 'postgres'
+import { neon } from '@neondatabase/serverless'
+import { createCubeApp } from 'drizzle-cube/adapters/hono'
+```
+
+## Verification
+
+Declared script names include `preinstall`, `dev`, `dev:server`, `dev:worker`, `dev:client`, `dev:full`, `build`, `build:client`, `build:worker`, `build:full`, `start`, `deploy`.
+
+**Integration check.** Resolve `@anthropic-ai/sdk` in the environment that builds `drizzle-cube-try-site`. Record the version before comparing results across deployments.
+
+## Continue
+
+[drizzle-cube-try-site](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)

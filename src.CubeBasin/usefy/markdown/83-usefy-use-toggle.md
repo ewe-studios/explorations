@@ -1,0 +1,68 @@
+# @usefy/use-toggle
+
+A React hook for boolean state management
+
+Source `usefy/packages/hooks/use-toggle/package.json:1`. This page covers `packages/hooks/use-toggle` at `aad13425f300`.
+
+## Where the code lives
+
+`packages/hooks/use-toggle/src/index.ts`, `packages/hooks/use-toggle/tsup.config.ts`, `packages/hooks/use-toggle/vitest.setup.ts`, `packages/hooks/use-toggle/vitest.config.ts`, `packages/hooks/use-toggle/src/useToggle.ts`.
+
+Selected declarations and module names in source order include `UseToggleReturn`, `useToggle`.
+
+
+```mermaid
+flowchart TD
+    N0["usefy source tree"] --> N1["packages/hooks/use-toggle"] --> N2["package.json"] --> N3["@usefy/use-toggle"]
+```
+
+## Dependency boundary
+
+Other manifests here that declare this name include `@usefy/storybook`, `@usefy/web`, `@usefy/hooks`.
+
+
+
+```mermaid
+flowchart TD
+    N0["@usefy/storybook"] --> N1["@usefy/use-toggle"]
+```
+
+## Read the implementation
+
+Source `usefy/packages/hooks/use-toggle/tsup.config.ts:1`
+
+```ts
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: ["src/index.ts"],
+```
+
+Source `usefy/packages/hooks/use-toggle/vitest.setup.ts:1`
+
+```ts
+import { expect, afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import * as matchers from "@testing-library/jest-dom/matchers";
+```
+
+Source `usefy/packages/hooks/use-toggle/vitest.config.ts:1`
+
+```ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+```
+
+## Verification
+
+Start with `packages/hooks/use-toggle/src/useToggle.test.ts`.
+
+Declared script names include `build`, `dev`, `test`, `test:watch`, `typecheck`, `clean`.
+
+**Change impact.** Check the contract in `@usefy/storybook` when changing `@usefy/use-toggle`. A package test can pass while its caller still expects the earlier interface.
+
+## Continue
+
+[usefy](00-overview.md) · [Local index](README.md) · [Next chapter](84-usefy-use-unmount.md)

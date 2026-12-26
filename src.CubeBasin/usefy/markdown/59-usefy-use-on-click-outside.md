@@ -1,0 +1,68 @@
+# @usefy/use-on-click-outside
+
+A React hook for detecting clicks outside of specified elements
+
+Source `usefy/packages/hooks/use-on-click-outside/package.json:1`. This page covers `packages/hooks/use-on-click-outside` at `aad13425f300`.
+
+## Where the code lives
+
+`packages/hooks/use-on-click-outside/src/index.ts`, `packages/hooks/use-on-click-outside/tsup.config.ts`, `packages/hooks/use-on-click-outside/vitest.setup.ts`, `packages/hooks/use-on-click-outside/vitest.config.ts`, `packages/hooks/use-on-click-outside/src/useOnClickOutside.ts`.
+
+Selected declarations and module names in source order include `ClickOutsideEvent`, `OnClickOutsideHandler`, `MouseEventType`, `TouchEventType`, `RefTarget`, `UseOnClickOutsideOptions`, `normalizeRefs`, `isClickOutside`, `useOnClickOutside`.
+
+
+```mermaid
+flowchart TD
+    N0["usefy source tree"] --> N1["packages/hooks/use-on-click-outside"] --> N2["package.json"] --> N3["@usefy/use-on-click-outside"]
+```
+
+## Dependency boundary
+
+Other manifests here that declare this name include `@usefy/storybook`, `@usefy/hooks`, `@usefy/json-viewer`, `@usefy/virtual-keyboard`.
+
+
+
+```mermaid
+flowchart TD
+    N0["@usefy/storybook"] --> N1["@usefy/use-on-click-outside"]
+```
+
+## Read the implementation
+
+Source `usefy/packages/hooks/use-on-click-outside/src/index.ts:1`
+
+```ts
+export { useOnClickOutside } from "./useOnClickOutside";
+export type {
+  UseOnClickOutsideOptions,
+  OnClickOutsideHandler,
+```
+
+Source `usefy/packages/hooks/use-on-click-outside/tsup.config.ts:1`
+
+```ts
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: ["src/index.ts"],
+```
+
+Source `usefy/packages/hooks/use-on-click-outside/vitest.setup.ts:1`
+
+```ts
+import { expect, afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import * as matchers from "@testing-library/jest-dom/matchers";
+```
+
+## Verification
+
+Start with `packages/hooks/use-on-click-outside/src/useOnClickOutside.test.ts`.
+
+Declared script names include `build`, `dev`, `test`, `test:watch`, `typecheck`, `clean`.
+
+**Change impact.** Check the contract in `@usefy/storybook` when changing `@usefy/use-on-click-outside`. A package test can pass while its caller still expects the earlier interface.
+
+## Continue
+
+[usefy](00-overview.md) · [Local index](README.md) · [Next chapter](60-usefy-use-page-visibility.md)

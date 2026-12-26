@@ -1,0 +1,38 @@
+# lastlight
+
+Last Light runs software automation workflows. Its dispatcher offers a useful event boundary for an engineering analytics product.
+
+[All repositories](../../README.md) · [echo](../../echo/markdown/00-overview.md) · [Product design](../../markdown/00-overview.md)
+
+## Reading order
+
+- [Start here — Trace automation outcomes](00-overview.md)
+- [Source map and tests](01-architecture.md)
+
+## Packages and workspaces
+
+- [lastlight-monorepo](02-lastlight-monorepo.md) — `package.json`
+- [lastlight-deploy-tools](03-lastlight-deploy-tools.md) — `.github/deploy-tools/package.json`
+- [lastlight-evals](04-lastlight-evals.md) — `apps/evals/package.json`
+- [lastlight-core](05-lastlight-core.md) — `apps/server/package.json`
+- [lastlight-www](06-lastlight-www.md) — `apps/www/package.json`
+- [agentic-pi](07-agentic-pi.md) — `packages/agentic-pi/package.json`
+- [lastlight](08-lastlight.md) — `packages/cli/package.json`
+- [lastlight-code-facts](09-lastlight-code-facts.md) — `packages/code-facts/package.json`
+- [lastlight-shared](10-lastlight-shared.md) — `packages/shared/package.json`
+- [lastlight-workflow-engine](11-lastlight-workflow-engine.md) — `packages/workflow-engine/package.json`
+- [@lastlight/evals-dashboard](12-lastlight-evals-dashboard.md) — `apps/evals/dashboard/package.json`
+- [@lastlight/dashboard](13-lastlight-dashboard.md) — `apps/server/dashboard/package.json`
+- [daterange](14-daterange.md) — `apps/evals/datasets/code-fix/repos/codefix__date-range-off-by-one/package.json`
+- [grouper](15-grouper.md) — `apps/evals/datasets/fix/repos-head/fix__env-mismatch-node-version/package.json`
+- [poller](16-poller.md) — `apps/evals/datasets/fix/repos-head/fix__flaky-promoted/package.json`
+- [poller](17-poller.md) — `apps/evals/datasets/fix/repos-head/fix__flaky-timeout/package.json`
+- [retryer](18-retryer.md) — `apps/evals/datasets/fix/repos-head/fix__infra-dependent-e2e/package.json`
+- [slugger](19-slugger.md) — `apps/evals/datasets/fix/repos-head/fix__reproducible-api-removal/package.json`
+- [money](20-money.md) — `apps/evals/datasets/fix/repos-head/fix__upstream-broken-base-red/package.json`
+- [grouper](21-grouper.md) — `apps/evals/datasets/fix/repos/fix__env-mismatch-node-version/package.json`
+- [poller](22-poller.md) — `apps/evals/datasets/fix/repos/fix__flaky-promoted/package.json`
+- [poller](23-poller.md) — `apps/evals/datasets/fix/repos/fix__flaky-timeout/package.json`
+- [retryer](24-retryer.md) — `apps/evals/datasets/fix/repos/fix__infra-dependent-e2e/package.json`
+- [slugger](25-slugger.md) — `apps/evals/datasets/fix/repos/fix__reproducible-api-removal/package.json`
+- [money](26-money.md) — `apps/evals/datasets/fix/repos/fix__upstream-broken-base-red/package.json`

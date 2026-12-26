@@ -1,0 +1,68 @@
+# @usefy/use-document-title
+
+A React hook for setting document.title with restore-on-unmount
+
+Source `usefy/packages/hooks/use-document-title/package.json:1`. This page covers `packages/hooks/use-document-title` at `aad13425f300`.
+
+## Where the code lives
+
+`packages/hooks/use-document-title/src/index.ts`, `packages/hooks/use-document-title/tsup.config.ts`, `packages/hooks/use-document-title/vitest.setup.ts`, `packages/hooks/use-document-title/vitest.config.ts`, `packages/hooks/use-document-title/src/useDocumentTitle.ts`.
+
+Selected declarations and module names in source order include `UseDocumentTitleOptions`, `useDocumentTitle`.
+
+
+```mermaid
+flowchart TD
+    N0["usefy source tree"] --> N1["packages/hooks/use-document-title"] --> N2["package.json"] --> N3["@usefy/use-document-title"]
+```
+
+## Dependency boundary
+
+Other manifests here that declare this name include `@usefy/storybook`, `@usefy/hooks`.
+
+
+
+```mermaid
+flowchart TD
+    N0["@usefy/storybook"] --> N1["@usefy/use-document-title"]
+```
+
+## Read the implementation
+
+Source `usefy/packages/hooks/use-document-title/tsup.config.ts:1`
+
+```ts
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: ["src/index.ts"],
+```
+
+Source `usefy/packages/hooks/use-document-title/vitest.setup.ts:1`
+
+```ts
+import { expect, afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import * as matchers from "@testing-library/jest-dom/matchers";
+```
+
+Source `usefy/packages/hooks/use-document-title/vitest.config.ts:1`
+
+```ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+```
+
+## Verification
+
+Start with `packages/hooks/use-document-title/src/useDocumentTitle.test.ts`.
+
+Declared script names include `build`, `dev`, `test`, `test:watch`, `typecheck`, `clean`.
+
+**Change impact.** Check the contract in `@usefy/storybook` when changing `@usefy/use-document-title`. A package test can pass while its caller still expects the earlier interface.
+
+## Continue
+
+[usefy](00-overview.md) · [Local index](README.md) · [Next chapter](29-usefy-use-event-callback.md)

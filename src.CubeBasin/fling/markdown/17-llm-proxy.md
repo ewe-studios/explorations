@@ -1,0 +1,52 @@
+# llm-proxy
+
+Demonstrates the llm proxy site server. Keep its example data separate from the shared site service.
+
+Source `fling/examples/site-servers/llm-proxy/package.json:1`. This page covers `examples/site-servers/llm-proxy` at `22f3b9d0bb80`.
+
+
+```mermaid
+flowchart TD
+    N0["fling source tree"] --> N1["examples/site-servers/llm-proxy"] --> N2["package.json"] --> N3["llm-proxy"]
+```
+
+## Dependency boundary
+
+This manifest lists no direct runtime dependencies in the main dependencies field. Check workspace settings and build inputs before treating it as standalone.
+
+
+```mermaid
+flowchart TD
+    N0["llm-proxy"] --> N1["Build inputs"] --> N2["package.json"]
+```
+
+## Read the implementation
+
+Source `fling/examples/site-servers/llm-proxy/package.json:1`
+
+```json
+{
+  "private": true,
+```
+
+Source `fling/examples/site-servers/llm-proxy/package.json:3`
+
+```json
+  "type": "module",
+  "devDependencies": {
+```
+
+Source `fling/examples/site-servers/llm-proxy/package.json:6`
+
+```json
+    "@types/node": "^24.0.0"
+  }
+```
+
+## Verification
+
+**Scope check.** Use `examples/site-servers/llm-proxy/package.json` to identify the build unit. Its presence alone does not show that the deployed application includes it.
+
+## Continue
+
+[fling](00-overview.md) · [Local index](README.md) · [Next chapter](18-photo-board.md)
