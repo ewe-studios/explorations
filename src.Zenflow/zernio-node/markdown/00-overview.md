@@ -1,0 +1,133 @@
+# Bind each request to its workspace
+
+ZernFlow imports the Node software development kit (SDK). Its constructor holds the credential. The generated method supplies the route. The app owns the values that fill it.
+
+```mermaid
+flowchart TD
+    N0_0["Workspace key"] --> N0_1["Zernio instance"] --> N0_2["Bound messages method"] --> N0_3["Generated POST"]
+```
+
+## Trace the boundary
+
+The adjacent checkout builds a separate transport for each client. Suppose W1 and W2 send concurrently. Each interceptor closes over its own instance. Sharing the last installed interceptor across calls would let one workspace supply the other workspace’s credential. The default timeout is 300000 milliseconds here.
+
+`zernio-node/src/client.ts:4540`
+
+```ts
+    this.baseURL = options.baseURL ?? 'https://zernio.com/api';
+    // AbortSignal.timeout throws a RangeError outside uint32 integers, and `timeout` was
+    // ignored by every earlier release, so no value an integrator already passes may start throwing.
+    const timeout = options.timeout ?? 300000;
+    this._timeout =
+      timeout > 0 && Number.isFinite(timeout) ? Math.min(Math.ceil(timeout), 2 ** 32 - 1) : undefined;
+```
+
+
+`zernio-node/src/client.ts:4565`
+
+```ts
+    });
+    this._client = createClient(
+      createConfig({
+        baseUrl: this.baseURL,
+        headers: this._headers,
+        fetch: options.fetch,
+      })
+    );
+
+    // Deno / WinterCG compatibility: operations dispatch through a wrapper
+    // that strips the `client` selector from request options (see
+    // `_stripClientSelector`).
+    this._dispatchClient = Zernio._stripClientSelector(this._client);
+
+    // Add auth interceptor
+    this._client.interceptors.request.use((request) => {
+      request.headers.set('Authorization', `Bearer ${this.apiKey}`);
+      return request;
+    });
+```
+
+
+```mermaid
+flowchart TD
+    N0_0["Response accepted"] --> N0_1["Return data to caller"]
+    N1_0["Non-success status"] --> N1_1["Read optional error body"] --> N1_2["Throw parsed error"]
+```
+
+## What to check
+
+**Key insight** The generated method accepts a client selector. The wrapper binds it so that the caller can use messages.sendInboxMessage. Version 2 has its own retry loop. Do not transfer those retry assumptions to the locked ZernFlow dependency.
+
+`zernio-node/src/client.ts:2817`
+
+```ts
+    deleteInboxConversation: this._bind(deleteInboxConversation),
+    getInboxConversationMessages: this._bind(getInboxConversationMessages),
+    sendInboxMessage: this._bind(sendInboxMessage),
+    editInboxMessage: this._bind(editInboxMessage),
+    deleteInboxMessage: this._bind(deleteInboxMessage),
+```
+
+
+`zernio-node/src/generated/sdk.gen.ts:10205`
+
+```ts
+export const sendInboxMessage = <ThrowOnError extends boolean = false>(options: OptionsLegacyParser<SendInboxMessageData, ThrowOnError>) => {
+    return (options?.client ?? client).post<SendInboxMessageResponse, SendInboxMessageError, ThrowOnError>({
+        ...options,
+        url: '/v1/inbox/conversations/{conversationId}/messages'
+    });
+};
+```
+
+
+`zernio-node/src/client.ts:4585`
+
+```ts
+    // Add error handling interceptor
+    this._client.interceptors.response.use(async (response) => {
+      if (!response.ok) {
+        let body: Record<string, unknown> | undefined;
+        try {
+          body = (await response.clone().json()) as Record<string, unknown>;
+        } catch {
+          // Ignore JSON parse errors
+        }
+        throw parseApiError(response, body);
+      }
+      return response;
+    });
+  }
+```
+
+
+`zernio-node/src/v2/send-request.ts:39`
+
+```ts
+export async function sendRequest<TData>({ connection, operationId, operation, input }: {
+  connection: V2Connection;
+  operationId: string;
+  operation: OperationSpec;
+  input: RequestInput | undefined;
+}): Promise<SentResponse<TData>> {
+  const call = startCall({ connection, operationId, operation, input });
+  let lastFinished: ZernioV2Error | undefined;
+  for (let attempt = 1; ; attempt++) {
+    const window = call.budget.attemptWindow(call.timeout);
+    if (window.exhausted) throw deadlineExceededError({ deadlineMs: call.budget.deadlineMs, cause: lastFinished, requestId: lastFinished?.requestId ?? null });
+    const outcome = await attemptOnce({ connection, prepared: call.prepared, timeout: window.timeout, signal: call.signal });
+    if (outcome.kind === 'ok') return finishCall({ call, attempt, sent: outcome.sent }) as SentResponse<TData>;
+    if (outcome.kind === 'cancelled') throw cancelCall({ call, attempt, lastFinished, reason: outcome.reason });
+    if (window.cutsAttempt && outcome.error.code === 'timeout') throw cutByDeadline({ call, attempt, error: outcome.error, lastFinished });
+    const waitMs = planRetry({ call, attempt, failure: outcome });
+    lastFinished = outcome.error;
+    await waitBeforeRetry({ call, waitMs, lastFinished });
+  }
+}
+```
+
+## Continue reading
+
+[Repository index](README.md) · [All repositories](../../README.md) · [zernflow](../../zernflow/markdown/README.md) · [zernio-cli](../../zernio-cli/markdown/README.md)
+
+Next · [Decide when a version 2 write can repeat](01-retries.md)
