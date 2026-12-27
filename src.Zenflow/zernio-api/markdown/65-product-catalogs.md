@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/catalogs
+Security  bearerAuth
 List Meta product catalogs
 Lists the Meta product catalogs a business portfolio owns or has been shared, for catalog and shopping ads.
 Source  zernio-python/openapi.yaml:129335
@@ -46,6 +47,7 @@ query businessId?  string
 
 ```text
 POST /v1/ads/catalogs
+Security  bearerAuth
 Create a Meta product catalog
 Creates a Meta product catalog that can power catalog ads, Instagram and Facebook Shops, and a WhatsApp Business catalog.
 Source  zernio-python/openapi.yaml:129387
@@ -64,6 +66,7 @@ body  application/json {accountId: string, catalogAccountId?: string, adAccountI
 
 ```text
 GET /v1/ads/catalogs/{catalogId}
+Security  bearerAuth
 Get a product catalog
 Shows one Meta product catalog and its details.
 Source  zernio-python/openapi.yaml:129435
@@ -83,6 +86,7 @@ query catalogAccountId?  string
 
 ```text
 DELETE /v1/ads/catalogs/{catalogId}
+Security  bearerAuth
 Delete a product catalog
 Deletes a Meta product catalog and all its products, removing it from any ads or WhatsApp numbers that use it.
 Source  zernio-python/openapi.yaml:129465
@@ -103,6 +107,7 @@ query catalogAccountId?  string
 
 ```text
 GET /v1/ads/catalogs/{catalogId}/products
+Security  bearerAuth
 List a catalog's products
 Lists the products in a Meta catalog, or looks one up by your own SKU.
 Source  zernio-python/openapi.yaml:129496
@@ -125,6 +130,7 @@ query retailerId?  string
 
 ```text
 POST /v1/ads/catalogs/{catalogId}/products
+Security  bearerAuth
 Add a product to a catalog
 Adds a single product to a Meta catalog, keyed by your own SKU for later lookups and updates.
 Source  zernio-python/openapi.yaml:129534
@@ -144,6 +150,7 @@ body  application/json {accountId: string, catalogAccountId?: string, product: a
 
 ```text
 POST /v1/ads/catalogs/{catalogId}/products/batch
+Security  bearerAuth
 Create, update or delete products in bulk
 Creates, updates or deletes up to 5,000 catalog products in one request, processed in the background by Meta.
 Source  zernio-python/openapi.yaml:129580
@@ -163,6 +170,7 @@ body  application/json {accountId: string, catalogAccountId?: string, requests: 
 
 ```text
 GET /v1/ads/catalogs/{catalogId}/batches/{handle}
+Security  bearerAuth
 Get a bulk request's status
 Shows whether a bulk catalog product request has finished, with any per-product errors.
 Source  zernio-python/openapi.yaml:129636
@@ -183,6 +191,7 @@ query catalogAccountId?  string
 
 ```text
 GET /v1/ads/catalogs/{catalogId}/products/{productId}
+Security  bearerAuth
 Get a product
 Shows one product from a Meta catalog.
 Source  zernio-python/openapi.yaml:129680
@@ -203,6 +212,7 @@ query catalogAccountId?  string
 
 ```text
 PUT /v1/ads/catalogs/{catalogId}/products/{productId}
+Security  bearerAuth
 Update a product
 Changes some fields of a catalog product, such as its price or image, leaving the rest as they are.
 Source  zernio-python/openapi.yaml:129711
@@ -223,6 +233,7 @@ body  application/json {accountId: string, catalogAccountId?: string, product: M
 
 ```text
 DELETE /v1/ads/catalogs/{catalogId}/products/{productId}
+Security  bearerAuth
 Delete a product
 Removes one product from a Meta catalog.
 Source  zernio-python/openapi.yaml:129754
@@ -244,6 +255,7 @@ query catalogAccountId?  string
 
 ```text
 GET /v1/ads/catalogs/{catalogId}/feeds
+Security  bearerAuth
 List a catalog's product feeds
 Lists the product feeds that keep a Meta catalog filled from your product files.
 Source  zernio-python/openapi.yaml:129784
@@ -263,6 +275,7 @@ query catalogAccountId?  string
 
 ```text
 POST /v1/ads/catalogs/{catalogId}/feeds
+Security  bearerAuth
 Create a product feed
 Creates a product feed that imports a CSV, TSV or XML product file into a Meta catalog, on a schedule or on demand.
 Source  zernio-python/openapi.yaml:129816
@@ -282,6 +295,7 @@ body  application/json {accountId: string, catalogAccountId?: string, name: stri
 
 ```text
 GET /v1/ads/catalogs/{catalogId}/feeds/{feedId}/uploads
+Security  bearerAuth
 List a feed's uploads
 Lists a product feed's past file imports so you can check how each one went.
 Source  zernio-python/openapi.yaml:129867
@@ -302,6 +316,7 @@ query catalogAccountId?  string
 
 ```text
 POST /v1/ads/catalogs/{catalogId}/feeds/{feedId}/uploads
+Security  bearerAuth
 Fetch a feed file now
 Asks Meta to import a product file into a feed right away instead of waiting for its schedule.
 Source  zernio-python/openapi.yaml:129900
@@ -322,6 +337,7 @@ body  application/json {accountId: string, catalogAccountId?: string, url: strin
 
 ```text
 GET /v1/ads/catalogs/{catalogId}/product-sets
+Security  bearerAuth
 List a catalog's product sets
 Lists a Meta catalog's product sets, the groups of products a catalog ad promotes.
 Source  zernio-python/openapi.yaml:129944
@@ -342,6 +358,7 @@ query catalogAccountId?  string
 
 ```text
 POST /v1/ads/catalogs/{catalogId}/product-sets
+Security  bearerAuth
 Create a product set
 Creates a product set, a filtered group of catalog products (by SKU, brand and so on) to promote in catalog ads.
 Source  zernio-python/openapi.yaml:129984
@@ -361,6 +378,7 @@ body  application/json {accountId: string, catalogAccountId?: string, name: stri
 
 ```text
 PUT /v1/ads/catalogs/{catalogId}/product-sets/{productSetId}
+Security  bearerAuth
 Update a product set
 Changes a product set's name or the filter that decides which products it includes.
 Source  zernio-python/openapi.yaml:130028
@@ -381,6 +399,7 @@ body  application/json {accountId: string, catalogAccountId?: string, name?: str
 
 ```text
 DELETE /v1/ads/catalogs/{catalogId}/product-sets/{productSetId}
+Security  bearerAuth
 Delete a product set
 Deletes a product set from a Meta catalog.
 Source  zernio-python/openapi.yaml:130070

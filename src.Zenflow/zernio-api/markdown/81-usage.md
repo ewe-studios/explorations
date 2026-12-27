@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/billing
+Security  bearerAuth
 Account billing snapshot (plan, cycle, balance, caps, status)
 The billing "wallet/statement" view: current plan, billing cycle,
 accrued balance + remaining credits this period, spend caps, and
@@ -44,6 +45,7 @@ Source  zernio-python/openapi.yaml:51801
 
 ```text
 GET /v1/billing/details
+Security  bearerAuth
 Get billing details
 The name, address and tax ids your invoices are issued to: the billing owner's details, as Billing > Billing details shows them. Top-ups over EUR 400 need a name and street address here (`billing_address_required` on `POST /v1/balance/top-ups`).
 Source  zernio-python/openapi.yaml:51830
@@ -60,6 +62,7 @@ Source  zernio-python/openapi.yaml:51830
 
 ```text
 PATCH /v1/billing/details
+Security  bearerAuth
 Update billing details
 Sets the name, address and tax id your invoices are issued to. Omitted fields keep their value; send at least one. Answers the details as saved.
 Source  zernio-python/openapi.yaml:51864
@@ -77,6 +80,7 @@ body  application/json {name?: string minLength=1 maxLength=256, address?: {line
 
 ```text
 GET /v1/billing/x-pricing
+Security  bearerAuth
 Get X API pricing table
 Returns Zernio's canonical X API pricing table. Each X action has its
 own billing product and its own rate, and Zernio passes X API costs through
@@ -93,6 +97,7 @@ Source  zernio-python/openapi.yaml:51948
 
 ```text
 GET /v1/usage
+Security  bearerAuth
 Usage snapshot (default) or billed-spend metering (with params)
 Dual-mode endpoint, selected by query params, and fully backward compatible.
 Source  zernio-python/openapi.yaml:52030
@@ -119,6 +124,8 @@ window (with metering params).
 
 ```text
 GET /v1/usage-stats
+Security  bearerAuth
+Deprecated  true
 Get plan and usage snapshot (plan, limits, payment status)
 The plan / quota / payment-status snapshot: current plan name, billing period, plan limits, usage counts, and access state.
 Source  zernio-python/openapi.yaml:52190
@@ -138,6 +145,7 @@ query externalId?  string minLength=1 maxLength=255
 
 ```text
 GET /v1/usage/calls
+Security  bearerAuth
 Calling usage and cost
 Aggregated calling usage across your numbers, both channels
 (WhatsApp Business Calling + regular phone/PSTN): call counts,
@@ -164,6 +172,7 @@ query externalId?  string minLength=1 maxLength=255
 
 ```text
 GET /v1/usage/sms
+Security  bearerAuth
 SMS usage (volumes)
 Aggregated SMS/MMS volumes across your numbers: sent, received, and
 total message counts, with an optional breakdown by UTC day or by
@@ -188,6 +197,7 @@ query externalId?  string minLength=1 maxLength=255
 
 ```text
 GET /v1/user/analytics-access
+Security  bearerAuth
 Check Analytics add-on access
 Whether the caller can use the Analytics endpoints, and what the analytics add-on would cost on their plan.
 Source  zernio-python/openapi.yaml:55321
@@ -203,6 +213,7 @@ Source  zernio-python/openapi.yaml:55321
 
 ```text
 GET /v1/user/inbox-access
+Security  bearerAuth
 Check Inbox add-on access
 Whether the caller can use the Inbox (comments, DMs and reviews), and what the inbox add-on would cost on their plan.
 Source  zernio-python/openapi.yaml:55370
@@ -218,6 +229,7 @@ Source  zernio-python/openapi.yaml:55370
 
 ```text
 GET /v1/user/ads-access
+Security  bearerAuth
 Check ads access
 Whether the caller can use the Ads endpoints (boosts, campaigns and ad accounts), and, on a legacy plan without ads, what ads would cost on that plan.
 Source  zernio-python/openapi.yaml:55427
@@ -233,6 +245,7 @@ Source  zernio-python/openapi.yaml:55427
 
 ```text
 PATCH /v1/user/auto-upgrade
+Security  bearerAuth
 Turn plan auto-upgrade on or off
 When on, a legacy paid plan moves to the next tier instead of refusing a post or account over its limit. Set on the account that pays: a billing admin changes the owner's setting.
 Source  zernio-python/openapi.yaml:55484

@@ -8,7 +8,7 @@ This course organizes exercises into numbered folders. Its mock sites give the l
 - Maintainer namespace · davidteather
 - Revision · `6afdda03e1b84d64a8e460f6e7265a60a87bdbdc`
 - Version or commit · 6afdda03e1b8
-- Language · Markdown
+- Language · Python and Markdown
 - License · GNU GENERAL PUBLIC LICENSE
 
 ## Reader outcomes

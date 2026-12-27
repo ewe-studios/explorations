@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-location-details
+Security  bearerAuth
 Get location details
 Returns detailed Google Business Profile location info (hours, description, phone, website, categories, services). Use readMask to request specific fields.
 Source  zernio-python/openapi.yaml:63717
@@ -47,6 +48,7 @@ field (e.g. `location`, which is a response-only derived field).
 
 ```text
 PUT /v1/accounts/{accountId}/gmb-location-details
+Security  bearerAuth
 Update location details
 Updates Google Business Profile location details. The updateMask field is required and specifies which fields to update.
 This endpoint proxies Google's Business Information API locations.patch, so any valid updateMask field is supported.

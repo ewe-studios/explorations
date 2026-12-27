@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/auth/verify
+Security  bearerAuth
 Verify credential
 Checks whether the bearer credential on this request is valid, without reading any data. Accepts an API key or an OAuth access token.
 Source  zernio-python/openapi.yaml:57881
@@ -38,6 +39,7 @@ Source  zernio-python/openapi.yaml:57881
 
 ```text
 GET /v1/api-keys
+Security  bearerAuth
 List keys
 Returns API keys with a preview only, not the full key value. By default revoked keys are omitted; pass `includeRevoked=true`, `status=revoked`, or `status=all` to include them.
 Source  zernio-python/openapi.yaml:58038
@@ -55,6 +57,7 @@ query includeRevoked?  boolean default=false
 
 ```text
 POST /v1/api-keys
+Security  bearerAuth
 Create key
 Creates a new API key with an optional expiry. The full key value is only returned once in the response.
 Source  zernio-python/openapi.yaml:58101
@@ -71,6 +74,7 @@ body  application/json {name: string, expiresIn?: integer, scope?: string enum=[
 
 ```text
 DELETE /v1/api-keys/{keyId}
+Security  bearerAuth
 Delete key
 Permanently deletes an API key (active or already revoked). Deleting an active key revokes it immediately before removing it. Pass `revokeOnly=true` to revoke an active key while keeping its revocation record.
 Source  zernio-python/openapi.yaml:58186

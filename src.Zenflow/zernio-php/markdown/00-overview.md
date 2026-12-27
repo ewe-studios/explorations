@@ -112,6 +112,62 @@ The builder rejects a missing identifier or body. A key longer than 255 bytes al
         $resourcePath = '/v1/inbox/conversations/{conversationId}/messages';
 ```
 
+## Separate generated callback methods from application routes
+
+The generated onMessageReceivedRequest method constructs a request to /message.received. The source contract lists message.received under webhooks. It describes a delivery to your application. It does not declare a service path for sending a customer message under that name.
+
+For a reply, select the messages operation shown above. For inbound traffic, implement a receiver like the ZernFlow route. Counting generated methods as hosted routes would include callback methods and repeated operations across groups.
+
+
+`zernio-php/lib/Api/WebhookEventsApi.php:30675`
+
+```php
+    public function onMessageReceivedRequest($webhook_payload_message, string $contentType = self::contentTypes['onMessageReceived'][0])
+    {
+
+        // verify the required parameter 'webhook_payload_message' is set
+        if ($webhook_payload_message === null || (is_array($webhook_payload_message) && count($webhook_payload_message) === 0)) {
+            throw new \InvalidArgumentException(
+                'Missing the required parameter $webhook_payload_message when calling onMessageReceived'
+            );
+        }
+
+
+        $resourcePath = '/message.received';
+        $formParams = [];
+        $queryParams = [];
+```
+
+
+
+`zernio-python/openapi.yaml:33714`
+
+```yaml
+  message.received:
+    post:
+      operationId: onMessageReceived
+      summary: Message received event
+      description: |
+        A new message arrived in the inbox; `message.text`, `message.attachments[]` and `message.sender` describe it.
+```
+
+
+
+`zernflow/app/api/webhooks/late/route.ts:125`
+
+```ts
+  const eventId = parsed.id || headerEventId;
+
+  if (parsed.event === "comment.received") {
+    return handleCommentWebhook(parsed as CommentWebhookPayload, body, signature, eventId);
+  }
+
+  // Everything else besides message.received is acknowledged and ignored
+  if (parsed.event !== "message.received") {
+    return NextResponse.json({ ok: true, skipped: true });
+  }
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-rust](../../zernio-rust/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

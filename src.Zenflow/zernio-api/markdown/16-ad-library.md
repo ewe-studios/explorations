@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/library
+Security  bearerAuth
 Search the public Ad Library
 Searches Meta's or LinkedIn's public Ad Library to see what ads other advertisers run, for competitor and market research.
 Source  zernio-python/openapi.yaml:128919

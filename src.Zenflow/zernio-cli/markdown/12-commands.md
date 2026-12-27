@@ -1,6 +1,6 @@
 # Commands · tracking:get-tag-install to whatsapp:get-group
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -73,7 +73,7 @@ positional destinationId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
 --campaignIds  string-array in body LinkedIn campaign ids, 1 to 100.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:list-conversion-actions
@@ -88,7 +88,7 @@ zernio-cli/src/commands/operations.gen.ts:890
 --adAccountId  string in query A Zernio Google Ads ad account (GET /v2/ad-accounts). Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --type?  string in query Lists only the actions of this Google type (WEBPAGE, UPLOAD_CLICKS, GOOGLE_ANALYTICS_4_PURCHASE...).
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-conversion-audit-monitors
@@ -110,7 +110,7 @@ zernio-cli/src/commands/operations.gen.ts:892
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --accountId  string in query An ads account (Meta, Google Ads and every other conversion destination) or a WhatsApp account.
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-custom-conversions
@@ -124,7 +124,7 @@ zernio-cli/src/commands/operations.gen.ts:893
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --adAccountId  string in query A Zernio Meta ad account (GET /v2/ad-accounts). Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-custom-goals
@@ -138,7 +138,7 @@ zernio-cli/src/commands/operations.gen.ts:894
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --adAccountId  string in query A Zernio Google Ads ad account (GET /v2/ad-accounts). Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-destination-campaigns
@@ -165,7 +165,7 @@ zernio-cli/src/commands/operations.gen.ts:896
 --adAccountId?  string in query Lists this ad account's destinations only: Meta pixels, Google Ads conversion actions, LinkedIn conversion rules, or the Pinterest ad account itself.
 --accountId?  string in query A WhatsApp account: lists its Meta dataset, or nothing when it has none.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-events
@@ -186,7 +186,7 @@ zernio-cli/src/commands/operations.gen.ts:897
 --deliveryStatus?  string in query Only events whose latest send (to platform, when given) was accepted, or was not.
 --fromAd?  boolean in query Only events with an ad click or a campaign (true), or only the others (false).
 --campaignId?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-forwarding-rules
@@ -199,7 +199,7 @@ zernio-cli/src/commands/operations.gen.ts:898
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --profileId  string in query The profile whose rules to list.
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-goals
@@ -213,7 +213,7 @@ zernio-cli/src/commands/operations.gen.ts:899
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --adAccountId  string in query A Zernio Google Ads ad account (GET /v2/ad-accounts). Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-links
@@ -227,7 +227,7 @@ zernio-cli/src/commands/operations.gen.ts:900
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --profileId?  string in query The profile whose links to list. Send this or siteId.
 --siteId?  string in query The tracking site whose links to list. Send this or profileId.
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-site-recent-hits
@@ -250,7 +250,7 @@ zernio-cli/src/commands/operations.gen.ts:902
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --profileId  string in query The profile whose sites to list.
-Paged result
+Paged result  --all
 ```
 
 ## tracking:list-tag-events
@@ -312,7 +312,7 @@ zernio-cli/src/commands/operations.gen.ts:907
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --adAccountId  string in query A Zernio ad account (GET /v2/ad-accounts) on Meta, Google Ads, TikTok, LinkedIn, X, Pinterest or OpenAI. Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## tracking:remove-tag-install
@@ -377,7 +377,7 @@ positional destinationId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
 --campaignIds  string-array in body LinkedIn campaign ids, 1 to 100.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:unshare-tag
@@ -415,7 +415,7 @@ positional actionId
 --viewThroughLookbackWindowDays?  number in body
 --primaryForGoal?  boolean in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:update-custom-conversion
@@ -447,7 +447,7 @@ positional goalId
 --name?  string in body
 --conversionActionIds?  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:update-destination
@@ -469,7 +469,7 @@ positional destinationId
 --valueType?  string in body
 --value?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:update-event
@@ -514,7 +514,7 @@ zernio-cli/src/commands/operations.gen.ts:920
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
 --goals  json in body The goals to change, by category and origin, each with its new biddable.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:update-link
@@ -745,7 +745,7 @@ List webhooks
 zernio-cli/src/commands/operations.gen.ts:936
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## webhooks:list-deliveries
@@ -764,7 +764,7 @@ positional webhookId
 --event?  string in query
 --eventId?  string in query
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## webhooks:redelivery

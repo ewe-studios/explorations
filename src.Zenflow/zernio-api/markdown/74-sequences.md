@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/sequences
+Security  bearerAuth
 List sequences
 Returns sequences with enrollment stats. Filter by status, platform, or profile.
 Source  zernio-python/openapi.yaml:102216
@@ -44,6 +45,7 @@ query skip?  integer default=0
 
 ```text
 POST /v1/sequences
+Security  bearerAuth
 Create sequence
 Create a multi-step messaging sequence. Each step has a delay and a message or WhatsApp template.
 Source  zernio-python/openapi.yaml:102270
@@ -60,6 +62,7 @@ body  application/json {profileId: string, accountId: string, platform: string e
 
 ```text
 GET /v1/sequences/{sequenceId}
+Security  bearerAuth
 Get sequence with steps
 Returns a sequence with all its steps and enrollment stats.
 Source  zernio-python/openapi.yaml:102341
@@ -77,6 +80,7 @@ path sequenceId  string
 
 ```text
 PATCH /v1/sequences/{sequenceId}
+Security  bearerAuth
 Update sequence
 Update a sequence's name, steps, or exit conditions. Steps can only be modified while the sequence is draft or paused.
 Source  zernio-python/openapi.yaml:102391
@@ -95,6 +99,7 @@ body?  application/json {name?: string, description?: string, steps?: array of {
 
 ```text
 DELETE /v1/sequences/{sequenceId}
+Security  bearerAuth
 Delete sequence
 Permanently delete a sequence. Active enrollments are stopped.
 Source  zernio-python/openapi.yaml:102462
@@ -112,6 +117,7 @@ path sequenceId  string
 
 ```text
 POST /v1/sequences/{sequenceId}/activate
+Security  bearerAuth
 Activate sequence
 Start a draft or paused sequence. The sequence must have at least one step.
 Source  zernio-python/openapi.yaml:102482
@@ -129,6 +135,7 @@ path sequenceId  string
 
 ```text
 POST /v1/sequences/{sequenceId}/pause
+Security  bearerAuth
 Pause sequence
 Pause an active sequence. Enrolled contacts stop receiving messages until the sequence is reactivated.
 Source  zernio-python/openapi.yaml:102514
@@ -146,6 +153,7 @@ path sequenceId  string
 
 ```text
 POST /v1/sequences/{sequenceId}/enroll
+Security  bearerAuth
 Enroll contacts in a sequence
 Enroll one or more contacts into a sequence. Contacts already enrolled are skipped.
 Source  zernio-python/openapi.yaml:102546
@@ -164,6 +172,7 @@ body  application/json {contactIds: array of string, channelIds?: array of strin
 
 ```text
 DELETE /v1/sequences/{sequenceId}/enroll/{contactId}
+Security  bearerAuth
 Unenroll contact
 Remove a contact from a sequence. No further messages will be sent to this contact.
 Source  zernio-python/openapi.yaml:102594
@@ -182,6 +191,7 @@ path contactId  string
 
 ```text
 GET /v1/sequences/{sequenceId}/enrollments
+Security  bearerAuth
 List enrollments for a sequence
 Returns enrolled contacts with their progress, status, and next scheduled step.
 Source  zernio-python/openapi.yaml:102615

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/voice/calls
+Security  bearerAuth
 Place an outbound phone call
 Dials `to` FROM one of your voice-enabled numbers and, on answer, bridges the callee to the number's stored forward destination, or to the per-call `forwardTo` override.
 Source  zernio-python/openapi.yaml:89937
@@ -44,6 +45,7 @@ body  application/json {to: string, fromNumber?: string, forwardTo?: string, gre
 
 ```text
 GET /v1/voice/calls
+Security  bearerAuth
 List phone calls
 Your PSTN voice calls (inbound + outbound), newest first. Cursor
 pagination: pass the returned `nextCursor` as `before` for the next
@@ -70,6 +72,7 @@ query externalId?  string minLength=1 maxLength=255
 
 ```text
 GET /v1/voice/calls/{id}
+Security  bearerAuth
 Get a phone call
 Full call detail, including the transcript segments when transcription was on.
 Source  zernio-python/openapi.yaml:90063
@@ -86,6 +89,7 @@ path id  string
 
 ```text
 POST /v1/voice/calls/{id}/end
+Security  bearerAuth
 Hang up a live call
 Hangs up a live call on demand, including an outbound call that is still ringing and has not been answered yet (the callee stops ringing immediately).
 Source  zernio-python/openapi.yaml:90091
@@ -103,6 +107,7 @@ path id  string
 
 ```text
 GET /v1/voice/calls/{id}/recording
+Security  bearerAuth
 Get a call recording
 Resolves a fresh, playable MP3 URL for the call's recording
 (provider-signed URLs expire ~10 minutes after signing, so this
@@ -125,6 +130,7 @@ query as?  string enum=["json"]
 
 ```text
 POST /v1/voice/calls/{id}/transfer
+Security  bearerAuth
 Blind-transfer a live call
 Moves the call's current leg to a new destination (a phone number or a SIP endpoint).
 Source  zernio-python/openapi.yaml:90170
@@ -145,6 +151,7 @@ body  application/json {to: string, callerId?: string enum=["business", "caller"
 
 ```text
 GET /v1/voice/calls/estimate
+Security  bearerAuth
 Estimate call cost
 Pre-call cost estimate for an outbound phone call, placed through the Voice API or through a [SIP trunk](/platforms/voice/integrations/elevenlabs).
 Source  zernio-python/openapi.yaml:90215
@@ -171,6 +178,7 @@ query transcription?  boolean
 
 ```text
 POST /v1/voice/calls/web
+Security  bearerAuth
 Mint a browser softphone session
 Step 1 of the two-step browser softphone handshake. Mints a WebRTC session (token + credential) the browser registers with the `@telnyx/webrtc` SDK.
 Source  zernio-python/openapi.yaml:90310
@@ -186,6 +194,7 @@ Source  zernio-python/openapi.yaml:90310
 
 ```text
 POST /v1/voice/calls/web/inbound
+Security  bearerAuth
 Register a browser to receive calls
 Mints a login token for the `@telnyx/webrtc` SDK so a browser can receive inbound calls to numbers with `ringInBrowser` on.
 Source  zernio-python/openapi.yaml:90347
@@ -204,6 +213,7 @@ body?  application/json {phoneNumberId?: string}
 
 ```text
 POST /v1/voice/calls/web/dial
+Security  bearerAuth
 Dial from the browser softphone
 Step 2 of the browser softphone handshake: rings the browser registered with the credential from `POST /v1/voice/calls/web` first, and dials the target only once the browser answers.
 Source  zernio-python/openapi.yaml:90397
@@ -222,6 +232,7 @@ body  application/json {to: string, credentialId: string, fromNumber?: string, r
 
 ```text
 POST /v1/phone-numbers/{id}/voice
+Security  bearerAuth
 Enable phone calling on a number
 Turns on regular phone (PSTN) calling for one of your numbers and configures how inbound calls are handled.
 Source  zernio-python/openapi.yaml:97739
@@ -241,6 +252,7 @@ body?  application/json {forwardTo?: string, sipAuthUsername?: ['string', 'null'
 
 ```text
 DELETE /v1/phone-numbers/{id}/voice
+Security  bearerAuth
 Disable phone calling on a number
 Turns off PSTN calling for the number. The stored forward destination
 and settings are preserved, so re-enabling restores the prior config.
@@ -258,6 +270,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/sip-trunks
+Security  bearerAuth
 Create a SIP trunk
 Creates a SIP trunk an external voice platform (Retell, ElevenLabs,
 Vapi, or any SIP endpoint) can import your Zernio numbers into. The
@@ -280,6 +293,7 @@ body  application/json {label: string maxLength=80, sipHost: string, sipPort?: i
 
 ```text
 GET /v1/phone-numbers/sip-trunks
+Security  bearerAuth
 List SIP trunks
 Source  zernio-python/openapi.yaml:98048
 200  application/json {trunks?: array of {id?: string, label?: string, sipHost?: string, sipPort?: integer, transport?: string enum=["tls", "tcp", "udp"], termination?: {uri?: string, username?: string}, numbersAttached?: integer, outboundStatus?: ['string', 'null'] enum=["active", "paused_billing", "disabled", null], createdAt?: ['string', 'null'] format="date-time"}, enabled?: boolean}  The team's trunks. Passwords are never included.
@@ -293,6 +307,7 @@ Source  zernio-python/openapi.yaml:98048
 
 ```text
 GET /v1/phone-numbers/sip-trunks/{id}
+Security  bearerAuth
 Get a SIP trunk
 Source  zernio-python/openapi.yaml:98090
 path id  string
@@ -309,6 +324,7 @@ path id  string
 
 ```text
 DELETE /v1/phone-numbers/sip-trunks/{id}
+Security  bearerAuth
 Delete a SIP trunk
 Detaches every number still attached to the trunk (their inbound calls
 go back to Zernio calling), then tears down the trunk and its
@@ -328,6 +344,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/sip-trunks/{id}/rotate-credentials
+Security  bearerAuth
 Rotate a SIP trunk's password
 Mints a new digest password on the trunk. The old password stops
 working immediately, so update the destination platform right away.
@@ -346,6 +363,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/{id}/sip-trunk
+Security  bearerAuth
 Attach a number to a SIP trunk
 Routes the number's calls to the trunk. The external platform receives its inbound directly and can present it as outbound caller ID.
 Source  zernio-python/openapi.yaml:98204
@@ -366,6 +384,7 @@ body  application/json {trunkId: string}
 
 ```text
 DELETE /v1/phone-numbers/{id}/sip-trunk
+Security  bearerAuth
 Detach a number from its SIP trunk
 Returns the number's calls to Zernio routing. Idempotent when the
 number is not attached to any trunk.

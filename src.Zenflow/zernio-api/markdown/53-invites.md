@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/invite/tokens
+Security  bearerAuth
 Create invite token
 Generate a secure invite link to grant team members access to your profiles.
 Invites expire after 7 days and are single-use.

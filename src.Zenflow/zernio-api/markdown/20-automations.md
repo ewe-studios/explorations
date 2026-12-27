@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/me/ai-providers
+Security  bearerAuth
 List AI provider keys
 Which AI providers have a key of yours on file (bring your own key), used by the AI steps of automations and workflows. Keys are never returned, only whether each is set.
 Source  zernio-python/openapi.yaml:58812
@@ -40,6 +41,7 @@ Source  zernio-python/openapi.yaml:58812
 
 ```text
 PATCH /v1/me/ai-providers
+Security  bearerAuth
 Let members use the workspace's AI keys
 Turns `workspaceFallback` on or off. Workspaces only (409 elsewhere); only the workspace owner or an admin may call it.
 Source  zernio-python/openapi.yaml:58850
@@ -57,6 +59,7 @@ body  application/json {workspaceFallback: boolean}
 
 ```text
 PUT /v1/me/ai-providers/{provider}
+Security  bearerAuth
 Set an AI provider key
 Stores your key for one provider, encrypted. AI steps of automations and workflows then run on it instead of Zernio's. Replaces any key already set. The key is checked only for its format, not against the provider, and is never returned.
 Source  zernio-python/openapi.yaml:58902
@@ -75,6 +78,7 @@ body  application/json {apiKey: string minLength=8}
 
 ```text
 DELETE /v1/me/ai-providers/{provider}
+Security  bearerAuth
 Remove an AI provider key
 Removes your key for one provider; AI steps go back to Zernio's. Succeeds when no key was set. In a workspace this removes the workspace's key, which only its owner or an admin may do.
 Source  zernio-python/openapi.yaml:58949
@@ -92,6 +96,7 @@ path provider  string enum=["anthropic", "openai", "google", "mistral", "groq", 
 
 ```text
 GET /v1/automations
+Security  bearerAuth
 List automations
 Lists the automations on the profiles your key can reach, newest first, across every kind: ad rules, event automations, scheduled automations, sequences, comment to DM and flows. One `cursor` pages them all.
 Source  zernio-python/openapi.yaml:104322
@@ -113,6 +118,7 @@ query cursor?  string
 
 ```text
 POST /v1/automations
+Security  bearerAuth
 Create an automation
 Creates an automation. Its trigger picks the kind:
 Source  zernio-python/openapi.yaml:104381
@@ -132,6 +138,7 @@ body  application/json oneOf(AutomationDefinition, GraphAutomationDefinition)
 
 ```text
 GET /v1/automations/catalog
+Security  bearerAuth
 Get the automations catalog
 What an automation can contain and where each part works, built from the same checks that validate a save, so it never offers what saving refuses.
 Source  zernio-python/openapi.yaml:104469
@@ -146,6 +153,7 @@ Source  zernio-python/openapi.yaml:104469
 
 ```text
 GET /v1/automations/actions
+Security  bearerAuth
 List automation actions
 Every change your ad rules made, newest first: what changed, the value before and after, and whether it was applied, skipped or failed. What event and scheduled automations did is in each one's checks.
 Source  zernio-python/openapi.yaml:104554
@@ -168,6 +176,7 @@ query cursor?  string
 
 ```text
 GET /v1/automations/{automationId}/checks
+Security  bearerAuth
 List an automation's checks
 Each time the automation ran, newest first, with what matched and what it did. For an event automation, each check is one event that reached it.
 Source  zernio-python/openapi.yaml:104606
@@ -187,6 +196,7 @@ query cursor?  string
 
 ```text
 GET /v1/automations/{automationId}/runs
+Security  bearerAuth
 List an automation's runs
 Every run of any kind of automation, newest first, in one shape. Flows read both their run stores, comment to DM reads its engine runs and its older trigger logs, and ad rules, event and scheduled automations list their checks that acted or tried to (`/checks` lists every check).
 Source  zernio-python/openapi.yaml:104646
@@ -208,6 +218,7 @@ query cursor?  string
 
 ```text
 GET /v1/automations/{automationId}/runs/{runId}
+Security  bearerAuth
 Get one run of an automation
 The run with each step it took, where its store keeps them: a flow run's nodes, a comment to DM log's DM and public reply, an ad rule, event or scheduled check's actions.
 Source  zernio-python/openapi.yaml:104693
@@ -226,6 +237,7 @@ path runId  string
 
 ```text
 POST /v1/automations/{automationId}/test
+Security  bearerAuth
 Test an automation on a sample event
 Runs one sample through the automation's own decision code and says whether it would run, what it matched and the steps it would take. Nothing is claimed, sent or written, whatever the automation does.
 Source  zernio-python/openapi.yaml:104729
@@ -244,6 +256,7 @@ body?  application/json {event?: object, subjectId?: string}
 
 ```text
 GET /v1/automations/{automationId}/test/sample
+Security  bearerAuth
 Get a sample test body for an automation
 A body `POST /v1/automations/{automationId}/test` accepts for this automation: a comment with its first keyword, an inbound event its flow's trigger takes, its event's webhook payload with sample values, or the contact a sequence enrolled last. Kinds that read live data instead take no event.
 Source  zernio-python/openapi.yaml:104785
@@ -261,6 +274,7 @@ path automationId  string
 
 ```text
 POST /v1/automations/preview
+Security  bearerAuth
 Preview an unsaved automation
 Shows what an ad rule would do if it ran now, without saving it or changing anything: every object it checks, each condition with its actual value, and the steps a match would run. It refuses what saving would refuse.
 Source  zernio-python/openapi.yaml:104824
@@ -279,6 +293,7 @@ body  application/json oneOf(AutomationDefinition, GraphAutomationDefinition)
 
 ```text
 GET /v1/automations/{automationId}
+Security  bearerAuth
 Get an automation
 An automation installed from a template also carries `template`.
 Source  zernio-python/openapi.yaml:104873
@@ -296,6 +311,7 @@ path automationId  string
 
 ```text
 PATCH /v1/automations/{automationId}
+Security  bearerAuth
 Edit an automation
 Replaces the top-level fields you send and keeps the rest: to change one step, send all of `steps`. The result is checked as a whole automation, so problems carry the same paths as on create.
 Source  zernio-python/openapi.yaml:104898
@@ -316,6 +332,7 @@ body  application/json {name?: string minLength=1 maxLength=200, description?: s
 
 ```text
 DELETE /v1/automations/{automationId}
+Security  bearerAuth
 Delete an automation
 Source  zernio-python/openapi.yaml:104976
 path automationId  string
@@ -332,6 +349,7 @@ path automationId  string
 
 ```text
 POST /v1/automations/{automationId}/activate
+Security  bearerAuth
 Turn an automation on
 An ad rule's first check runs right away.
 Source  zernio-python/openapi.yaml:105000
@@ -349,6 +367,7 @@ path automationId  string
 
 ```text
 POST /v1/automations/{automationId}/pause
+Security  bearerAuth
 Turn an automation off
 Pausing never needs ads access.
 Source  zernio-python/openapi.yaml:105031
@@ -366,6 +385,7 @@ path automationId  string
 
 ```text
 POST /v1/automations/{automationId}/take-over
+Security  bearerAuth
 Take over an automation
 Makes the caller the automation's owner, so its AI steps use the caller's own AI key. Only the owner or an admin of the active workspace can take over, from the dashboard.
 Source  zernio-python/openapi.yaml:105062
@@ -383,6 +403,7 @@ path automationId  string
 
 ```text
 POST /v1/automations/{automationId}/preview
+Security  bearerAuth
 Preview a saved automation
 Shows what an ad rule would do if it ran now. Nothing is changed. Event and scheduled automations cannot be previewed yet (400, `not_supported`).
 Source  zernio-python/openapi.yaml:105100
@@ -402,6 +423,7 @@ query limit?  integer default=100 minimum=1 maximum=500
 
 ```text
 GET /v1/automations/templates
+Security  bearerAuth
 List automation templates
 Lists your team's templates, newest first. Every team member sees the templates any member saved. A team keeps up to 200.
 Source  zernio-python/openapi.yaml:105137
@@ -418,6 +440,7 @@ query scope?  string enum=["team"] default="team"
 
 ```text
 POST /v1/automations/templates
+Security  bearerAuth
 Create an automation template
 Saves a reusable setup of one or more automations (up to 20) that your team, or anyone you share it with, can install. Start from your own automations, one of Zernio's templates, a shared template, or definitions sent as they are.
 Source  zernio-python/openapi.yaml:105174
@@ -438,6 +461,7 @@ body  application/json allOf({name: string minLength=1 maxLength=200, descriptio
 
 ```text
 GET /v1/automations/templates/{templateId}
+Security  bearerAuth
 Get an automation template
 Returns one of your team's templates, with its inputs and automations.
 Source  zernio-python/openapi.yaml:105261
@@ -455,6 +479,7 @@ path templateId  string
 
 ```text
 PATCH /v1/automations/templates/{templateId}
+Security  bearerAuth
 Update an automation template
 Renames a template, turns its share link on or off, or replaces its automations. Send at least one field.
 Source  zernio-python/openapi.yaml:105302
@@ -473,6 +498,7 @@ body  application/json allOf({name?: string minLength=1 maxLength=200, descripti
 
 ```text
 DELETE /v1/automations/templates/{templateId}
+Security  bearerAuth
 Delete an automation template
 Deletes one of your team's templates and its share link. Automations already installed from it stay.
 Source  zernio-python/openapi.yaml:105366
@@ -490,6 +516,7 @@ path templateId  string
 
 ```text
 POST /v1/automations/templates/{templateId}/install
+Security  bearerAuth
 Install an automation template
 Creates every automation in the template, with your values in place of its inputs. All or nothing: if one automation fails, the ones already created are removed. New automations stay paused unless `status` is `active`.
 Source  zernio-python/openapi.yaml:105407
@@ -512,6 +539,7 @@ body  application/json AutomationTemplateInstallRequest
 
 ```text
 GET /v1/automations/templates/shared/{shareToken}
+Security  bearerAuth
 Get a shared automation template
 Returns a template shared by link, from any team. Who made it and its install counts in that team are left out, and `share` is null.
 Source  zernio-python/openapi.yaml:105506
@@ -529,6 +557,7 @@ path shareToken  string minLength=1 maxLength=64
 
 ```text
 POST /v1/automations/templates/shared/{shareToken}/install
+Security  bearerAuth
 Install a shared automation template
 Installs a template shared by link into your account, the same way as your own templates.
 Source  zernio-python/openapi.yaml:105549
@@ -551,6 +580,7 @@ body  application/json AutomationTemplateInstallRequest
 
 ```text
 GET /v1/automations/templates/zernio/{templateId}
+Security  bearerAuth
 Get a Zernio automation template
 Returns one of Zernio's ready-made templates in the same shape as your own: an ad rule (like `stop_losers`), a comment to DM (`comment-keyword-dm`, `comment-keyword-dm-follow-gate`) or a sequence (`sequence-welcome-series`, `sequence-nurture`).
 Source  zernio-python/openapi.yaml:105647
@@ -568,6 +598,7 @@ path templateId  string minLength=1 maxLength=100
 
 ```text
 POST /v1/automations/templates/zernio/{templateId}/install
+Security  bearerAuth
 Install a Zernio automation template
 Installs one of Zernio's ready-made templates. Leave a value input out to keep the template's default.
 Source  zernio-python/openapi.yaml:105696
@@ -590,6 +621,7 @@ body  application/json AutomationTemplateInstallRequest
 
 ```text
 GET /v1/automations/controls
+Security  bearerAuth
 Get automation controls
 The team's switch for every ad rule, and each ad account's own switch and daily raise limit. Boosting automations do not read them.
 Source  zernio-python/openapi.yaml:105795
@@ -604,6 +636,7 @@ Source  zernio-python/openapi.yaml:105795
 
 ```text
 PATCH /v1/automations/controls
+Security  bearerAuth
 Turn every ad automation off or on
 Turns every ad rule of the team off (`paused: true`) or back on. Each rule keeps its own status, so turning the switch back on resumes exactly the rules that were active.
 Source  zernio-python/openapi.yaml:105824
@@ -620,6 +653,7 @@ body  application/json {paused: boolean}
 
 ```text
 PATCH /v1/automations/controls/ad-accounts
+Security  bearerAuth
 Update one ad account's controls
 Turns ad rules off or on for one ad account, sets its daily raise limit, or both. Send at least one of `paused` and `dailyRaiseLimit`; fields you leave out keep their value.
 Source  zernio-python/openapi.yaml:105878
@@ -638,6 +672,7 @@ body  application/json {accountId: string, adAccountId: string minLength=1 maxLe
 
 ```text
 GET /v1/automations/{automationId}/approvals
+Security  bearerAuth
 List an automation's approval requests
 The requests an automation sent for a person's approval before acting, newest first. Each lists the changes it holds, who may decide it and until when.
 Source  zernio-python/openapi.yaml:105955
@@ -658,6 +693,7 @@ query limit?  integer default=20 minimum=1 maximum=100
 
 ```text
 GET /v1/automations/{automationId}/approvals/{approvalId}
+Security  bearerAuth
 Get an approval request
 One approval request with the changes it holds, who may decide it and whether you can.
 Source  zernio-python/openapi.yaml:106015
@@ -677,6 +713,7 @@ path approvalId  string
 
 ```text
 POST /v1/automations/{automationId}/approvals/{approvalId}/approve
+Security  bearerAuth
 Approve an approval request
 Approves a pending request, so the automation acts on each change it holds. Each change is checked again first, and one that no longer applies is skipped.
 Source  zernio-python/openapi.yaml:106061
@@ -697,6 +734,7 @@ body?  application/json AutomationApprovalDecision
 
 ```text
 POST /v1/automations/{automationId}/approvals/{approvalId}/reject
+Security  bearerAuth
 Reject an approval request
 Rejects a pending request: every change it holds is skipped and nothing is changed on the ad account.
 Source  zernio-python/openapi.yaml:106122
@@ -717,6 +755,7 @@ body?  application/json AutomationApprovalDecision
 
 ```text
 POST /v1/automations/backtest
+Security  bearerAuth
 Backtest an unsaved automation
 Replays an automation over past days on stored daily metrics, without saving it or changing anything. It refuses what saving would refuse.
 Source  zernio-python/openapi.yaml:106181
@@ -734,6 +773,7 @@ body  application/json oneOf(AutomationDefinition, GraphAutomationDefinition)
 
 ```text
 POST /v1/automations/{automationId}/backtest
+Security  bearerAuth
 Backtest a saved automation
 What a saved automation would have done over the last `days` days, replayed on stored daily metrics. Nothing is changed.
 Source  zernio-python/openapi.yaml:106224

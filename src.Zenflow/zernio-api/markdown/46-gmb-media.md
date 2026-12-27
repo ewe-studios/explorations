@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-media
+Security  bearerAuth
 List media
 Lists media items (photos) for a Google Business Profile location.
 Returns photo URLs, descriptions, categories, and metadata.
@@ -46,6 +47,7 @@ query pageToken?  string
 
 ```text
 POST /v1/accounts/{accountId}/gmb-media
+Security  bearerAuth
 Upload photo
 Creates a media item (photo) for a location from a publicly accessible URL.
 Source  zernio-python/openapi.yaml:64358
@@ -65,6 +67,7 @@ body  application/json {sourceUrl: string format="uri", mediaFormat?: string enu
 
 ```text
 DELETE /v1/accounts/{accountId}/gmb-media
+Security  bearerAuth
 Delete photo
 Deletes a photo or media item from a Google Business Profile location.
 Source  zernio-python/openapi.yaml:64424

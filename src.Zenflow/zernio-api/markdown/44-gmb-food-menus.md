@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-food-menus
+Security  bearerAuth
 Get food menus
 Returns food menus for a Google Business Profile location including sections, items, pricing, and dietary info. Only for locations with food menu support.
 Source  zernio-python/openapi.yaml:63526
@@ -45,6 +46,7 @@ query locationId?  string
 
 ```text
 PUT /v1/accounts/{accountId}/gmb-food-menus
+Security  bearerAuth
 Update food menus
 Updates food menus for a Google Business Profile location. Send the full menus array. Use updateMask for partial updates.
 Source  zernio-python/openapi.yaml:63617

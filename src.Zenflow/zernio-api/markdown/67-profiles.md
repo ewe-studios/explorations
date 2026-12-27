@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/profiles
+Security  bearerAuth
 List profiles
 Returns profiles sorted default-first, then by creation date. Filter with name or externalId (exact match) and paginate with limit/skip; without those params the full list is returned unchanged. Use includeOverLimit=true to include profiles that exceed the plan limit.
 Source  zernio-python/openapi.yaml:55820
@@ -45,6 +46,7 @@ query skip?  integer minimum=0
 
 ```text
 POST /v1/profiles
+Security  bearerAuth
 Create profile
 Creates a new profile with a name, optional description, and color.
 Source  zernio-python/openapi.yaml:55879
@@ -64,6 +66,7 @@ body  application/json {name: string, description?: string, color?: string, time
 
 ```text
 GET /v1/profiles/{profileId}
+Security  bearerAuth
 Get profile
 Returns a single profile by ID, including its name, color, and default status.
 Source  zernio-python/openapi.yaml:55956
@@ -80,6 +83,7 @@ path profileId  string
 
 ```text
 PUT /v1/profiles/{profileId}
+Security  bearerAuth
 Update profile
 Updates a profile's name, description, color, default timezone, externalId, default status, zero content retention, or call limits.
 Source  zernio-python/openapi.yaml:55989
@@ -99,6 +103,7 @@ body  application/json {name?: string minLength=1, description?: ['string', 'nul
 
 ```text
 DELETE /v1/profiles/{profileId}
+Security  bearerAuth
 Delete profile
 Permanently deletes a profile. Active connected accounts block deletion (returns 400) - disconnect them first. Any remaining disconnected accounts and provisioned WhatsApp numbers are moved to another of your profiles (a new one is created only if needed), never deleted.
 Source  zernio-python/openapi.yaml:56050
@@ -116,6 +121,7 @@ path profileId  string
 
 ```text
 GET /v1/profiles/{profileId}/limits
+Security  bearerAuth
 Get profile call limits
 Returns every voice call limit that applies to calls on this profile's numbers: the profile's own limits (set with `maxOutboundCallsPerHour`, `maxDailyCallSpendUsd` and `maxForwardedMinutesPerDay` on the profile) and the team limits they sit inside.
 Source  zernio-python/openapi.yaml:56082

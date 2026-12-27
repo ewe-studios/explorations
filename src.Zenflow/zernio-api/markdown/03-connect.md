@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/platform-invites
+Security  bearerAuth
 Create a connect link
 Create a single-use link that lets someone else connect their account to one of your profiles, without a Zernio login.
 Source  zernio-python/openapi.yaml:59077
@@ -42,6 +43,7 @@ body  application/json {profileId: string, platform: string enum=["facebook", "i
 
 ```text
 GET /v1/connect/{platform}
+Security  bearerAuth
 Get OAuth connect URL
 Initiate an OAuth connection flow. Returns an authUrl to redirect the user to.
 Source  zernio-python/openapi.yaml:59150
@@ -82,6 +84,7 @@ query handoff?  boolean default=false
 
 ```text
 POST /v1/connect/{platform}
+Security  bearerAuth
 Complete OAuth callback
 Exchange the OAuth authorization code for tokens and connect the account to the specified profile.
 Source  zernio-python/openapi.yaml:59597
@@ -103,6 +106,7 @@ body  application/json {code: string, state: string, profileId: string}
 
 ```text
 GET /v1/connect/{platform}/ads
+Security  bearerAuth
 Connect ads for a platform
 Starts connecting a platform's ads account, giving you a dedicated ads connection to manage campaigns without touching posting accounts. It creates a dedicated ads SocialAccount for the specified platform.
 Source  zernio-python/openapi.yaml:59641
@@ -141,6 +145,7 @@ query welcomeTheme?  string maxLength=4000
 
 ```text
 GET /v1/connect/meta-ads/callback
+Security  no scheme declared
 Complete Meta business login
 Finishes a Meta business login after the user approves access, connects the Meta ads account and sends them back to your app.
 Source  zernio-python/openapi.yaml:60718
@@ -158,6 +163,7 @@ query error?  string
 
 ```text
 GET /v1/connect/shopify
+Security  bearerAuth
 Get Shopify OAuth connect URL
 Initiate the Shopify OAuth flow for a store. Returns an `authUrl` to redirect the merchant to.
 Source  zernio-python/openapi.yaml:60759
@@ -178,6 +184,7 @@ query redirect_url?  string format="uri"
 
 ```text
 POST /v1/connect/shopify/token
+Security  bearerAuth
 Connect a Shopify store with a custom-app Admin token
 Token-paste alternative to the OAuth flow: connect a store using the Admin API access token of a custom app the merchant created in their own Shopify admin.
 Source  zernio-python/openapi.yaml:60832
@@ -194,6 +201,7 @@ body  application/json {profileId: string, shop: string, accessToken: string}
 
 ```text
 GET /v1/connect/googleanalytics
+Security  bearerAuth or connectToken
 Get Google Analytics OAuth connect URL
 Starts OAuth for Google Analytics (GA4). Each connected GA4 property becomes its own account with platform `googleanalytics`; it reads reports and does not post.
 Source  zernio-python/openapi.yaml:60895
@@ -219,6 +227,7 @@ query welcomeTheme?  string maxLength=4000
 
 ```text
 GET /v1/connect/googleanalytics/properties
+Security  bearerAuth or connectToken
 List Google Analytics properties for a pending connect
 For headless flows: lists the GA4 properties of a pending Google Analytics connect, so you can show your own picker.
 Source  zernio-python/openapi.yaml:61011
@@ -236,6 +245,7 @@ query pendingDataToken  string
 
 ```text
 POST /v1/connect/googleanalytics/select-property
+Security  bearerAuth or connectToken
 Connect the chosen Google Analytics property
 For headless flows. Connects the property the user picked as a `googleanalytics` account and returns where to send the user next.
 Source  zernio-python/openapi.yaml:61071
@@ -253,6 +263,7 @@ body  application/json {pendingDataToken: string, propertyId: string}
 
 ```text
 GET /v1/connect/googlesearchconsole
+Security  bearerAuth or connectToken
 Get Google Search Console OAuth connect URL
 Starts OAuth for Google Search Console. Each connected site becomes its own account with platform `googlesearchconsole`; it reads Google Search data and does not post.
 Source  zernio-python/openapi.yaml:61129
@@ -278,6 +289,7 @@ query welcomeTheme?  string maxLength=4000
 
 ```text
 GET /v1/connect/googlesearchconsole/sites
+Security  bearerAuth or connectToken
 List Search Console sites for a pending connect
 For headless flows: lists the verified Search Console sites of a pending connect, so you can show your own picker.
 Source  zernio-python/openapi.yaml:61247
@@ -295,6 +307,7 @@ query pendingDataToken  string
 
 ```text
 POST /v1/connect/googlesearchconsole/select-site
+Security  bearerAuth or connectToken
 Connect the chosen Search Console site
 For headless flows. Connects the site the user picked as a `googlesearchconsole` account and returns where to send the user next.
 Source  zernio-python/openapi.yaml:61306
@@ -312,6 +325,7 @@ body  application/json {pendingDataToken: string, siteUrl: string}
 
 ```text
 GET /v1/connect/campaignmanager360
+Security  bearerAuth or connectToken
 Get Campaign Manager 360 OAuth connect URL
 Starts Google OAuth for Campaign Manager 360 (Floodlight). Each connected CM360 user profile becomes an account with platform `campaignmanager360`; it receives the conversions you forward to its Floodlight activities and does not post.
 Source  zernio-python/openapi.yaml:61366
@@ -332,6 +346,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/campaignmanager360/profiles
+Security  bearerAuth or connectToken
 List Campaign Manager 360 profiles for a pending connect
 For headless flows: lists the Campaign Manager 360 user profiles (one per CM360 account) of a pending connect, so you can show your own picker.
 Source  zernio-python/openapi.yaml:61465
@@ -349,6 +364,7 @@ query pendingDataToken  string
 
 ```text
 POST /v1/connect/campaignmanager360/select-profile
+Security  bearerAuth or connectToken
 Connect the chosen Campaign Manager 360 profile
 For headless flows. Connects the CM360 user profile the user picked as a `campaignmanager360` account and returns where to send the user next.
 Source  zernio-python/openapi.yaml:61517
@@ -366,6 +382,7 @@ body  application/json {pendingDataToken: string, cmProfileId: string}
 
 ```text
 GET /v1/connect/amazonads
+Security  bearerAuth or connectToken
 Get Amazon Ads OAuth connect URL
 Starts Login with Amazon for Amazon Ads (scope `advertising::campaign_management`). The Amazon login becomes an account with platform `amazonads`.
 Source  zernio-python/openapi.yaml:61571
@@ -387,6 +404,7 @@ query region?  string enum=["NA", "EU", "FE"] default="NA"
 
 ```text
 GET /v1/connect/hubspot
+Security  bearerAuth or connectToken
 Get HubSpot OAuth connect URL
 Initiates OAuth for a HubSpot portal. HubSpot is a connect-only CRM platform: the connected account does not post, read analytics or run ads.
 Source  zernio-python/openapi.yaml:61646
@@ -407,6 +425,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/gohighlevel
+Security  bearerAuth or connectToken
 Get LeadConnector OAuth connect URL
 Initiates OAuth (authorization code, no PKCE) for the Zernio LeadConnector Marketplace app. Each LeadConnector sub-account (location) becomes one connected account with `platform: gohighlevel`. An agency that installs the app across its sub-accounts gets one connected account per installed sub-account.
 Source  zernio-python/openapi.yaml:61727
@@ -427,6 +446,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/salesforce
+Security  bearerAuth or connectToken
 Get Salesforce OAuth connect URL
 Initiates OAuth (authorization code with PKCE) for a Salesforce org. Salesforce is a connect-only CRM platform: inbox contacts are matched to Contacts and Leads, and each day of conversation is logged as a Task.
 Source  zernio-python/openapi.yaml:61803
@@ -448,6 +468,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/stripe
+Security  bearerAuth or connectToken
 Get Stripe connect URL
 Initiates Stripe Connect OAuth for the customer's own Stripe account. Zernio only reads its payments. Stripe is a connect-only sales source: each paid charge becomes a `Purchase` event in `GET /v1/events` (source `stripe`), and refunds lower or retract it.
 Source  zernio-python/openapi.yaml:61893
@@ -468,6 +489,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/wordpress
+Security  bearerAuth or connectToken
 Get WordPress.com OAuth connect URL
 Initiates OAuth for a WordPress.com site or a Jetpack-connected site.
 Source  zernio-python/openapi.yaml:61971
@@ -488,6 +510,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/wix
+Security  bearerAuth or connectToken
 Get Wix site install URL
 Returns the Wix installer link for the Zernio app.
 Source  zernio-python/openapi.yaml:62033
@@ -508,6 +531,7 @@ query reconnectAccountId?  string
 
 ```text
 GET /v1/connect/webflow
+Security  bearerAuth or connectToken
 Get Webflow OAuth URL
 Returns Webflow's consent URL for the Zernio Webflow app.
 Source  zernio-python/openapi.yaml:62091
@@ -528,6 +552,7 @@ query reconnectAccountId?  string
 
 ```text
 POST /v1/connect/webflow/token
+Security  bearerAuth or connectToken
 Connect Webflow with a site API token
 Connects one Webflow site using a site API token. Zernio checks the token's scopes, reads its site, and stores the token encrypted.
 Source  zernio-python/openapi.yaml:62150
@@ -546,6 +571,7 @@ body  application/json {profileId: string, siteToken: string minLength=1 maxLeng
 
 ```text
 GET /v1/connect/email
+Security  bearerAuth
 Get a hosted link to connect any mailbox
 One link for any address. The page asks for the email first, sends Gmail, Google Workspace, Outlook.com and Microsoft 365 (found by domain or MX) to their OAuth connect, and every other mailbox to IMAP with the provider's app-password steps. Valid for one hour.
 Source  zernio-python/openapi.yaml:62210
@@ -566,6 +592,7 @@ query reconnectAccountId?  string
 
 ```text
 POST /v1/connect/wordpress/token
+Security  bearerAuth or connectToken
 Connect self-hosted WordPress with an application password
 Connects one self-hosted WordPress site using a WordPress username and application password.
 Source  zernio-python/openapi.yaml:62240
@@ -585,6 +612,7 @@ body  application/json {profileId: string, siteUrl: string format="uri", usernam
 
 ```text
 PATCH /v1/connect/tiktok-ads
+Security  bearerAuth
 Set TikTok brand identity
 Set or update the Brand Identity (display name + avatar) for a `tiktokads` SocialAccount.
 Source  zernio-python/openapi.yaml:62300
@@ -605,6 +633,7 @@ body  application/json {accountId: string, displayName: string minLength=1 maxLe
 
 ```text
 GET /v1/connect/facebook/select-page
+Security  bearerAuth or connectToken
 List Facebook pages
 Lists the Facebook Pages a user can pick from after signing in, so they can choose which Page to connect.
 Source  zernio-python/openapi.yaml:62379
@@ -626,6 +655,7 @@ query selectionToken?  string
 
 ```text
 POST /v1/connect/facebook/select-page
+Security  bearerAuth or connectToken
 Select Facebook page
 Connects the Facebook Page the user picked after signing in, completing the Facebook or Meta Ads connection.
 Source  zernio-python/openapi.yaml:62469
@@ -646,6 +676,7 @@ body  application/json oneOf({profileId: string, pageId?: string, pageIds?: arra
 
 ```text
 GET /v1/connect/instagram/select-account
+Security  bearerAuth or connectToken
 List Pages with a linked Instagram account
 Completes the `loginMethod=facebook_login` Instagram flow, i.e. "Instagram API with Facebook Login".
 Source  zernio-python/openapi.yaml:62650
@@ -665,6 +696,7 @@ query connectFlow?  string
 
 ```text
 POST /v1/connect/instagram/select-account
+Security  bearerAuth or connectToken
 Select the Page whose Instagram account to connect
 Saves the selected Page as an Instagram account connected via Facebook Login. The Page access token becomes the account's access token, so every Instagram call for it runs against the Facebook Graph host.
 Source  zernio-python/openapi.yaml:62730
@@ -684,6 +716,7 @@ body  application/json {profileId: string, pageId?: string, pageIds?: array of s
 
 ```text
 GET /v1/connect/googlebusiness/locations
+Security  bearerAuth or connectToken
 List Google Business Profile locations
 For headless flows. Returns the list of Google Business Profile locations the user can manage. Use pendingDataToken (from the OAuth callback redirect) to list locations without consuming the token, so it remains available for select-location. Use X-Connect-Token header if connecting via API key.
 Source  zernio-python/openapi.yaml:62860
@@ -706,6 +739,7 @@ query filter?  string
 
 ```text
 POST /v1/connect/googlebusiness/select-location
+Security  bearerAuth or connectToken
 Select Google Business Profile location
 Complete the headless Google Business Profile flow by saving the user's selected location. The pendingDataToken is returned in your redirect URL after OAuth completes (step=select_location). Tokens and profile data are stored server-side, so only the pendingDataToken is needed here. Use X-Connect-Token header if connecting via API key.
 Source  zernio-python/openapi.yaml:62963
@@ -725,6 +759,7 @@ body  application/json {profileId: string, locationId?: string, locations?: arra
 
 ```text
 GET /v1/accounts/{accountId}/gmb-categories
+Security  bearerAuth
 List Google Business Profile categories
 Lists the business categories Google accepts for a region, localized to `languageCode`.
 Use the returned `name` (e.g. `categories/gcid:afghani_restaurant`) as the primary category when creating or updating a location.
@@ -748,6 +783,7 @@ query pageToken?  string
 
 ```text
 GET /v1/connect/handoffs/{handoffId}
+Security  bearerAuth
 Get a phone handoff
 Shows where a connect started with `handoff=true` on `GET /v1/connect/{platform}` stands.
 Source  zernio-python/openapi.yaml:65610
@@ -765,6 +801,7 @@ path handoffId  string format="uuid"
 
 ```text
 GET /v1/connect/welcome-screen
+Security  bearerAuth
 Get the saved welcome screen
 The workspace's saved welcome screen settings, shared by the whole team. With `showByDefault` on, every `GET /v1/connect/{platform}` made with your API key shows the welcome screen before the platform's authorization screen, without `welcome=true` or any branding parameter. Connects started from the Zernio dashboard always show it, with this branding when saved.
 Source  zernio-python/openapi.yaml:65662
@@ -779,6 +816,7 @@ Source  zernio-python/openapi.yaml:65662
 
 ```text
 PUT /v1/connect/welcome-screen
+Security  bearerAuth
 Save the welcome screen
 Replaces the workspace's welcome screen settings: a field left out is cleared. Only the account owner or a full-access team member can save, and not with a profile-scoped API key. Parameters sent on a connect call still win over these values for that call.
 Source  zernio-python/openapi.yaml:65683
@@ -795,6 +833,7 @@ body  application/json {showByDefault: boolean, brandName?: string minLength=1 m
 
 ```text
 GET /v1/connect/custom-domains
+Security  bearerAuth
 List the workspace's custom domains
 The custom domains of the workspace the request acts in. A custom domain puts the hosted connect screens (the welcome screen and the result screen) on your own subdomain, such as `connect.yourbrand.com`, instead of zernio.com.
 Source  zernio-python/openapi.yaml:65728
@@ -809,6 +848,7 @@ Source  zernio-python/openapi.yaml:65728
 
 ```text
 POST /v1/connect/custom-domains
+Security  bearerAuth
 Add a custom domain
 Adds a subdomain you control. The answer lists the two DNS records to add at your DNS provider: a CNAME that points the subdomain at Zernio and a TXT record that proves it is yours.
 Source  zernio-python/openapi.yaml:65761
@@ -826,6 +866,7 @@ body  application/json {hostname: string maxLength=253}
 
 ```text
 GET /v1/connect/custom-domains/{domainId}
+Security  bearerAuth
 Get a custom domain
 The custom domain with its status and DNS records.
 Source  zernio-python/openapi.yaml:65826
@@ -843,6 +884,7 @@ path domainId  string
 
 ```text
 PATCH /v1/connect/custom-domains/{domainId}
+Security  bearerAuth
 Turn a custom domain on or off for connect
 With `connectEnabled` true, new connect links open on the domain once it is active; with false they open on zernio.com again. Links already sent keep working. Requires the workspace settings permission (owner or admin).
 Source  zernio-python/openapi.yaml:65858
@@ -861,6 +903,7 @@ body  application/json {connectEnabled: boolean}
 
 ```text
 DELETE /v1/connect/custom-domains/{domainId}
+Security  bearerAuth
 Remove a custom domain
 Removes the domain and its certificate. New connect links open on zernio.com again and links already sent on the domain stop working; you can then delete both DNS records. Requires the workspace settings permission (owner or admin).
 Source  zernio-python/openapi.yaml:65908
@@ -879,6 +922,7 @@ path domainId  string
 
 ```text
 POST /v1/connect/custom-domains/{domainId}/verify
+Security  bearerAuth
 Check a custom domain's DNS records now
 Looks for the DNS records right away instead of waiting for the hourly check, and asks the certificate authority to validate again. Calls within 30 seconds of the last check answer that check.
 Source  zernio-python/openapi.yaml:65940
@@ -897,6 +941,7 @@ path domainId  string
 
 ```text
 GET /v1/connect/oauth-apps
+Security  bearerAuth
 List your OAuth apps
 Lists your own OAuth apps on social platforms. Add as many as you need, any number per platform.
 Source  zernio-python/openapi.yaml:65984
@@ -914,6 +959,7 @@ query cursor?  string
 
 ```text
 POST /v1/connect/oauth-apps
+Security  bearerAuth
 Add an OAuth app
 Saves your app's client ID and secret for a platform.
 Source  zernio-python/openapi.yaml:66033
@@ -931,6 +977,7 @@ body  application/json {platform: string, label: string minLength=1 maxLength=80
 
 ```text
 GET /v1/connect/oauth-apps/{appId}
+Security  bearerAuth
 Get an OAuth app
 Source  zernio-python/openapi.yaml:66111
 path appId  string
@@ -947,6 +994,7 @@ path appId  string
 
 ```text
 PATCH /v1/connect/oauth-apps/{appId}
+Security  bearerAuth
 Update an OAuth app
 Renames the app or rotates its secret.
 Source  zernio-python/openapi.yaml:66138
@@ -965,6 +1013,7 @@ body  application/json {label?: string minLength=1 maxLength=80, clientSecret?: 
 
 ```text
 DELETE /v1/connect/oauth-apps/{appId}
+Security  bearerAuth
 Remove an OAuth app
 Removes the app. Accounts connected through it can no longer refresh their tokens, so when any are connected the call returns 409 OAUTH_APP_IN_USE with `details.accountCount` unless `confirm=true` is passed. With confirm, those accounts are marked as needing reconnection and each fires `account.disconnected`.
 Source  zernio-python/openapi.yaml:66193
@@ -984,6 +1033,7 @@ query confirm?  boolean default=false
 
 ```text
 POST /v1/connect/oauth-apps/{appId}/test
+Security  bearerAuth
 Check an OAuth app's keys
 Checks the saved keys with the platform again and records the outcome in `status` and `lastError`.
 Source  zernio-python/openapi.yaml:66232
@@ -1001,6 +1051,7 @@ path appId  string
 
 ```text
 GET /v1/connect/pending-data
+Security  bearerAuth
 Get pending OAuth data
 Fetch pending OAuth data for headless mode using the pendingDataToken from the redirect URL. No authentication required.
 Source  zernio-python/openapi.yaml:66265
@@ -1014,6 +1065,7 @@ query token  string
 
 ```text
 GET /v1/connect/linkedin/organizations
+Security  bearerAuth
 List LinkedIn orgs
 Fetch full LinkedIn organization details (logos, vanity names, websites) for custom UI. No authentication required, only the tempToken from OAuth.
 Source  zernio-python/openapi.yaml:66376
@@ -1029,6 +1081,7 @@ query orgIds  string
 
 ```text
 POST /v1/connect/linkedin/select-organization
+Security  bearerAuth
 Select LinkedIn org
 Complete the LinkedIn connection flow. Set accountType to "personal" or "organization" to connect as a company page. Use X-Connect-Token if connecting via API key.
 Source  zernio-python/openapi.yaml:66446
@@ -1048,6 +1101,7 @@ body  application/json {profileId: string, tempToken: string, userProfile: objec
 
 ```text
 GET /v1/connect/pinterest/select-board
+Security  bearerAuth
 List Pinterest boards
 For headless flows. Returns Pinterest boards the user can post to. Use X-Connect-Token from the redirect URL.
 Source  zernio-python/openapi.yaml:66610
@@ -1067,6 +1121,7 @@ query tempToken  string
 
 ```text
 POST /v1/connect/pinterest/select-board
+Security  bearerAuth
 Select Pinterest board
 Complete the Pinterest connection flow. After OAuth, use this endpoint to save the selected board and complete the account connection. Use the X-Connect-Token header if you initiated the connection via API key.
 Source  zernio-python/openapi.yaml:66666
@@ -1084,6 +1139,7 @@ body  application/json {profileId: string, boardId: string, boardName?: string, 
 
 ```text
 GET /v1/connect/snapchat/select-profile
+Security  bearerAuth
 List Snapchat profiles
 For headless flows. Returns Snapchat Public Profiles the user can post to. Use X-Connect-Token from the redirect URL.
 Source  zernio-python/openapi.yaml:66781
@@ -1103,6 +1159,7 @@ query tempToken  string
 
 ```text
 POST /v1/connect/snapchat/select-profile
+Security  bearerAuth
 Select Snapchat profile
 Complete the Snapchat connection flow by saving the selected Public Profile. Snapchat requires a Public Profile to publish content. Use X-Connect-Token if connecting via API key.
 Source  zernio-python/openapi.yaml:66840
@@ -1121,6 +1178,7 @@ body  application/json {profileId: string, selectedPublicProfile: {id: string, d
 
 ```text
 POST /v1/connect/bluesky/credentials
+Security  bearerAuth
 Connect Bluesky account
 Connect a Bluesky account using identifier (handle or email) and an app password.
 To get your userId for the state parameter, call GET /v1/users which includes a currentUserId field.
@@ -1139,6 +1197,7 @@ body  application/json {identifier: string, appPassword: string, state: string, 
 
 ```text
 POST /v1/connect/openai-ads/credentials
+Security  bearerAuth
 Connect an OpenAI Ads account
 Connect an OpenAI Ads account using an API key from ChatGPT Ads Manager.
 Source  zernio-python/openapi.yaml:67049
@@ -1155,6 +1214,7 @@ body  application/json {apiKey: string, profileId: string, state?: string, redir
 
 ```text
 POST /v1/connect/applovin-ads/credentials
+Security  bearerAuth
 Connect an AppLovin account (not available yet)
 **Not available yet.** AppLovin has not given Zernio access to its Campaign Management API, so this call answers 403 `platform_not_available_yet` and saves nothing. The rest of this description is how it will work once AppLovin opens.
 Source  zernio-python/openapi.yaml:67122
@@ -1172,6 +1232,7 @@ body  application/json {apiKey?: string, eventKey?: string, campaignApiKey?: str
 
 ```text
 POST /v1/connect/snapchat-ads/credentials
+Security  bearerAuth
 Connect a Snapchat Ads pixel
 Connect a Snap Pixel with its Pixel ID and a Conversions API token generated in Snapchat Ads Manager (Business Details, Conversions API Tokens, visible to Organization Admins).
 Source  zernio-python/openapi.yaml:67222
@@ -1189,6 +1250,7 @@ body  application/json {accessToken: string, pixelId: string, name?: string maxL
 
 ```text
 POST /v1/connect/klaviyo/credentials
+Security  bearerAuth
 Connect a Klaviyo account
 Connect Klaviyo with a private API key (Settings, API keys) that has the Events (write) and Accounts (read) scopes.
 Source  zernio-python/openapi.yaml:67295
@@ -1206,6 +1268,7 @@ body  application/json {apiKey: string, name?: string maxLength=100, profileId: 
 
 ```text
 POST /v1/connect/mailchimp/credentials
+Security  bearerAuth
 Connect a Mailchimp account
 Connect Mailchimp with an API key (Profile, Extras, API keys). The key ends with its data center, such as `-us6`.
 Source  zernio-python/openapi.yaml:67361
@@ -1223,6 +1286,7 @@ body  application/json {apiKey: string, name?: string maxLength=100, profileId: 
 
 ```text
 POST /v1/connect/paddle/credentials
+Security  bearerAuth
 Connect a Paddle account
 Connect Paddle Billing with an API key (Developer tools, Authentication) that has the Notification settings (write), Transactions (read) and Customers (read) permissions. A sandbox key connects the sandbox account.
 Source  zernio-python/openapi.yaml:67428
@@ -1241,6 +1305,7 @@ body  application/json {apiKey: string, name?: string maxLength=100, profileId: 
 
 ```text
 POST /v1/connect/chargebee/credentials
+Security  bearerAuth
 Connect a Chargebee site
 Connect a Chargebee site with its name (the part of its URL before `.chargebee.com`) and a Full-Access API key (Settings, Configure Chargebee, API Keys). A test site (`<name>-test`) connects the same way.
 Source  zernio-python/openapi.yaml:67506
@@ -1259,6 +1324,7 @@ body  application/json {site: string, apiKey: string, name?: string maxLength=10
 
 ```text
 POST /v1/connect/custom-endpoint/credentials
+Security  bearerAuth
 Connect a custom endpoint
 Connect your own HTTP endpoint as a conversions destination. It then works like any other destination: `GET /v1/ads/conversions/destinations` lists it, forwarding rules send to it with their filters, value rules, dedup and consent, and every send shows in the delivery log.
 Source  zernio-python/openapi.yaml:67595
@@ -1275,6 +1341,7 @@ body  application/json {url: string maxLength=2048, headers?: object, signingSec
 
 ```text
 POST /v1/connect/attentive/credentials
+Security  bearerAuth
 Connect an Attentive company
 Connect Attentive with the API key of a custom app (Integrations, Custom apps) that can write Custom Events and eCommerce events.
 Source  zernio-python/openapi.yaml:67722
@@ -1292,6 +1359,7 @@ body  application/json {apiKey: string, name?: string maxLength=100, profileId: 
 
 ```text
 POST /v1/connect/impact/credentials
+Security  bearerAuth
 Connect an Impact program
 Connect impact.com with an access token (Settings, API) that can read Campaigns and write Conversions, the program the conversions count in and the event type they count as.
 Source  zernio-python/openapi.yaml:67787
@@ -1309,6 +1377,7 @@ body  application/json {accountSid: string, authToken: string, programId: string
 
 ```text
 POST /v1/connect/awin/credentials
+Security  bearerAuth
 Connect an Awin advertiser
 Connect Awin with your advertiser id and an API key (Settings, User settings, API credentials).
 Source  zernio-python/openapi.yaml:67864
@@ -1326,6 +1395,7 @@ body  application/json {apiKey: string, advertiserId: string, name?: string maxL
 
 ```text
 POST /v1/connect/tradedesk-ads/credentials
+Security  bearerAuth
 Connect a Trade Desk tracking tag
 Connect a Trade Desk advertiser and the tracking tag your conversions count against, for the Real-Time Conversions API. The API takes no secret, so nothing secret is stored: get the Advertiser ID from Advertiser Preferences and ask your Trade Desk representative for a Real-Time Conversion tracking tag.
 Source  zernio-python/openapi.yaml:67933
@@ -1342,6 +1412,7 @@ body  application/json {advertiserId: string, trackerId: string, name?: string m
 
 ```text
 POST /v1/connect/tradedesk-ads/partner
+Security  bearerAuth
 Connect a Trade Desk partner for ads management
 Connects a Trade Desk partner with an API token for ads management. Sending conversions to a tracking tag is a separate connection: `POST /v1/connect/tradedesk-ads/credentials`.
 Source  zernio-python/openapi.yaml:68006
@@ -1360,6 +1431,7 @@ body  application/json {partnerId: string, apiToken: string, adAccountIds?: arra
 
 ```text
 POST /v1/connect/taboola-ads/credentials
+Security  bearerAuth
 Connect a Taboola account
 Connect a Taboola advertiser account by its numeric Account ID from Taboola Realize. Taboola's S2S postback takes no credential, so with the Account ID alone nothing secret is stored and nothing is checked with Taboola.
 Source  zernio-python/openapi.yaml:68113
@@ -1378,6 +1450,7 @@ body  application/json {taboolaAccountId: string, clientId?: string, clientSecre
 
 ```text
 POST /v1/connect/outbrain-ads/credentials
+Security  bearerAuth
 Connect an Outbrain marketer
 Connect an Outbrain marketer by its marketer id from Outbrain Amplify. Outbrain's server-to-server pixel takes no credential, so nothing secret is stored and nothing is checked with Outbrain.
 Source  zernio-python/openapi.yaml:68209
@@ -1395,6 +1468,7 @@ body  application/json {outbrainMarketerId: string, name?: string maxLength=100,
 
 ```text
 POST /v1/connect/criteo-ads/credentials
+Security  bearerAuth
 Connect a Criteo partner
 Connect a Criteo partner by its partner ID, the account your Criteo OneTag sets. Criteo's server-to-server website events endpoint takes no credential, so nothing secret is stored and nothing is checked with Criteo.
 Source  zernio-python/openapi.yaml:68279
@@ -1412,6 +1486,7 @@ body  application/json {criteoPartnerId: string, name?: string maxLength=100, pr
 
 ```text
 POST /v1/connect/spotify-ads/credentials
+Security  bearerAuth
 Connect Spotify Ads conversions
 Connect a Spotify Ads Conversions API connection with its Connection ID and the long-lived access token Spotify Ads Manager generates for it (Events, Connect data source, Conversions API, Generate token; Business Admins only). The token is stored encrypted.
 Source  zernio-python/openapi.yaml:68348
@@ -1429,6 +1504,7 @@ body  application/json {accessToken: string, spotifyConnectionId: string format=
 
 ```text
 POST /v1/connect/quora-ads/credentials
+Security  bearerAuth
 Connect Quora Ads conversions
 Connect a Quora Ads account with its Account ID and a Conversion API token from Quora Ads Manager (Conversion API tab, Generate Token). The token is stored encrypted.
 Source  zernio-python/openapi.yaml:68427
@@ -1446,6 +1522,7 @@ body  application/json {accessToken: string, quoraAccountId: string, name?: stri
 
 ```text
 POST /v1/connect/nextdoor-ads/credentials
+Security  bearerAuth
 Connect Nextdoor Ads conversions
 Connect a Nextdoor pixel with its pixel ID and a Conversions API access token. The token is stored encrypted.
 Source  zernio-python/openapi.yaml:68505
@@ -1463,6 +1540,7 @@ body  application/json {accessToken: string, nextdoorPixelId: string, name?: str
 
 ```text
 POST /v1/connect/adroll-ads/credentials
+Security  bearerAuth
 Connect AdRoll conversions
 Connect an AdRoll advertisable with its Advertisable EID, its Pixel EID and the Server Access Token for the AdRoll Conversions and Events API. The token is stored encrypted.
 Source  zernio-python/openapi.yaml:68585
@@ -1480,6 +1558,7 @@ body  application/json {accessToken: string, advertisableEid: string, pixelEid: 
 
 ```text
 POST /v1/connect/whop-ads/credentials
+Security  bearerAuth
 Connect a Whop account
 Connect a Whop account with an Account API key from the Whop dashboard (Developer >
 API keys). The key only has to be able to read its own account: Zernio calls
@@ -1499,6 +1578,7 @@ body  application/json {apiKey: string, profileId: string, state?: string, redir
 
 ```text
 POST /v1/connect/whatsapp/credentials
+Security  bearerAuth
 Connect WhatsApp via credentials
 Connect a WhatsApp Business Account by providing Meta credentials directly. This is the headless alternative to the Embedded Signup browser flow.
 Source  zernio-python/openapi.yaml:68749
@@ -1519,6 +1599,7 @@ correct ID.
 
 ```text
 GET /v1/connect/whatsapp/select-phone-number
+Security  bearerAuth
 List numbers for selection
 Fetch the WhatsApp phone numbers available across the user's WhatsApp Business Accounts (WABAs) after a headless OAuth flow.
 Source  zernio-python/openapi.yaml:68878
@@ -1540,6 +1621,7 @@ header X-Connect-Token?  string
 
 ```text
 POST /v1/connect/whatsapp/select-phone-number
+Security  bearerAuth
 Complete number selection
 Bind a specific WhatsApp phone number to the Zernio profile after the user picks one from `listWhatsAppPhoneNumbers`. Exchanges the short-lived OAuth token for a long-lived token, subscribes the WABA to webhooks, and creates the SocialAccount.
 Source  zernio-python/openapi.yaml:68966
@@ -1561,6 +1643,7 @@ body  application/json {profileId: string, phoneNumberId: string, wabaId: string
 
 ```text
 POST /v1/connect/whatsapp/embedded-signup
+Security  bearerAuth
 Connect WhatsApp from Embedded Signup
 Exchange the authorization code Meta's Embedded Signup popup returned.
 Source  zernio-python/openapi.yaml:69079
@@ -1579,6 +1662,7 @@ body  application/json {code: string, profileId: string, wabaId?: string, phoneN
 
 ```text
 GET /v1/connect/whatsapp/sdk-config
+Security  bearerAuth
 Get Embedded Signup SDK config
 Returns the Meta app id and Embedded Signup configuration id the Zernio-hosted signup page uses to open Meta's popup.
 Source  zernio-python/openapi.yaml:69148
@@ -1594,6 +1678,7 @@ header X-Connect-Token?  string
 
 ```text
 POST /v1/connect/discord
+Security  bearerAuth
 Connect a Discord channel
 Finalize a Discord connect by binding channels to a profile. Served by a dedicated route, so it is not reachable through POST /v1/connect/{platform}. One connected account per channel: send channelIds to connect several channels of the server at once, or repeat the call with a different channelId.
 Source  zernio-python/openapi.yaml:69192
@@ -1612,6 +1697,7 @@ body  application/json {guildId: string, channelId?: string, channelIds?: array 
 
 ```text
 GET /v1/connect/slack
+Security  bearerAuth
 List Slack channels for the channel picker
 Serves the channel picker of the Slack connect flow. Slack's OAuth installs the bot into a workspace, not a channel, so after the redirect the caller lists the workspace's channels here and finalizes one with `POST /v1/connect/slack`.
 Source  zernio-python/openapi.yaml:69233
@@ -1634,6 +1720,7 @@ query purpose?  string enum=["notifications"]
 
 ```text
 POST /v1/connect/slack
+Security  bearerAuth
 Connect a Slack channel
 Finalize a Slack connect by creating the per-channel account. Served by a dedicated route, so it is not reachable through POST /v1/connect/{platform}. Send pendingDataToken for a first connect (the nonce from the OAuth redirect) or accountId to add another channel to a workspace already connected.
 Source  zernio-python/openapi.yaml:69344
@@ -1653,6 +1740,7 @@ body  application/json {profileId: string, channelId?: string, channelIds?: arra
 
 ```text
 POST /v1/connect/line/credentials
+Security  bearerAuth
 Connect LINE Official Account
 Connect a LINE Official Account with the Channel ID and Channel secret of its Messaging API channel (LINE Official Account Manager > Settings > Messaging API, also shown in the LINE Developers Console under the channel's Basic settings).
 Source  zernio-python/openapi.yaml:69387
@@ -1669,6 +1757,7 @@ body  application/json {channelId: string, channelSecret: string, state: string,
 
 ```text
 GET /v1/connect/wechat
+Security  bearerAuth or connectToken
 Get WeChat QR authorization URL
 Connects a WeChat Official Account by QR code authorization through Zernio's WeChat Open Platform third-party platform. The account admin scans a QR code with WeChat and confirms; no AppSecret, IP whitelist or server configuration is needed, and messages reach Zernio as soon as the account is connected.
 Source  zernio-python/openapi.yaml:69524
@@ -1688,6 +1777,7 @@ query reconnectAccountId?  string
 
 ```text
 POST /v1/connect/wechat/credentials
+Security  bearerAuth
 Connect WeChat Official Account
 Connect a verified WeChat Official Account (Service Account) with its AppID and AppSecret (Weixin Official Accounts Platform > Settings and Development > Basic Configuration).
 Source  zernio-python/openapi.yaml:69598
@@ -1704,6 +1794,7 @@ body  application/json {appId: string, appSecret: string, state: string, display
 
 ```text
 GET /v1/connect/wechat/ip-whitelist
+Security  bearerAuth
 Get WeChat IP whitelist
 The IPs Zernio calls WeChat from. Add all of them to the Official Account's API IP whitelist before calling POST /v1/connect/wechat/credentials.
 Source  zernio-python/openapi.yaml:69738
@@ -1719,6 +1810,7 @@ Source  zernio-python/openapi.yaml:69738
 
 ```text
 GET /v1/connect/telegram
+Security  bearerAuth
 Generate Telegram code
 Generate an access code (valid 15 minutes) for connecting a Telegram channel or group. Add the bot as admin, then send the code + @yourchannel to the bot. Poll PATCH /v1/connect/telegram to check status.
 Source  zernio-python/openapi.yaml:69774
@@ -1738,6 +1830,7 @@ query purpose?  string enum=["notifications"]
 
 ```text
 POST /v1/connect/telegram
+Security  bearerAuth
 Connect Telegram directly
 Connect a Telegram channel/group directly using the chat ID. Alternative to the access code flow. The bot must already be an admin in the channel/group.
 Source  zernio-python/openapi.yaml:69840
@@ -1756,6 +1849,7 @@ body  application/json {chatId: string, profileId: string, purpose?: string enum
 
 ```text
 PATCH /v1/connect/telegram
+Security  bearerAuth
 Check Telegram status
 Poll this endpoint to check if a Telegram access code has been used to connect a channel/group. Recommended polling interval: 3 seconds.
 Status values: pending (waiting for user), connected (channel/group linked), expired (generate a new code).
@@ -1775,6 +1869,7 @@ query code  string
 
 ```text
 GET /v1/accounts/{accountId}/webhook-subscription
+Security  bearerAuth
 Read an account's webhook subscription
 Returns the webhook fields Zernio's app is subscribed to on the connected Page, read live from Meta.
 Use it to confirm `leadgen` is present: a Page missing it keeps delivering every other event while
@@ -1794,6 +1889,7 @@ path accountId  string
 
 ```text
 POST /v1/accounts/{accountId}/webhook-subscription
+Security  bearerAuth
 Re-subscribe an account to Zernio's webhooks
 Re-sends the full field set to Meta and returns the subscription read back afterwards.
 Meta only honours the field set sent at subscribe time, so a Page connected before a field
@@ -1815,6 +1911,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/facebook-page
+Security  bearerAuth
 List Facebook pages
 Returns all Facebook Pages the connected account has access to, including the currently selected Page and the Instagram professional account linked to each Page.
 Source  zernio-python/openapi.yaml:70237
@@ -1834,6 +1931,7 @@ query refresh?  boolean
 
 ```text
 PUT /v1/accounts/{accountId}/facebook-page
+Security  bearerAuth
 Update Facebook page
 Switch which Facebook Page is active for a connected account.
 Source  zernio-python/openapi.yaml:70314
@@ -1853,6 +1951,7 @@ body  application/json {selectedPageId: string}
 
 ```text
 GET /v1/accounts/{accountId}/linkedin-organizations
+Security  bearerAuth
 List LinkedIn orgs
 Returns LinkedIn organizations (company pages) the connected account has admin access to.
 Source  zernio-python/openapi.yaml:70743
@@ -1870,6 +1969,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/linkedin-organization
+Security  bearerAuth
 Switch LinkedIn account type
 Switch a LinkedIn account between personal profile and organization (company page) posting.
 Source  zernio-python/openapi.yaml:71272
@@ -1889,6 +1989,7 @@ body  application/json {accountType: string enum=["personal", "organization"], s
 
 ```text
 GET /v1/accounts/{accountId}/pinterest-boards
+Security  bearerAuth
 List Pinterest boards
 Returns the boards available for a connected Pinterest account. Use this to get a board ID when creating a Pinterest post.
 Source  zernio-python/openapi.yaml:72472
@@ -1908,6 +2009,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/pinterest-boards
+Security  bearerAuth
 Set default Pinterest board
 Sets the default board used when publishing pins for this account.
 Source  zernio-python/openapi.yaml:72524
@@ -1926,6 +2028,7 @@ body  application/json {defaultBoardId: string, defaultBoardName?: string}
 
 ```text
 POST /v1/accounts/{accountId}/pinterest-boards
+Security  bearerAuth
 Create Pinterest board
 Creates a new board on the connected Pinterest account. The returned board ID can be used immediately as `platformSpecificData.boardId` when creating a Pinterest post.
 Source  zernio-python/openapi.yaml:72573
@@ -1946,6 +2049,7 @@ body  application/json {name: string, description?: string, privacy?: string enu
 
 ```text
 GET /v1/accounts/{accountId}/youtube-captions
+Security  bearerAuth
 Get a YouTube video transcript
 Returns the caption track YouTube already holds for one of the connected channel's own videos, as plain text plus timed cues. Use it instead of downloading and transcribing the video yourself.
 Source  zernio-python/openapi.yaml:72640
@@ -1968,6 +2072,7 @@ query refresh?  boolean default=false
 
 ```text
 GET /v1/accounts/{accountId}/youtube-playlists
+Security  bearerAuth
 List YouTube playlists
 Returns the playlists available for a connected YouTube account. Use this to get a playlist ID when creating a YouTube post with the playlistId field.
 Source  zernio-python/openapi.yaml:72768
@@ -1986,6 +2091,7 @@ path accountId  string
 
 ```text
 POST /v1/accounts/{accountId}/youtube-playlists
+Security  bearerAuth
 Create YouTube playlist
 Creates an empty playlist on the connected YouTube channel. Requires a title; privacy defaults to private.
 Source  zernio-python/openapi.yaml:72823
@@ -2006,6 +2112,7 @@ body  application/json {title: string minLength=1, description?: string, privacy
 
 ```text
 PUT /v1/accounts/{accountId}/youtube-playlists
+Security  bearerAuth
 Set default YouTube playlist
 Sets the default playlist used when publishing videos for this account. When a post does not specify a playlistId, the default playlist is not automatically used (it is stored for client-side convenience).
 Source  zernio-python/openapi.yaml:72901
@@ -2024,6 +2131,7 @@ body  application/json {defaultPlaylistId: string minLength=1, defaultPlaylistNa
 
 ```text
 GET /v1/accounts/{accountId}/gmb-locations
+Security  bearerAuth
 List Google Business Profile locations
 Returns Google Business Profile locations the connected account can access, plus the currently selected location.
 Source  zernio-python/openapi.yaml:72945
@@ -2046,6 +2154,7 @@ query limit?  integer default=100 minimum=1 maximum=500
 
 ```text
 PUT /v1/accounts/{accountId}/gmb-locations
+Security  bearerAuth
 Update Google Business Profile location
 Switch which Google Business Profile location is active for a connected account.
 Source  zernio-python/openapi.yaml:73032
@@ -2065,6 +2174,7 @@ body  application/json {selectedLocationId: string minLength=1, googleAccountId?
 
 ```text
 POST /v1/accounts/{accountId}/gmb-locations
+Security  bearerAuth
 Create Google Business Profile location
 Creates a Google Business Profile listing under the Google account of this Zernio account and attaches it to this account, so verification, details, posts and reviews work on it right away.
 Source  zernio-python/openapi.yaml:73099
@@ -2087,6 +2197,7 @@ body  application/json {title: string minLength=1, languageCode: string minLengt
 
 ```text
 POST /v1/accounts/{accountId}/gmb-locations/search
+Security  bearerAuth
 Search existing Google listings
 Searches Google Maps for listings that match a business name or a partial location, so you can check whether the business already exists before creating a new listing.
 Source  zernio-python/openapi.yaml:73240
@@ -2106,6 +2217,7 @@ body  application/json {query?: string minLength=1, location?: {title: string mi
 
 ```text
 POST /v1/accounts/{accountId}/gmb-locations/assign
+Security  bearerAuth
 Assign Google Business Profile location to another profile
 Connect a Google Business Profile location onto a DIFFERENT profile by reusing the OAuth grant from an already-connected Google Business Profile account, with no browser and no re-authorization.
 Source  zernio-python/openapi.yaml:73328
@@ -2125,6 +2237,7 @@ body  application/json {profileId: string, selectedLocationId: string, googleAcc
 
 ```text
 GET /v1/accounts/{accountId}/reddit-subreddits
+Security  bearerAuth
 List Reddit subreddits
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:73934
@@ -2144,6 +2257,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/reddit-subreddits
+Security  bearerAuth
 Set default subreddit
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:73992
@@ -2163,6 +2277,7 @@ body  application/json {defaultSubreddit: string minLength=1}
 
 ```text
 GET /v1/accounts/{accountId}/reddit-subreddits/{subreddit}/rules
+Security  bearerAuth
 Get subreddit rules
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:74038
@@ -2184,6 +2299,7 @@ path subreddit  string
 
 ```text
 POST /v1/accounts/{accountId}/reddit-vote
+Security  bearerAuth
 Vote on a Reddit post or comment
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:74109
@@ -2205,6 +2321,7 @@ body  application/json {thingId: string, direction: integer enum=[1, 0, -1]}
 
 ```text
 GET /v1/accounts/{accountId}/reddit-flairs
+Security  bearerAuth
 List subreddit flairs
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:74173
@@ -2225,6 +2342,7 @@ query subreddit  string minLength=1
 
 ```text
 POST /v1/accounts/{accountId}/reddit-flairs
+Security  bearerAuth
 Set Reddit post flair
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:74228
@@ -2246,6 +2364,7 @@ body  application/json {subreddit: string minLength=1, postId: string minLength=
 
 ```text
 GET /v1/connect/microsoft/admin-consent
+Security  bearerAuth
 Admin-consent link for a Microsoft tenant
 Returns the Microsoft Entra admin-consent link for the app, so a tenant administrator can grant mail or calendar access.
 Source  zernio-python/openapi.yaml:81516
@@ -2264,6 +2383,7 @@ query redirectUrl?  string format="uri"
 
 ```text
 POST /v1/connect/google/org
+Security  bearerAuth
 Start a Google Workspace organization connection
 Creates an organization connection for a Google Workspace domain. A super admin then delegates Zernio's client ID with the returned scopes, and you add mailboxes without each user signing in.
 Source  zernio-python/openapi.yaml:81557
@@ -2280,6 +2400,7 @@ body  application/json {profileId: string, domain: string, scopes: array of stri
 
 ```text
 POST /v1/connect/microsoft/org
+Security  bearerAuth
 Start a Microsoft 365 organization connection
 Creates an organization connection for a Microsoft 365 tenant. An administrator opens `setup.adminConsentUrl` and approves Zernio's application permissions once, then you add mailboxes without each user signing in.
 Source  zernio-python/openapi.yaml:81607
@@ -2296,6 +2417,7 @@ body  application/json {profileId: string, scopes: array of string enum=["email"
 
 ```text
 GET /v1/org-connections
+Security  bearerAuth
 List organization connections
 The Google Workspace and Microsoft 365 organization connections, newest first. Pass `profileId` to list one profile; omit it to list every profile the API key can access (a profile-restricted key or team member only sees its own profiles).
 Source  zernio-python/openapi.yaml:81653
@@ -2312,6 +2434,7 @@ query profileId?  string
 
 ```text
 GET /v1/org-connections/{orgConnectionId}
+Security  bearerAuth
 Get an organization connection
 One organization connection with its status and setup instructions.
 Source  zernio-python/openapi.yaml:81681
@@ -2328,6 +2451,7 @@ path orgConnectionId  string
 
 ```text
 PATCH /v1/org-connections/{orgConnectionId}
+Security  bearerAuth
 Update an organization connection
 Changes the allowlist or the Google directory admin.
 Source  zernio-python/openapi.yaml:81704
@@ -2346,6 +2470,7 @@ body  application/json {allowedEmails?: array of string, adminEmail?: ['string',
 
 ```text
 DELETE /v1/org-connections/{orgConnectionId}
+Security  bearerAuth
 Delete an organization connection
 Deletes the connection. Mailboxes added from it stay on the profile and answer `401` `reconnect_required` until you disconnect them or connect them another way.
 Source  zernio-python/openapi.yaml:81740
@@ -2362,6 +2487,7 @@ path orgConnectionId  string
 
 ```text
 POST /v1/org-connections/{orgConnectionId}/verify
+Security  bearerAuth
 Verify an organization connection
 Checks the administrator's grant and activates the connection.
 Source  zernio-python/openapi.yaml:81771
@@ -2381,6 +2507,7 @@ body?  application/json {email?: string format="email"}
 
 ```text
 GET /v1/org-connections/{orgConnectionId}/users
+Security  bearerAuth
 List an organization's users
 The organization's users, 100 per page, with whether each is allowed and the `accountId` of those already added.
 Source  zernio-python/openapi.yaml:81811
@@ -2399,6 +2526,7 @@ query cursor?  string
 
 ```text
 POST /v1/org-connections/{orgConnectionId}/mailboxes
+Security  bearerAuth
 Add a mailbox from an organization connection
 Adds one mailbox from an active organization connection, with no sign-in from its user. It becomes a `google` or `microsoft` account on the connection's profile and works with every email, calendar, files and contacts endpoint.
 Source  zernio-python/openapi.yaml:81852

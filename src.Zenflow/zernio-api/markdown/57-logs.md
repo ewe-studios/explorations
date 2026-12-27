@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/logs/export
+Security  bearerAuth
 Export activity logs
 Downloads the logs matching the filters as one file, up to 5,000 rows, newest first. `format` picks NDJSON (one JSON log per line, the default), CSV or a JSON array. The response carries `Content-Disposition: attachment` with a `logs-<timestamp>.<ext>` filename.
 Source  zernio-python/openapi.yaml:78790
@@ -54,6 +55,7 @@ query includeReadReceipts?  boolean default=false
 
 ```text
 GET /v1/logs/facets
+Security  bearerAuth
 Count activity logs by field value
 Counts the logs of the last `days` days per value of each filter of `GET /v1/logs` (status, type, platform, route, account, error, status code, API key), across every log type, with readable names for the accounts and API keys counted. Use the values to build `GET /v1/logs` filters.
 Source  zernio-python/openapi.yaml:78914
@@ -73,6 +75,7 @@ query includeReadReceipts?  boolean default=false
 
 ```text
 GET /v1/logs/histogram
+Security  bearerAuth
 Count activity logs over time
 The logs matching the filters in time buckets of `bucketSeconds`, oldest first, with how many failed.
 Source  zernio-python/openapi.yaml:78993
@@ -101,6 +104,7 @@ query includeReadReceipts?  boolean default=false
 
 ```text
 GET /v1/logs
+Security  bearerAuth
 List activity logs
 Unified logs endpoint. Returns logs for publishing, connections, webhooks, and messaging.
 Filter by type, platform, status, and time range. Logs are retained for 90 days.

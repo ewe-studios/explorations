@@ -1,6 +1,6 @@
 # Commands · ads:delete-account-video to ads:update
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -27,7 +27,7 @@ positional adAccountId
 positional videoId
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-audience
@@ -39,7 +39,7 @@ Delete an audience on its platform and in Zernio
 zernio-cli/src/commands/operations.gen.ts:87
 positional audienceId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-campaign
@@ -51,7 +51,7 @@ Delete a campaign on the platform; its ads are cancelled in Zernio
 zernio-cli/src/commands/operations.gen.ts:88
 positional campaignId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-change
@@ -74,7 +74,7 @@ zernio-cli/src/commands/operations.gen.ts:90
 positional creativeId
 --accountId  string in query The Meta ads connection that reaches the creative.
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-keyword
@@ -86,7 +86,7 @@ Remove a keyword on the platform (archive on Amazon) and from Zernio
 zernio-cli/src/commands/operations.gen.ts:91
 positional keywordId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-lead-form
@@ -100,7 +100,7 @@ positional formId
 --accountId  string in query The Meta or LinkedIn connection the form belongs to.
 --pageId?  string in query Meta: the Page that owns the form, when the connection reaches several. Defaults to the connection Page.
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-lead-form-test-lead
@@ -145,7 +145,7 @@ Delete an ad set on the platform; its ads are cancelled in Zernio
 zernio-cli/src/commands/operations.gen.ts:96
 positional adSetId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:delete-targeting-preset
@@ -437,7 +437,7 @@ positional adAccountId
 --fromDate?  string in query Start of the metrics window. Without fromDate and toDate, the last 90 days; without toDate, up to today.
 --toDate?  string in query End of the metrics window. Without fromDate, the 90 days ending here. The range is at most 366 days.
 --include?  string in query Comma-separated: details (every stored field), post (the promoted post), metrics (spend and delivery over the window), total (the ads in the list in pagination.total, counted on the first page up to 10,000).
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-advertisable-apps
@@ -475,7 +475,7 @@ positional adAccountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --type?  string in query Only audiences of this type. On Meta it filters each of Meta's pages, so a page can come back short or empty with a next cursor: keep paging until nextCursor is null.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-campaigns
@@ -506,7 +506,7 @@ positional adAccountId
 --hasDelivery?  boolean in query Only campaigns that spent or delivered over the window.
 --minSpend?  number in query Only campaigns that spent at least this much over the window.
 --includeMetrics?  boolean in query false lists the campaigns without metrics and reads no stored analytics; the call still counts against the ads listings limit, as in v1. It sorts by created only and takes no adSets, ads, creative or results include, granularity=day, compa…
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-catalogs
@@ -535,7 +535,7 @@ positional adAccountId
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --include?  string in query specs adds object_story_spec and asset_feed_spec, the largest part of a creative. Without it each creative carries its id, name, status, type, thumbnail, url tags and story id.
 --fields?  string in query Graph fields to read instead of the default set; replaces include.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-dsa-recommendations
@@ -562,7 +562,7 @@ positional adAccountId
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --campaignId?  string in query The Meta campaign id. Send campaignId or adSetId, not both.
 --adSetId?  string in query The Meta ad set id. Send campaignId or adSetId, not both.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-images
@@ -577,7 +577,7 @@ positional adAccountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --fields?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-instagram-identities
@@ -603,7 +603,7 @@ positional accountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --adAccountId?  string in query The Meta ad account (act_...) whose Instagram identities to read; required for a connection made through a business partner.
 --igUserId?  string in query The Instagram account; defaults to the connection's Page account.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-keywords
@@ -622,7 +622,7 @@ positional adAccountId
 --matchType?  string in query Only the keywords with this match type.
 --negative?  boolean in query true for negative keywords only, false for positive ones only.
 --search?  string in query Only keywords whose text contains this, case-insensitive. Needs adSetId.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-lead-forms
@@ -637,7 +637,7 @@ positional accountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --adAccountId?  string in query LinkedIn: the platform ad account that owns the forms. Required on LinkedIn.
 --pageId?  string in query Meta: the Page whose forms to read, when the connection reaches several. Defaults to the connection Page.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-saved-audiences
@@ -651,7 +651,7 @@ positional adAccountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-smart-plus-materials
@@ -670,7 +670,7 @@ positional adAccountId
 --level?  string in query ad keys each row by Smart+ ad, adGroup by ad group; TikTok reports one of the two. Defaults to ad.
 --smartPlusAdId?  string in query Comma-separated TikTok Smart+ ad ids, up to 100.
 --adGroupId?  string in query Comma-separated TikTok ad group ids, up to 100.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-smart-plus-reviews
@@ -686,7 +686,7 @@ positional adAccountId
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --includeDeleted?  boolean in query
 --maxAgeSeconds?  number in query How old a stored review may be before TikTok is asked again. Defaults to 3600.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-studies
@@ -701,7 +701,7 @@ positional adAccountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --fields?  string in query Graph fields to read instead of the default (id, name, description, type, start, end, cancel, create and update times, cells with split percentages).
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-users
@@ -727,7 +727,7 @@ positional adAccountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-account-videos
@@ -742,7 +742,7 @@ positional adAccountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --fields?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-accounts
@@ -759,7 +759,7 @@ zernio-cli/src/commands/operations.gen.ts:141
 --platform?  string in query facebook and instagram both list Meta ad accounts.
 --adAccountId?  string in query Comma-separated platform ad account ids, such as act_123, up to 100.
 --include?  string in query Comma-separated: details (the platform listing stored at the last discovery), total (the ad accounts in the list, in pagination.total).
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-business-users
@@ -783,7 +783,7 @@ zernio-cli/src/commands/operations.gen.ts:143
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-catalog-feeds
@@ -823,7 +823,7 @@ positional catalogId
 --accountId  string in query The Meta or WhatsApp connection that reaches the catalog.
 --catalogAccountId?  string in query A second connection whose Meta login holds catalog_management, when accountId alone cannot read the catalog. catalog_management is pending Meta App Review, so your connections do not hold it yet.
 --retailerId?  string in query Only the product with this retailer id (the shop's own SKU).
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-changes
@@ -838,7 +838,7 @@ zernio-cli/src/commands/operations.gen.ts:147
 --adAccountId?  string in query Only the changes to this Zernio ad account.
 --status?  string in query Only the changes in this status. Every status when absent.
 --createdBy?  string in query Only the changes staged by this team member.
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-connection-accounts
@@ -868,7 +868,7 @@ positional formId
 --since?  number in query Unix seconds: only leads created on the platform at or after this time. Without until, at most 366 days ago. A page examines at most 2,000 stored leads, so with this filter it can hold fewer than limit, or none: keep following nextCursor.
 --until?  number in query Unix seconds, exclusive: only leads created on the platform before this time. At most 366 days after since; without since, the window starts 366 days before it. A page examines at most 2,000 stored leads, so with this filter it can hold fe…
 --include?  string in query total: the stored leads of the list in pagination.total, counted on the first page up to 10,000. With q, status, campaignId, platform or until, it counts the matches among the newest 10,000 stored leads, and answers precision atLeast when …
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-leads
@@ -891,7 +891,7 @@ zernio-cli/src/commands/operations.gen.ts:150
 --since?  number in query Unix seconds: only leads created on the platform at or after this time. Without until, at most 366 days ago. A page examines at most 2,000 stored leads, so with this filter it can hold fewer than limit, or none: keep following nextCursor.
 --until?  number in query Unix seconds, exclusive: only leads created on the platform before this time. At most 366 days after since; without since, the window starts 366 days before it. A page examines at most 2,000 stored leads, so with this filter it can hold fe…
 --include?  string in query total: the stored leads of the list in pagination.total, counted on the first page up to 10,000. With q, status, campaignId, platform or until, it counts the matches among the newest 10,000 stored leads, and answers precision atLeast when …
-Paged result
+Paged result  --all
 ```
 
 ## ads:list-page-users
@@ -926,7 +926,7 @@ zernio-cli/src/commands/operations.gen.ts:153
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --profileId  string in query The profile whose presets to list.
 --accountId?  string in query Only the presets saved for this connection.
-Paged result
+Paged result  --all
 ```
 
 ## ads:put-result-metric
@@ -973,7 +973,7 @@ positional adAccountId
 positional userId
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:remove-audience-users
@@ -1001,7 +1001,7 @@ positional accountId
 positional pageId
 positional userId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## ads:replace-audience-companies
@@ -1015,7 +1015,7 @@ positional audienceId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
 --companies  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:restage-change
@@ -1080,7 +1080,7 @@ zernio-cli/src/commands/operations.gen.ts:163
 --searchType?  string in query
 --fields?  string in query
 --includeMedia?  boolean in query
-Paged result
+Paged result  --all
 ```
 
 ## ads:sync
@@ -1093,7 +1093,7 @@ zernio-cli/src/commands/operations.gen.ts:164
 --idempotency-key?  string in header
 --profileId  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:update
@@ -1119,7 +1119,7 @@ positional adId
 --creative?  json in body
 --rawTargeting?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## Continue reading

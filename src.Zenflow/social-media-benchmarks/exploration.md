@@ -74,6 +74,6 @@ Instagram,Mon,9,100
 
 ## Source snapshot
 
-`124b0f199ac09b6fb56970da5533bddf9e4cd631` · JSON and CSV · See LICENSE
+`124b0f199ac09b6fb56970da5533bddf9e4cd631` · JSON and CSV · Creative Commons Attribution 4.0 International
 
 The source contains 16 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/social-media-benchmarks`.

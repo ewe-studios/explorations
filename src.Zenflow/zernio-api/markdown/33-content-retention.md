@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/content-retention
+Security  bearerAuth
 Get content retention mode
 Returns whether your team stores content. `none` is zero content retention: Zernio keeps identifiers and metadata only, and content fields come back as `null` with `contentNotRetained: true`. See the zero content retention guide for what changes.
 Source  zernio-python/openapi.yaml:58657
@@ -39,6 +40,7 @@ Source  zernio-python/openapi.yaml:58657
 
 ```text
 PUT /v1/content-retention
+Security  bearerAuth
 Turn zero content retention on or off
 Sets your team's content retention mode for every member. Only the team owner can change it, with a signed-in session or a full-access API key.
 Source  zernio-python/openapi.yaml:58676

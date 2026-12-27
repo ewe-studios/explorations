@@ -187,6 +187,8 @@ curl -X POST https://api.zernio.com/v2/messages \
 - [Version 1 models · WebhookPayloadEmailDeleted to WhatsAppConversationalAutomation](markdown/124-models.md)
 - [Version 1 models · WhatsAppFooterComponent to YouTubeVideoRetentionResponse](markdown/125-models.md)
 
+- [Incoming events and their payloads](markdown/126-events.md)
+
 [Repository index](markdown/README.md) · [All repositories](../README.md)
 
 ## Source snapshot

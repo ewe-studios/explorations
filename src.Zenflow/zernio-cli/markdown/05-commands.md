@@ -1,6 +1,6 @@
 # Commands · business-agent:test-message to commerce:edit-store-order
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -254,7 +254,7 @@ zernio-cli/src/commands/operations.gen.ts:339
 --cursor?  string in query
 --limit?  number in query
 --timezone?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## calendar-events:list-instances
@@ -272,7 +272,7 @@ positional eventId
 --to  string in query
 --cursor?  string in query
 --limit?  number in query
-Paged result
+Paged result  --all
 ```
 
 ## calendar-events:rsvp
@@ -546,7 +546,7 @@ zernio-cli/src/commands/operations.gen.ts:359
 --status?  string in query
 --direction?  string in query
 --number?  string in query Calls from or to this exact number.
-Paged result
+Paged result  --all
 ```
 
 ## calls:transfer
@@ -619,7 +619,7 @@ zernio-cli/src/commands/operations.gen.ts:364
 --minComments?  number in query Applied to the page served, so a page can be short while hasMore is true.
 --since?  string in query
 --sort?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## comments:list-post
@@ -638,7 +638,7 @@ zernio-cli/src/commands/operations.gen.ts:365
 --since?  string in query With adId, a TikTok ad.
 --until?  string in query With adId, a TikTok ad.
 --parentCommentId?  string in query Lists the replies of this comment (its id or its platformCommentId), answered in parentComment.
-Paged result
+Paged result  --all
 ```
 
 ## comments:private-reply
@@ -772,7 +772,7 @@ positional orderId
 --notifyCustomer?  boolean in body
 --staffNote?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## commerce:change-collection-channels
@@ -802,7 +802,7 @@ positional collectionId
 --add?  string-array in body
 --remove?  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## commerce:change-product-channels
@@ -890,7 +890,7 @@ positional accountId
 --add?  string-array in body
 --remove?  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## commerce:create-product-options
@@ -920,7 +920,7 @@ positional accountId
 --catalogAccountId  string in body The facebook, instagram or metaads account whose login reaches the catalog.
 --catalogId  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## commerce:create-store-discount
@@ -1248,7 +1248,7 @@ positional orderId
 --notifyCustomer?  boolean in body
 --staffNote?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## Continue reading

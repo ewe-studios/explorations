@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/reddit/search
+Security  bearerAuth
 Search posts
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:51321
@@ -53,6 +54,7 @@ ID, so an ID stored from before a reconnect will not resolve.
 
 ```text
 GET /v1/reddit/feed
+Security  bearerAuth
 Get subreddit feed
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:51406
@@ -80,6 +82,7 @@ ID, so an ID stored from before a reconnect will not resolve.
 
 ```text
 GET /v1/reddit/comments/{postId}
+Security  bearerAuth
 Get the comments of a Reddit post
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:51503

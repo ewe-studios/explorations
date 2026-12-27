@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/twitter/retweet
+Security  bearerAuth
 Retweet a post
 Retweet (repost) a tweet by ID.
 Rate limit: 50 requests per 15-min window. Shares the 300/3hr creation limit with tweet creation.
@@ -44,6 +45,7 @@ body  application/json {accountId: string, tweetId: string}
 
 ```text
 DELETE /v1/twitter/retweet
+Security  bearerAuth
 Undo retweet
 Undo a retweet (un-repost a tweet).
 Source  zernio-python/openapi.yaml:87642
@@ -63,6 +65,7 @@ query tweetId  string
 
 ```text
 POST /v1/twitter/bookmark
+Security  bearerAuth
 Bookmark a tweet
 Bookmark a tweet by ID.
 Requires the bookmark.write OAuth scope.
@@ -83,6 +86,7 @@ body  application/json {accountId: string, tweetId: string}
 
 ```text
 DELETE /v1/twitter/bookmark
+Security  bearerAuth
 Remove bookmark
 Remove a bookmark from a tweet.
 Source  zernio-python/openapi.yaml:87722
@@ -102,6 +106,7 @@ query tweetId  string
 
 ```text
 POST /v1/twitter/follow
+Security  bearerAuth
 Follow a user
 Follow a user on X.
 Requires the follows.write OAuth scope.
@@ -122,6 +127,7 @@ body  application/json {accountId: string, targetUserId: string}
 
 ```text
 DELETE /v1/twitter/follow
+Security  bearerAuth
 Unfollow a user
 Unfollow a user on X.
 Source  zernio-python/openapi.yaml:87803
@@ -141,6 +147,7 @@ query targetUserId  string
 
 ```text
 GET /v1/twitter/search
+Security  bearerAuth
 Search recent tweets
 Search public tweets from the last 7 days matching an X search query, e.g. to discover tweets to reply to.
 Source  zernio-python/openapi.yaml:87843
@@ -167,6 +174,7 @@ query sortOrder?  string enum=["recency", "relevancy"] default="recency"
 
 ```text
 GET /v1/twitter/tweet
+Security  bearerAuth
 Look up a tweet
 Resolve a single tweet by ID or URL into its text, author and public metrics.
 Source  zernio-python/openapi.yaml:87966

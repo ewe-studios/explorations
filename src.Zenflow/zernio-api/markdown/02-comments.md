@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/inbox/comments
+Security  bearerAuth
 List commented posts
 Returns posts with comment counts from all connected accounts. Aggregates data across multiple accounts.
 Source  zernio-python/openapi.yaml:86047
@@ -50,6 +51,7 @@ query accountId?  string
 
 ```text
 GET /v1/inbox/comments/{postId}
+Security  bearerAuth
 Get post comments
 Fetch comments for a specific post. Requires accountId query parameter.
 Source  zernio-python/openapi.yaml:86214
@@ -74,6 +76,7 @@ query view?  string enum=["full", "summary"] default="full"
 
 ```text
 POST /v1/inbox/comments/{postId}
+Security  bearerAuth
 Reply to comment
 Post a reply to a post or specific comment. Requires accountId in request body.
 Source  zernio-python/openapi.yaml:86468
@@ -96,6 +99,7 @@ body  application/json {accountId: string, message: string, attachmentUrl?: stri
 
 ```text
 DELETE /v1/inbox/comments/{postId}
+Security  bearerAuth
 Delete comment
 Delete a comment on a post. Supported by Facebook, Instagram, Threads, LinkedIn, Reddit, Bluesky, X (Twitter), YouTube, and TikTok (accounts connected through the TikTok for Business app). Not supported on Google Business (reviews only).
 Requires accountId and commentId query parameters.
@@ -117,6 +121,7 @@ query commentId  string
 
 ```text
 PATCH /v1/inbox/comments/{postId}/{commentId}
+Security  bearerAuth
 Edit comment
 Edit the body of a comment the connected account posted. Supported on Reddit only.
 Source  zernio-python/openapi.yaml:86672
@@ -138,6 +143,7 @@ body  application/json {accountId: string, platform: string enum=["reddit"], con
 
 ```text
 POST /v1/inbox/comments/{postId}/{commentId}/moderation
+Security  bearerAuth
 Set comment moderation status
 Set a comment's moderation status. Supported on YouTube only.
 Source  zernio-python/openapi.yaml:86740
@@ -159,6 +165,7 @@ body  application/json {accountId: string, platform: string enum=["youtube"], mo
 
 ```text
 POST /v1/inbox/comments/{postId}/{commentId}/hide
+Security  bearerAuth
 Hide comment
 Hide a comment on a post. Supported by Facebook, Instagram, Threads, X, and TikTok
 (accounts connected through the TikTok for Business app).
@@ -180,6 +187,7 @@ body  application/json {accountId: string}
 
 ```text
 DELETE /v1/inbox/comments/{postId}/{commentId}/hide
+Security  bearerAuth
 Unhide comment
 Unhide a previously hidden comment. Supported by Facebook, Instagram, Threads, X, and
 TikTok (accounts connected through the TikTok for Business app).
@@ -200,6 +208,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/comments/{postId}/{commentId}/pin
+Security  bearerAuth
 Pin comment
 Pin a top-level comment to the top of a post's comment section. TikTok accounts
 connected through the TikTok for Business app only; every other platform returns 400.
@@ -220,6 +229,7 @@ body  application/json {accountId: string}
 
 ```text
 DELETE /v1/inbox/comments/{postId}/{commentId}/pin
+Security  bearerAuth
 Unpin comment
 Unpin a previously pinned comment. TikTok accounts connected through the TikTok for
 Business app only.
@@ -240,6 +250,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/comments/{postId}/{commentId}/like
+Security  bearerAuth
 Like comment
 Like or upvote a comment on a post. Supported platforms: Facebook, X, Bluesky, Reddit, LinkedIn, TikTok, and Instagram (see below).
 Source  zernio-python/openapi.yaml:87034
@@ -259,6 +270,7 @@ body  application/json {accountId: string, reactionType?: string enum=["LIKE", "
 
 ```text
 DELETE /v1/inbox/comments/{postId}/{commentId}/like
+Security  bearerAuth
 Unlike comment
 Remove a like from a comment. Supported platforms: Facebook, X, Bluesky,
 Reddit, LinkedIn, TikTok, and Instagram.
@@ -280,6 +292,7 @@ query likeUri?  string
 
 ```text
 POST /v1/inbox/posts/{postId}/like
+Security  bearerAuth
 Like post
 Like (or react to) a post as a connected account.
 Source  zernio-python/openapi.yaml:87176
@@ -299,6 +312,7 @@ body  application/json {accountId: string, reactionType?: string enum=["LIKE", "
 
 ```text
 DELETE /v1/inbox/posts/{postId}/like
+Security  bearerAuth
 Unlike post
 Remove this account's like from a post.
 Source  zernio-python/openapi.yaml:87265
@@ -319,6 +333,7 @@ query likeUri?  string
 
 ```text
 POST /v1/inbox/comments/{postId}/{commentId}/private-reply
+Security  bearerAuth
 Send private reply
 Send a direct message to the author of a comment. Supported on Instagram and Facebook only.
 Source  zernio-python/openapi.yaml:87324

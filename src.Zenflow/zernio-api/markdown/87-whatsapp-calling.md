@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/whatsapp/calling
+Security  bearerAuth
 Get calling config for an account
 Returns the local calling configuration snapshot for the connected WhatsApp account:
 Source  zernio-python/openapi.yaml:89306
@@ -42,6 +43,8 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/phone-numbers/{id}/calling
+Security  bearerAuth
+Deprecated  true
 Enable calling on a number
 Deprecated alias of `/v1/phone-numbers/{id}/whatsapp/calling`; same contract. New
 integrations should use that path.
@@ -63,6 +66,8 @@ body  application/json {accountId: string, forwardTo: string, sipAuthUsername?: 
 
 ```text
 PATCH /v1/whatsapp/phone-numbers/{id}/calling
+Security  bearerAuth
+Deprecated  true
 Update calling config
 Deprecated alias of `/v1/phone-numbers/{id}/whatsapp/calling`; same contract. New
 integrations should use that path.
@@ -84,6 +89,8 @@ body  application/json {accountId: string, forwardTo?: string, sipAuthUsername?:
 
 ```text
 DELETE /v1/whatsapp/phone-numbers/{id}/calling
+Security  bearerAuth
+Deprecated  true
 Disable calling on a number
 Deprecated alias of `/v1/phone-numbers/{id}/whatsapp/calling`; same contract. New
 integrations should use that path.
@@ -104,6 +111,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/call-permissions
+Security  bearerAuth
 Check call permission
 Returns the permission state and the list of available actions for
 a given consumer wa_id (e.g. `start_call`, `send_call_permission_request`).
@@ -124,6 +132,7 @@ query to  string
 
 ```text
 POST /v1/whatsapp/calls
+Security  bearerAuth
 Initiate outbound call
 Initiates an outbound Business-Initiated Call. The Telnyx-side SIP
 leg is originated server-side (Option B: SIP-first). Telnyx INVITEs
@@ -147,6 +156,7 @@ body  application/json {accountId: string, to: string, action?: string enum=["se
 
 ```text
 GET /v1/whatsapp/calls
+Security  bearerAuth
 List call history for an account
 Compact history listing for a single connected account. Results are
 scoped to the resolved SocialAccount; profile-scoped team members
@@ -171,6 +181,7 @@ query limit?  integer minimum=1 maximum=200
 
 ```text
 GET /v1/whatsapp/calls/{id}
+Security  bearerAuth
 Get a single call
 Source  zernio-python/openapi.yaml:89698
 path id  string
@@ -188,6 +199,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/calls/{id}/recording
+Security  bearerAuth
 Get a call recording
 Resolves a fresh, playable MP3 URL for the call's recording.
 Source  zernio-python/openapi.yaml:89727
@@ -209,6 +221,7 @@ query as?  string enum=["json"]
 
 ```text
 GET /v1/whatsapp/calls/estimate
+Security  bearerAuth
 Estimate per-minute cost
 Returns a zero-markup estimated cost for an outbound call to the
 given destination, broken down by Meta + Telnyx + recording line
@@ -230,6 +243,7 @@ query recording?  boolean
 
 ```text
 GET /v1/phone-numbers/{id}/whatsapp/calling
+Security  bearerAuth
 Get calling config for a number
 The WhatsApp Business Calling configuration of this number, keyed the same way as the POST/PATCH/DELETE below (full read-write on one sub-resource).
 Source  zernio-python/openapi.yaml:98474
@@ -247,6 +261,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/{id}/whatsapp/calling
+Security  bearerAuth
 Enable calling on a number
 Enable WhatsApp Business Calling on a connected number. Configures
 Meta calling.status=ENABLED with our Telnyx SIP endpoint, fetches and
@@ -270,6 +285,7 @@ body  application/json {accountId: string, forwardTo: string, sipAuthUsername?: 
 
 ```text
 PATCH /v1/phone-numbers/{id}/whatsapp/calling
+Security  bearerAuth
 Update calling config
 Update fields on an already-enabled number. Only fields present in
 the body are written; `undefined` leaves the stored value alone,
@@ -294,6 +310,7 @@ body  application/json {accountId: string, forwardTo?: string, sipAuthUsername?:
 
 ```text
 DELETE /v1/phone-numbers/{id}/whatsapp/calling
+Security  bearerAuth
 Disable calling on a number
 Disable calling. Sends calling.status=DISABLED to Meta (best-effort)
 and flips the local `callingEnabled` flag off. forwardTo and SIP
@@ -314,6 +331,7 @@ query accountId  string
 
 ```text
 POST /v1/phone-numbers/{id}/whatsapp/caller-id-verification
+Security  bearerAuth
 Start caller-ID verification for a customer-brought number
 Sends a one-time code to a customer-brought (BYO) WhatsApp number by SMS or voice call, to verify it as caller ID. Re-POST to resend.
 Source  zernio-python/openapi.yaml:98652
@@ -332,6 +350,7 @@ body?  application/json {method?: string enum=["sms", "call"] default="sms"}
 
 ```text
 POST /v1/phone-numbers/{id}/whatsapp/caller-id-verification/verify
+Security  bearerAuth
 Confirm the caller-ID verification code
 Submits the one-time code the number received. On success, `tel:`
 call forwards present the business number itself as caller ID

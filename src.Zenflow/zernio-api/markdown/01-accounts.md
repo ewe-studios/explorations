@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts
+Security  bearerAuth
 List accounts
 Returns connected accounts. Only includes accounts within the plan limit by default. Follower data requires analytics access.
 Source  zernio-python/openapi.yaml:56124
@@ -60,6 +61,7 @@ query perProfile?  integer minimum=1 maximum=24
 
 ```text
 GET /v1/accounts/follower-stats
+Security  bearerAuth
 Get follower stats
 Returns follower count history and growth metrics for connected accounts.
 Requires analytics access. Follower counts are refreshed once per day.
@@ -83,6 +85,7 @@ query cursor?  string
 
 ```text
 GET /v1/accounts/{accountId}
+Security  bearerAuth
 Get account
 Returns one connected account, in the same shape as an item of `GET /v1/accounts`.
 Source  zernio-python/openapi.yaml:56409
@@ -101,6 +104,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}
+Security  bearerAuth
 Update account
 Updates a connected account's display name or username override.
 Source  zernio-python/openapi.yaml:56461
@@ -120,6 +124,7 @@ body  application/json {username?: string, displayName?: string, xCapabilities?:
 
 ```text
 PATCH /v1/accounts/{accountId}
+Security  bearerAuth
 Move account to another profile
 Moves a connected account to a different profile of the same team (in
 the active workspace, when the request has one). The target profile can
@@ -140,6 +145,7 @@ body  application/json {profileId: string}
 
 ```text
 DELETE /v1/accounts/{accountId}
+Security  bearerAuth
 Disconnect account
 Disconnects and removes a connected account, and fires account.disconnected with disconnectionType intentional.
 Source  zernio-python/openapi.yaml:56636
@@ -158,6 +164,7 @@ query purge?  boolean default=false
 
 ```text
 GET /v1/accounts/health
+Security  bearerAuth
 Check accounts health
 Returns health status of all connected accounts including token validity, permissions, and issues needing attention. A failing or stalled analytics sync (see `analyticsSync`) raises a healthy account to at least warning.
 Source  zernio-python/openapi.yaml:56693
@@ -177,6 +184,7 @@ query status?  string enum=["healthy", "warning", "error"]
 
 ```text
 GET /v1/accounts/{accountId}/health
+Security  bearerAuth
 Check account health
 Returns detailed health info for a specific account including token status, permissions, and recommendations.
 Source  zernio-python/openapi.yaml:57071
@@ -195,6 +203,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/posts
+Security  bearerAuth
 List posts published on the platform
 Returns the most recent posts that exist on the platform for a connected account, newest first, read live from the platform API. This covers everything on the account, including posts that were never created through Zernio. LinkedIn personal profiles are the exception: their list is always empty.
 Source  zernio-python/openapi.yaml:57404
@@ -217,6 +226,7 @@ query cursor?  string
 
 ```text
 GET /v1/accounts/{accountId}/follow-status/{userId}
+Security  bearerAuth
 Check whether an Instagram user follows the account
 Resolves the follow relationship between an Instagram user and the connected account, plus their public profile counters.
 Source  zernio-python/openapi.yaml:57532
@@ -237,6 +247,7 @@ query refresh?  boolean
 
 ```text
 GET /v1/accounts/{accountId}/tiktok/commercial-music
+Security  bearerAuth
 List trending commercial music
 Returns the 100 currently trending tracks of TikTok's Commercial Music Library for a TikTok account connected through the TikTok for Business app.
 Source  zernio-python/openapi.yaml:57611
@@ -255,6 +266,7 @@ query countryCode?  string minLength=2 maxLength=2
 
 ```text
 GET /v1/accounts/{accountId}/tiktok/locations
+Security  bearerAuth
 Search TikTok location tags
 Searches the location tags a TikTok account connected through the TikTok for Business app can attach to a video post.
 Source  zernio-python/openapi.yaml:57677
@@ -273,6 +285,7 @@ query query  string minLength=1 maxLength=100
 
 ```text
 GET /v1/accounts/{accountId}/tiktok/creator-info
+Security  bearerAuth
 Get TikTok creator info
 Returns TikTok creator details, available privacy levels, posting limits, and commercial content options for a specific TikTok account. Only works with TikTok accounts.
 Source  zernio-python/openapi.yaml:57726
@@ -292,6 +305,7 @@ query mediaType?  string enum=["video", "photo"] default="video"
 
 ```text
 GET /v1/accounts/{accountId}/business-partners
+Security  bearerAuth
 List partner businesses of the Page
 The business portfolios (Meta Business Managers) that may act on the Facebook Page
 behind this account, plus the Page's owning portfolio and linked Instagram
@@ -314,6 +328,7 @@ path accountId  string
 
 ```text
 POST /v1/accounts/{accountId}/business-partners
+Security  bearerAuth
 Share the Page with a partner business
 Grants a partner business portfolio tasks on the Facebook Page behind this account.
 Source  zernio-python/openapi.yaml:70121
@@ -335,6 +350,7 @@ body  application/json {businessId: string, permittedTasks?: array of string enu
 
 ```text
 DELETE /v1/accounts/{accountId}/business-partners
+Security  bearerAuth
 Revoke a partner business from the Page
 Removes every task the partner business portfolio held on the Page.
 Source  zernio-python/openapi.yaml:70203
@@ -355,6 +371,7 @@ query businessId  string
 
 ```text
 GET /v1/accounts/{accountId}/hubspot-settings
+Security  bearerAuth
 Get HubSpot account settings
 Read a connected HubSpot portal and what Zernio syncs to it.
 Source  zernio-python/openapi.yaml:74288
@@ -372,6 +389,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/hubspot-settings
+Security  bearerAuth
 Update HubSpot account settings
 Turn contact sync, message logging, delivery status, deal reporting or qualified leads on or off for a connected HubSpot portal, or set defaults for the contact properties the portal requires. Send at least one field; omitted fields keep their value. Settings survive reconnecting the same portal.
 Source  zernio-python/openapi.yaml:74322
@@ -391,6 +409,7 @@ body  application/json {syncContacts?: boolean, logMessages?: boolean, logDelive
 
 ```text
 GET /v1/accounts/{accountId}/hubspot-settings/contact-properties
+Security  bearerAuth
 List HubSpot contact properties
 The connected portal's visible contact properties, with the values of those that have a fixed list. Use it to pick the property and values of `qualifiedLeads`. Cached for 10 minutes.
 Source  zernio-python/openapi.yaml:74429
@@ -409,6 +428,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/gohighlevel-settings
+Security  bearerAuth
 Get LeadConnector account settings
 Read a connected LeadConnector sub-account and what Zernio relays from it and writes back to it.
 Source  zernio-python/openapi.yaml:74469
@@ -426,6 +446,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/gohighlevel-settings
+Security  bearerAuth
 Update LeadConnector account settings
 Turn the conversion relay, the write-back to LeadConnector contacts, forwarding to the profile's ad platforms, contact sync, conversation logging, delivery marks or the ad lead sync on or off for a connected LeadConnector sub-account. Send at least one field; omitted fields keep their value. Settings survive reconnecting the same sub-account.
 Source  zernio-python/openapi.yaml:74503
@@ -445,6 +466,7 @@ body  application/json {relayConversions?: boolean, writeBackAttribution?: boole
 
 ```text
 GET /v1/accounts/{accountId}/gohighlevel-audiences
+Security  bearerAuth
 List LeadConnector tag audience syncs
 List the tags of a connected LeadConnector sub-account that Zernio keeps as customer list audiences on Meta and Reddit ad accounts, the ad accounts a tag can sync to (`targetChoices`), and the sub-account's tags. Pass a `targetChoices` entry to `startGohighlevelAudienceSync` to start a sync.
 Source  zernio-python/openapi.yaml:74575
@@ -463,6 +485,7 @@ path accountId  string
 
 ```text
 POST /v1/accounts/{accountId}/gohighlevel-audiences
+Security  bearerAuth
 Sync a LeadConnector tag to ad audiences
 Keep every LeadConnector contact with a tag as a customer list audience on one or more Meta or Reddit ad accounts of the profile. Take `targets` from `targetChoices` of `listGohighlevelAudienceSyncs`.
 Source  zernio-python/openapi.yaml:74611
@@ -482,6 +505,7 @@ body  application/json {tag: string maxLength=100, targets: array of {accountId:
 
 ```text
 DELETE /v1/accounts/{accountId}/gohighlevel-audiences/{syncId}
+Security  bearerAuth
 Stop a LeadConnector tag audience sync
 Stop keeping a tag in sync. Its audiences stay on the ad accounts with their current members, so running ads keep their targeting; delete an audience with `deleteAdAudience`. Needs a read-write key.
 Source  zernio-python/openapi.yaml:74702
@@ -501,6 +525,7 @@ path syncId  string
 
 ```text
 GET /v1/accounts/{accountId}/gohighlevel-funnel-tracking
+Security  bearerAuth
 Get LeadConnector funnel tracking
 Get the Zernio tag for a connected LeadConnector sub-account's funnels and websites, created on the first call, and the line to paste into each funnel's tracking code (the funnel's Settings, then Head tracking code).
 Source  zernio-python/openapi.yaml:74752
@@ -519,6 +544,7 @@ path accountId  string
 
 ```text
 POST /v1/accounts/{accountId}/gohighlevel-funnel-tracking/verify
+Security  bearerAuth
 Check the Zernio tag on a LeadConnector funnel page
 Load a live funnel or website page and report whether it carries the sub-account's Zernio tag. A page that does adds its domain to the tag's domains, so visits there are tied to the contacts who fill its forms.
 Source  zernio-python/openapi.yaml:74789
@@ -538,6 +564,7 @@ body  application/json {url: string maxLength=2048 format="uri"}
 
 ```text
 POST /v1/accounts/{accountId}/gohighlevel-won-deals-backfill
+Security  bearerAuth
 Send past LeadConnector won deals as conversions
 Send the opportunities a connected LeadConnector sub-account won in the last 90 days through the conversion relay. Each is stored as a Purchase conversion and forwarded to the profile's ad platforms when `reportToAds` is on.
 Source  zernio-python/openapi.yaml:74845
@@ -556,6 +583,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/salesforce-settings
+Security  bearerAuth
 Get Salesforce account settings
 Read a connected Salesforce org and what Zernio syncs to it.
 Source  zernio-python/openapi.yaml:74906
@@ -573,6 +601,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/salesforce-settings
+Security  bearerAuth
 Update Salesforce account settings
 Turn person creation, conversation logging, delivery marks or closed-won Opportunities (in ad results, to ad platforms) on or off for a connected Salesforce org, or choose whether new people become Leads or Contacts. Send at least one field; omitted fields keep their value. Settings survive reconnecting the same org.
 Source  zernio-python/openapi.yaml:74940
@@ -592,6 +621,7 @@ body  application/json {syncContacts?: boolean, logMessages?: boolean, createAs?
 
 ```text
 GET /v1/accounts/{accountId}/stripe-settings
+Security  bearerAuth
 Get Stripe account settings
 Read a connected Stripe account and whether its sales go to the ad platforms.
 Source  zernio-python/openapi.yaml:75556
@@ -609,6 +639,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/stripe-settings
+Security  bearerAuth
 Update Stripe account settings
 Turn sending Stripe sales to the ad platforms on or off for a connected Stripe account. Sales are always stored and counted in campaign results; this only decides whether they are also forwarded.
 Source  zernio-python/openapi.yaml:75589
@@ -628,6 +659,7 @@ body  application/json {forwardSales: boolean}
 
 ```text
 GET /v1/accounts/{accountId}/store-settings
+Security  bearerAuth
 Get Shopify or WooCommerce store settings
 Read whether a connected Shopify store's or WordPress (WooCommerce) site's orders go to the ad platforms.
 Source  zernio-python/openapi.yaml:75643
@@ -645,6 +677,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/store-settings
+Security  bearerAuth
 Update Shopify or WooCommerce store settings
 Turn sending a store's paid orders to the ad platforms on or off. Orders are always stored and counted in campaign results; this only decides whether they are also forwarded. Meta and TikTok get them only from a forwarding rule whose sources list the store (`shopify` or `woocommerce`).
 Source  zernio-python/openapi.yaml:75676
@@ -664,6 +697,7 @@ body  application/json {forwardOrders: boolean}
 
 ```text
 GET /v1/accounts/{accountId}/paddle-settings
+Security  bearerAuth
 Get Paddle sales settings
 Read whether a connected Paddle account's sales go to the ad platforms, and since when.
 Source  zernio-python/openapi.yaml:75731
@@ -681,6 +715,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/paddle-settings
+Security  bearerAuth
 Update Paddle sales settings
 Turn sending a Paddle account's sales to the ad platforms on or off. Sales are always stored and counted in campaign results; this only decides whether they are also forwarded.
 Source  zernio-python/openapi.yaml:75764
@@ -700,6 +735,7 @@ body  application/json {forwardSales: boolean}
 
 ```text
 GET /v1/accounts/{accountId}/whop-settings
+Security  bearerAuth
 Get Whop sales settings
 Read whether a connected Whop account's sales go to the ad platforms, and since when. The account is the Whop connection (platform `whopads`).
 Source  zernio-python/openapi.yaml:75819
@@ -717,6 +753,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/whop-settings
+Security  bearerAuth
 Update Whop sales settings
 Turn sending a Whop account's sales to the ad platforms on or off. Sales are always stored and counted in campaign results; this only decides whether they are also forwarded.
 Source  zernio-python/openapi.yaml:75852
@@ -736,6 +773,7 @@ body  application/json {forwardSales: boolean}
 
 ```text
 GET /v1/accounts/{accountId}/chargebee-settings
+Security  bearerAuth
 Get Chargebee sales settings
 Read whether a connected Chargebee account's sales go to the ad platforms, and since when.
 Source  zernio-python/openapi.yaml:75907
@@ -753,6 +791,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/chargebee-settings
+Security  bearerAuth
 Update Chargebee sales settings
 Turn sending a Chargebee account's sales to the ad platforms on or off. Sales are always stored and counted in campaign results; this only decides whether they are also forwarded.
 Source  zernio-python/openapi.yaml:75940
@@ -772,6 +811,7 @@ body  application/json {forwardSales: boolean}
 
 ```text
 GET /v1/accounts/{accountId}/slack-settings
+Security  bearerAuth
 Get Slack account settings
 Returns the connected Slack channel details and the default message identity (name and avatar shown as the author on every post, with Slack's APP badge). The identity applies to messages only; the app's own Slack profile is global and cannot be changed per workspace.
 Source  zernio-python/openapi.yaml:75995
@@ -789,6 +829,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/slack-settings
+Security  bearerAuth
 Update Slack account settings
 Set or clear the default message identity for this channel. Empty string clears a field; per-post platformSpecificData.username/iconUrl still override these defaults.
 Source  zernio-python/openapi.yaml:76034
@@ -808,6 +849,7 @@ body  application/json {defaultUsername?: string maxLength=80, defaultIconUrl?: 
 
 ```text
 GET /v1/accounts/{accountId}/bluesky-settings
+Security  bearerAuth
 Get Bluesky account settings
 Returns the account's default post languages (defaultLangs), applied at publish time whenever a post's platformSpecificData.langs is absent. Null when no default is set.
 Source  zernio-python/openapi.yaml:76068
@@ -825,6 +867,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/bluesky-settings
+Security  bearerAuth
 Update Bluesky account settings
 Set or clear the account's default post languages. 1-3 BCP-47 codes (e.g. "pt", "en-US"), the same validation as per-post langs; explicit null clears the default. Per-post platformSpecificData.langs always overrides this default. Applies to posts published after the change; already-published posts cannot be retagged (Bluesky has no post edit).
 Source  zernio-python/openapi.yaml:76098

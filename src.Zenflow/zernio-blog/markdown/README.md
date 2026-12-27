@@ -10,7 +10,7 @@ The tutorial keeps direct Meta calls and Zernio calls in one script. The functio
 
 ## Source snapshot
 
-`ec4d22cb382ac5dadcb275b98a84ee7603bcab54` · Markdown · No root license file located
+`ec4d22cb382ac5dadcb275b98a84ee7603bcab54` · JavaScript and Markdown · No root license file located
 
 The source contains 7 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/zernio-blog`.
 

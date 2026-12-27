@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/saved-audiences
+Security  bearerAuth
 List Meta saved audiences
 Lists the saved audiences of a Meta ad account, read live from Meta (`GET /act_X/saved_audiences`).
 Source  zernio-python/openapi.yaml:117305
@@ -47,6 +48,7 @@ query after?  string
 
 ```text
 GET /v1/ads/saved-audiences/{savedAudienceId}
+Security  bearerAuth
 Read a Meta saved audience
 Reads one saved audience of a Meta ad account, including the targeting spec it holds.
 Source  zernio-python/openapi.yaml:117354
@@ -68,6 +70,7 @@ query adAccountId  string
 
 ```text
 GET /v1/ads/audiences
+Security  bearerAuth
 List custom audiences
 Lists the custom audiences in an ad account so you can reuse them for targeting.
 Source  zernio-python/openapi.yaml:130100
@@ -91,6 +94,7 @@ query type?  string enum=["customer_list", "company_list", "engagement", "meta_e
 
 ```text
 POST /v1/ads/audiences
+Security  bearerAuth
 Create custom audience
 Creates a custom audience from a customer list, website visitors, a lookalike, or people who engaged with your content.
 Source  zernio-python/openapi.yaml:130182
@@ -111,6 +115,7 @@ body  application/json oneOf({stage?: boolean, accountId: string, adAccountId: s
 
 ```text
 GET /v1/ads/audiences/{audienceId}
+Security  bearerAuth
 Get audience details
 Shows a custom audience's details, including its latest data from the ad platform when available.
 Source  zernio-python/openapi.yaml:130458
@@ -128,6 +133,7 @@ path audienceId  string
 
 ```text
 PUT /v1/ads/audiences/{audienceId}
+Security  bearerAuth
 Update an audience
 Renames or redescribes an audience, replaces a saved targeting audience's rules, or changes the rules of a Google Ads website or combined list.
 Source  zernio-python/openapi.yaml:130506
@@ -150,6 +156,7 @@ body  application/json {stage?: boolean, name?: string maxLength=255, descriptio
 
 ```text
 DELETE /v1/ads/audiences/{audienceId}
+Security  bearerAuth
 Delete custom audience
 Removes a custom audience from its ad platform (archiving it where the platform does not delete).
 Source  zernio-python/openapi.yaml:130641
@@ -172,6 +179,7 @@ path audienceId  string
 
 ```text
 POST /v1/ads/audiences/{audienceId}/users
+Security  bearerAuth
 Add users to audience
 Uploads people to a customer list audience. Send each match key in plaintext or already SHA-256 hashed (64 hex characters): plaintext is normalized and hashed server-side, a hash is sent as is. Max 10,000 users per request.
 Source  zernio-python/openapi.yaml:130730
@@ -192,6 +200,7 @@ body  application/json {users: array of AudienceUploadUser minItems=1 maxItems=1
 
 ```text
 DELETE /v1/ads/audiences/{audienceId}/users
+Security  bearerAuth
 Remove users from audience
 Removes people from a customer list audience on Meta, Google Ads, TikTok, LinkedIn, Pinterest, X, Reddit, Snapchat or Microsoft Ads. Same body as
 `POST /v1/ads/audiences/{audienceId}/users`: plaintext keys are normalized and SHA-256 hashed
@@ -214,6 +223,7 @@ body  application/json {users: array of AudienceUploadUser minItems=1 maxItems=1
 
 ```text
 POST /v1/ads/audiences/{audienceId}/companies
+Security  bearerAuth
 Replace audience companies
 Upload the company rows of a LinkedIn `company_list` audience (account-based marketing). LinkedIn-only, every other platform returns 422.
 Source  zernio-python/openapi.yaml:130913

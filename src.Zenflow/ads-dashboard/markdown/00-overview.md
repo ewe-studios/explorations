@@ -95,6 +95,90 @@ flowchart TD
 }
 ```
 
+## Separate browser state from server state
+
+The proxy handles each read independently. The browser can still persist a key in local storage. An explicit key option takes precedence over getStoredKey. A truthy key becomes x-zernio-key. If the header is absent, the server can use its environment key.
+
+For ambiguous_account the browser can retry with the first accepted connection when no connectionId was supplied. That second request includes connectionId. It cannot take the same retry branch again. A 202 response resolves with status and retryAfterSeconds. Treating it as a finished report can hide a backfill in progress.
+
+
+`ads-dashboard/lib/zernio/key-store.ts:1`
+
+```ts
+const STORAGE_KEY = 'zernio-api-key';
+
+export function getStoredKey(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem(STORAGE_KEY);
+}
+
+export function setStoredKey(key: string): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY, key);
+}
+
+export function clearStoredKey(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(STORAGE_KEY);
+}
+```
+
+
+
+`ads-dashboard/lib/zernio/client.ts:28`
+
+```ts
+export async function zernioGet<T>(
+  path: string,
+  params?: Params,
+  opts?: { key?: string },
+): Promise<ZernioResult<T>> {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(params ?? {})) {
+    if (value !== undefined) search.set(name, String(value));
+  }
+  const qs = search.size > 0 ? `?${search.toString()}` : '';
+
+  const key = opts?.key ?? getStoredKey();
+  const headers: Record<string, string> = {};
+  if (key) headers['x-zernio-key'] = key;
+
+  const res = await fetch(`/api/zernio/${path}${qs}`, { headers, cache: 'no-store' });
+```
+
+
+
+`ads-dashboard/lib/zernio/client.ts:45`
+
+```ts
+  if (!res.ok && res.status !== 202) {
+    let code = `http_${res.status}`;
+    let message = `Request failed with status ${res.status}`;
+    try {
+      const body = (await res.json()) as {
+        error?: { code?: string; message?: string; accepted?: string[] };
+      };
+      if (body.error?.code) code = body.error.code;
+      if (body.error?.message) message = body.error.message;
+      const connectionId = body.error?.accepted?.[0];
+      if (code === 'ambiguous_account' && connectionId && params?.connectionId === undefined) {
+        return zernioGet<T>(path, { ...params, connectionId }, opts);
+      }
+    } catch {
+      // non-JSON error body; keep the generic message
+    }
+    throw new ZernioApiError({ status: res.status, code, message });
+  }
+
+  const retryAfter = res.headers.get('retry-after');
+  return {
+    data: (await res.json()) as T,
+    status: res.status,
+    retryAfterSeconds: retryAfter ? Number(retryAfter) : null,
+  };
+}
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernflow](../../zernflow/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

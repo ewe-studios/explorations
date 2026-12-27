@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/crm/{accountId}/contacts/search
+Security  bearerAuth
 Search CRM contacts
 Find people in the connected CRM by free text, email or phone. Send exactly one of `q`, `email` or `phone`.
 Source  zernio-python/openapi.yaml:75017
@@ -51,6 +52,7 @@ query cursor?  string
 
 ```text
 POST /v1/crm/{accountId}/contacts
+Security  bearerAuth
 Create a CRM contact
 Create a person in the connected CRM. HubSpot creates a contact. Salesforce creates a Lead or a Contact: `createAs`, else the connection's `createAs` setting (default `lead`).
 Source  zernio-python/openapi.yaml:75097
@@ -72,6 +74,7 @@ body  application/json allOf(CrmContactInput, {createAs?: string enum=["lead", "
 
 ```text
 GET /v1/crm/{accountId}/contacts/{contactId}
+Security  bearerAuth
 Get a CRM contact
 Read one person from the connected CRM. On Salesforce the id can be a Contact (`003...`) or a Lead (`00Q...`).
 Source  zernio-python/openapi.yaml:75164
@@ -94,6 +97,7 @@ query includeRaw?  boolean default=false
 
 ```text
 PATCH /v1/crm/{accountId}/contacts/{contactId}
+Security  bearerAuth
 Update a CRM contact
 Change fields on a person in the connected CRM. Send only what changes; `null` clears a field. Native fields go in `properties`.
 Source  zernio-python/openapi.yaml:75203
@@ -116,6 +120,7 @@ body  application/json CrmContactInput
 
 ```text
 POST /v1/crm/{accountId}/contacts/{contactId}/activities
+Security  bearerAuth
 Log a CRM activity
 Log something that happened with a person on their CRM record.
 Source  zernio-python/openapi.yaml:75255
@@ -138,6 +143,7 @@ body  application/json {body: string minLength=1 maxLength=30000, subject?: stri
 
 ```text
 GET /v1/crm/{accountId}/deals
+Security  bearerAuth
 List CRM deals
 List deals (HubSpot) or Opportunities (Salesforce), most recently changed first, or a LeadConnector location's opportunities in LeadConnector's own order.
 Source  zernio-python/openapi.yaml:75335
@@ -163,6 +169,7 @@ query cursor?  string
 
 ```text
 GET /v1/crm/{accountId}/deals/{dealId}
+Security  bearerAuth
 Get a CRM deal
 Read one deal (HubSpot), Opportunity (Salesforce) or opportunity (LeadConnector) with its contacts.
 Source  zernio-python/openapi.yaml:75392
@@ -185,6 +192,7 @@ query includeRaw?  boolean default=false
 
 ```text
 PATCH /v1/crm/{accountId}/deals/{dealId}
+Security  bearerAuth
 Update a CRM deal
 Move a deal to another stage, or change its amount, close date, owner or native fields. Send only what changes.
 Source  zernio-python/openapi.yaml:75431
@@ -207,6 +215,7 @@ body  application/json {name?: string maxLength=120, stage?: string maxLength=10
 
 ```text
 GET /v1/crm/{accountId}/owners
+Security  bearerAuth
 List CRM owners
 List the users records can be assigned to: HubSpot owners, active standard Salesforce users, or the LeadConnector location's users. Use an `id` as `ownerId` on contacts and deals.
 Source  zernio-python/openapi.yaml:75508

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/leads
+Security  bearerAuth
 List submitted leads
 Lists the leads submitted through your Meta, Google or LinkedIn lead forms, newest first.
 Source  zernio-python/openapi.yaml:127255
@@ -53,6 +54,7 @@ query cursor?  string
 
 ```text
 GET /v1/ads/leads/counts
+Security  bearerAuth
 Count leads by status
 Counts your team's stored Meta leads per status, for a status filter or a "new leads" badge.
 Source  zernio-python/openapi.yaml:127333
@@ -70,6 +72,7 @@ query campaignId?  string
 
 ```text
 PATCH /v1/ads/leads/{id}
+Security  bearerAuth
 Update a lead's status
 Sets the status of a lead (and optionally its value) so you can track it from lead to sale.
 Source  zernio-python/openapi.yaml:127375
@@ -89,6 +92,7 @@ body  application/json {status: string enum=["new", "contacted", "unreachable", 
 
 ```text
 DELETE /v1/ads/leads/{id}
+Security  bearerAuth
 Delete a Meta lead
 Permanently erases one Meta lead from Zernio, with its answers, consent responses and status, and asks Meta to delete it too. Use it for a data erasure request.
 Source  zernio-python/openapi.yaml:127425
@@ -107,6 +111,7 @@ query accountId?  string
 
 ```text
 POST /v1/leads
+Security  bearerAuth
 Create a lead from your own form
 Stores a lead from a form on your own site or app, posted by your backend. It joins the leads from ad networks: it is listed on `GET /v1/ads/leads` (`platform: web`), fires `lead.received`, starts lead workflows, and moves through statuses with `PATCH /v1/ads/leads/{id}`.
 Source  zernio-python/openapi.yaml:127476
@@ -126,6 +131,7 @@ body  application/json {profileId: string, email?: string format="email", phone?
 
 ```text
 GET /v1/ads/lead-forms
+Security  bearerAuth
 List lead forms
 Lists the lead forms on a Facebook Page or LinkedIn Company Page.
 Source  zernio-python/openapi.yaml:127551
@@ -148,6 +154,7 @@ query cursor?  string
 
 ```text
 POST /v1/ads/lead-forms
+Security  bearerAuth
 Create a lead form
 Creates a lead form on a Facebook Page or LinkedIn Company Page to collect contact details from ads.
 Source  zernio-python/openapi.yaml:127589
@@ -167,6 +174,7 @@ body  application/json {stage?: boolean, accountId: string, pageId?: string, nam
 
 ```text
 GET /v1/ads/lead-forms/{formId}
+Security  bearerAuth
 Get a lead form
 Shows a lead form in full, including its questions and thank-you page.
 Source  zernio-python/openapi.yaml:127813
@@ -188,6 +196,7 @@ query fields?  string maxLength=2000
 
 ```text
 DELETE /v1/ads/lead-forms/{formId}
+Security  bearerAuth
 Archive a lead form
 Archives a lead form so it can no longer be used (neither Meta nor LinkedIn allows deleting one).
 Source  zernio-python/openapi.yaml:127863
@@ -210,6 +219,7 @@ query pageId?  string
 
 ```text
 GET /v1/ads/lead-forms/{formId}/leads
+Security  bearerAuth
 List leads for a single form
 Lists the leads submitted through one Meta lead form.
 Source  zernio-python/openapi.yaml:127920
@@ -233,6 +243,7 @@ query since?  integer
 
 ```text
 POST /v1/ads/lead-forms/{formId}/test-leads
+Security  bearerAuth
 Create a test lead
 Submits a test lead to a Meta lead form so you can check your lead retrieval without running ads.
 Source  zernio-python/openapi.yaml:128036
@@ -252,6 +263,7 @@ body  application/json {accountId: string, fieldData: array of {name: string, va
 
 ```text
 DELETE /v1/ads/lead-forms/{formId}/test-leads
+Security  bearerAuth
 Delete a test lead
 Deletes the test lead on a Meta lead form so you can submit a new one (Meta allows only one at a time).
 Source  zernio-python/openapi.yaml:128108

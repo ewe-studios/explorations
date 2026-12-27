@@ -7,7 +7,7 @@ This utility processes Python files. Its command interface selects an input and 
 - Location · `/Volumes/MacSSD/GitSources/src.Zernio/python-obfuscator`
 - Maintainer namespace · davidteather
 - Revision · `5575b7391b9ee6d7a2620ad9021b51391cfec689`
-- Version or commit · 5575b7391b9e
+- Version · 0.1.0
 - Language · Python
 - License · MIT License
 

@@ -8,7 +8,7 @@ The tutorial keeps direct Meta calls and Zernio calls in one script. The functio
 - Maintainer namespace · zernio-dev
 - Revision · `ec4d22cb382ac5dadcb275b98a84ee7603bcab54`
 - Version or commit · ec4d22cb382a
-- Language · Markdown
+- Language · JavaScript and Markdown
 - License · No root license file located
 
 ## Reader outcomes

@@ -106,6 +106,107 @@ export const DEFAULT_API_BASE_URL = "https://api.zernio.com/v2";
         method,
 ```
 
+## Choose a thread target before sending
+
+Use zernio:A7:507f1f77bcf86cd799439014 as a shape example. Decoding takes the second part as the account. It joins all remaining parts again. The last component here matches the 24-character hexadecimal test. The adapter sends a conversationId.
+
+Substituting the guide's shorthand R8 changes the branch. The adapter looks up the account platform and builds a recipient target. A comment thread also contains a colon and its own prefix. Encoding an incoming comment is a separate step from posting a public comment reply. Do not infer the public comment endpoint from the thread encoding.
+
+Additional files can generate further sends. In the ordinary attachment loop a failure after the first send is caught and skipped. One returned message cannot confirm every attachment.
+
+
+`chat-sdk-adapter/src/adapter.ts:58`
+
+```ts
+const ZERNIO_CONVERSATION_ID = /^[a-f0-9]{24}$/i;
+```
+
+
+
+`chat-sdk-adapter/src/adapter.ts:226`
+
+```ts
+  ): Response {
+    const threadId = this.encodeThreadId({
+      accountId: payload.account.id,
+      conversationId: `comment:${payload.comment.postId}`,
+    });
+```
+
+
+
+`chat-sdk-adapter/src/adapter.ts:312`
+
+```ts
+  encodeThreadId(data: ZernioThreadId): string {
+    return `${THREAD_PREFIX}:${data.accountId}:${data.conversationId}`;
+  }
+
+  /**
+   * Decode a thread ID string back to platform data.
+   * Validates the prefix and format.
+   */
+  decodeThreadId(threadId: string): ZernioThreadId {
+    const parts = threadId.split(":");
+    if (parts.length < 3 || parts[0] !== THREAD_PREFIX) {
+      throw new ValidationError(
+        "zernio",
+        `Invalid Zernio thread ID format: "${threadId}". Expected "zernio:{accountId}:{conversationId}".`,
+      );
+    }
+    return {
+      accountId: parts[1],
+      // Join remaining parts in case conversationId contains colons (unlikely but safe)
+      conversationId: parts.slice(2).join(":"),
+    };
+  }
+```
+
+
+
+`chat-sdk-adapter/src/adapter.ts:484`
+
+```ts
+  private async sendTargetOf(thread: ZernioThreadId): Promise<{ target: ZernioSendTarget; recipientPlatform?: string }> {
+    const { accountId, conversationId } = thread;
+    if (ZERNIO_CONVERSATION_ID.test(conversationId)) return { target: { conversationId } };
+    const platform = await this.accountPlatformOf(accountId);
+    return { target: recipientTargetOf({ platform, accountId, recipient: conversationId }), recipientPlatform: platform };
+  }
+
+  private async accountPlatformOf(accountId: string): Promise<string> {
+    const known = this.platformsByAccount.get(accountId);
+    if (known) return known;
+    const { platform } = await this.api.getAccount(accountId);
+    this.platformsByAccount.set(accountId, platform);
+    return platform;
+  }
+```
+
+
+
+`chat-sdk-adapter/src/adapter.ts:446`
+
+```ts
+    const result = await this.api.sendMessage(body);
+    const messageId = result.messageId ?? "";
+    const sentConversationId = result.conversationId ?? conversationId;
+
+    // Send additional file attachments as separate messages (one per request)
+    for (let i = 1; i < files.length; i++) {
+      try {
+        const uploaded = await this.api.uploadMedia(files[i].data, files[i].mimeType, files[i].filename);
+        await this.api.sendMessage({
+          ...target,
+          attachmentUrl: uploaded.url,
+          attachmentType: uploaded.attachmentType,
+        });
+      } catch {
+        // Skip failed uploads for additional attachments
+      }
+    }
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernflow](../../zernflow/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

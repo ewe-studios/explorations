@@ -1,6 +1,6 @@
 # Commands · account-groups:create to ads:delete
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -58,7 +58,7 @@ List account groups
 zernio-cli/src/commands/operations.gen.ts:9
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## account-groups:update
@@ -168,7 +168,7 @@ positional accountId
 --idempotency-key?  string in header
 --profileId  string in body The profile to move the account to.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## accounts:create-webhook-subscription-repair
@@ -191,7 +191,7 @@ zernio-cli/src/commands/operations.gen.ts:18
 positional accountId
 --purge?  boolean in query Delete the account and all its data now, including the chat history of a WhatsApp Business app number, instead of keeping it through the grace window. Also reaches an account already disconnected. Only true or false is accepted.
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## accounts:delete-business-partner
@@ -397,7 +397,7 @@ zernio-cli/src/commands/operations.gen.ts:36
 --status?  string in query Only with profileId.
 --includeOverLimit?  boolean in query Also list the accounts of profiles beyond the plan profile limit.
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-albums
@@ -410,7 +410,7 @@ zernio-cli/src/commands/operations.gen.ts:37
 positional accountId
 --limit?  number in query Albums per page, 1 to 100. Defaults to 25.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-blocked-users
@@ -423,7 +423,7 @@ zernio-cli/src/commands/operations.gen.ts:38
 positional accountId
 --limit?  number in query People per page, 1 to 100. Defaults to 25.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-business-partners
@@ -448,7 +448,7 @@ positional accountId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --search?  string in query Google Business: locations whose title matches.
 --refresh?  boolean in query Facebook and LinkedIn answer the list stored at connect time; true reads it again from the platform and stores it, at most once a minute.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-health
@@ -464,7 +464,7 @@ zernio-cli/src/commands/operations.gen.ts:41
 --platform?  string in query
 --status?  string in query Only with profileId. A page keeps the accounts of its slice of the list that have this status, so it can hold fewer than limit: keep following nextCursor.
 --include?  string in query summary adds the status counts of the scope on the first page, counted over at most 1000 accounts.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-mentions
@@ -478,7 +478,7 @@ positional accountId
 --limit?  number in query Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --type?  string in query tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-post-collaborators
@@ -503,7 +503,7 @@ positional accountId
 positional postId
 --limit?  number in query LinkedIn only: reactions per page, 1 to 100. Defaults to 25.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-posts
@@ -516,7 +516,7 @@ zernio-cli/src/commands/operations.gen.ts:45
 positional accountId
 --limit?  number in query Posts per page, 1 to 100. Defaults to 25.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## accounts:list-slack-workspace-members
@@ -739,7 +739,7 @@ positional userId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
 --tasks  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:assign-page-user
@@ -756,7 +756,7 @@ positional userId
 --businessId  string in body The business portfolio the users belong to, as GET /v2/accounts/{accountId}/businesses returns its id.
 --tasks  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:browse-account-targeting
@@ -781,7 +781,7 @@ confirmAdChange
 Send a staged ad write as the confirming caller, who needs the access the write needs
 zernio-cli/src/commands/operations.gen.ts:63
 positional changeId
-Job operation
+Job operation  --wait
 ```
 
 ## ads:copy
@@ -801,7 +801,7 @@ positional adId
 --renameSuffix?  string in body
 --syncAfter?  boolean in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account
@@ -953,7 +953,7 @@ positional adAccountId
 --leadGenFormId?  string in body
 --creatives?  json in body
 Raw body flag --raw-body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-audience
@@ -1000,7 +1000,7 @@ positional adAccountId
 --adIds?  string-array in body
 --pinIds?  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-boost
@@ -1074,7 +1074,7 @@ positional adAccountId
 --adSetStatus?  string in body
 --adStatus?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-campaign
@@ -1112,7 +1112,7 @@ positional adAccountId
 --networkSettings?  json in body
 --status?  string in body PAUSED (the default) or ACTIVE. Google, X and The Trade Desk always create the campaign paused, and LinkedIn as a draft, whatever this says.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-creative
@@ -1143,7 +1143,7 @@ positional adAccountId
 --aiDisclosure?  string in body
 --instagramAccountId?  string in body
 Raw body flag --raw-body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-finance-refresh
@@ -1177,7 +1177,7 @@ positional adAccountId
 --recurrenceType?  string in body
 --currency?  string in body Optional. An ABSOLUTE budgetValue is always read in the ad account currency, taken from Meta; a currency that would convert it differently (one zero-decimal, the other not) is a 400.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-image
@@ -1209,7 +1209,7 @@ positional adAccountId
 --keywords  json in body Up to 1,000 keywords: a text (broad match) or { text, matchType }.
 --negative?  boolean in body true adds them as negative keywords. Defaults to false.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-lead-form
@@ -1251,7 +1251,7 @@ positional accountId
 --consents?  json in body
 --state?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-messaging
@@ -1346,7 +1346,7 @@ positional adAccountId
 --regionalRegulatedCategories?  string-array in body
 --regionalRegulationIdentities?  json in body
 Raw body flag --raw-body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-account-preview
@@ -1395,7 +1395,7 @@ positional adAccountId
 --filename?  string in body
 --name?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-campaign-copy
@@ -1417,7 +1417,7 @@ positional campaignId
 --renameSuffix?  string in body
 --syncAfter?  boolean in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-campaign-status-change
@@ -1432,7 +1432,7 @@ zernio-cli/src/commands/operations.gen.ts:80
 --status  string in body
 --campaigns  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-change-confirmations
@@ -1481,7 +1481,7 @@ positional adSetId
 --renameSuffix?  string in body
 --syncAfter?  boolean in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:create-targeting-preset
@@ -1507,7 +1507,7 @@ Delete an ad on the platform when it was published there, and cancel it in Zerni
 zernio-cli/src/commands/operations.gen.ts:85
 positional adId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## Continue reading

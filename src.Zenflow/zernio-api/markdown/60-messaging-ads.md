@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/ads/messaging
+Security  bearerAuth
 Create messaging ad
 Creates a Meta ad that opens a chat with you on WhatsApp, Messenger or Instagram Direct when someone taps it: a Click-to-Message ad (Click-to-WhatsApp, Click-to-Messenger, Click-to-Instagram Direct).
 Source  zernio-python/openapi.yaml:136924
@@ -51,6 +52,7 @@ body  application/json allOf(CtwaAdRequestBody, {destination?: string enum=["wha
 
 ```text
 GET /v1/ads/presets
+Security  bearerAuth
 List ad presets
 Lists the presets a Meta ad account and Facebook Page can run, in the order the dashboard offers them. Empty when none applies.
 Source  zernio-python/openapi.yaml:137183
@@ -70,6 +72,7 @@ query pageId?  string
 
 ```text
 POST /v1/ads/call
+Security  bearerAuth
 Create Click-to-Call ad
 Creates a Meta ad with a Call Now button that dials your phone number, optimized for quality calls.
 Source  zernio-python/openapi.yaml:137272
@@ -96,6 +99,8 @@ body  application/json allOf(CtwaAdRequestBody, {phoneNumber: string, linkUrl: s
 
 ```text
 POST /v1/ads/ctwa
+Security  bearerAuth
+Deprecated  true
 Create CTWA ad (deprecated)
 Deprecated: use POST /v1/ads/messaging with `destination: whatsapp`. This endpoint stays available for back-compat; no removal planned.
 Source  zernio-python/openapi.yaml:137365

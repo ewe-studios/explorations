@@ -25,6 +25,8 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/products
+Security  bearerAuth
+Deprecated  true
 List products
 Lists the products on the connected store in the platform's default order, each with its variants, options and images.
 Source  zernio-python/openapi.yaml:141334
@@ -47,6 +49,8 @@ query query?  string maxLength=500
 
 ```text
 GET /v1/accounts/{accountId}/products/{productId}
+Security  bearerAuth
+Deprecated  true
 Get a product
 Fetches a single product with its variants, options and images.
 `productId` is the platform's numeric product id from
@@ -68,6 +72,8 @@ path productId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/products/{productId}
+Security  bearerAuth
+Deprecated  true
 Update a product
 Partial-updates a product. Responds with the product as it is after the update.
 Source  zernio-python/openapi.yaml:141423

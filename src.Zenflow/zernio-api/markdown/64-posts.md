@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/posts
+Security  bearerAuth
 List posts
 Returns a paginated list of posts. Published posts include platformPostUrl with the public URL on each platform. A platform draft (such as Facebook or TikTok) reads `published` with an empty or missing URL.
 Source  zernio-python/openapi.yaml:52479
@@ -62,6 +63,7 @@ query accountId?  string
 
 ```text
 POST /v1/posts
+Security  bearerAuth
 Create post
 Create a post, and optionally publish it in the same request. A post published immediately (`publishNow: true`) comes back with `platformPostUrl` in the response, empty for a Facebook draft (`facebookSettings.draft`).
 Source  zernio-python/openapi.yaml:52702
@@ -90,6 +92,7 @@ numeric cap detail, only a per-account go/no-go and a reason; or a retry matched
 
 ```text
 GET /v1/posts/{postId}
+Security  bearerAuth
 Get post
 Fetch a single post created through Zernio by ID. For published posts, this returns platformPostUrl for each platform. A platform draft (such as Facebook or TikTok) reads `published` with an empty or missing URL.
 Source  zernio-python/openapi.yaml:53781
@@ -107,6 +110,7 @@ path postId  string
 
 ```text
 PUT /v1/posts/{postId}
+Security  bearerAuth
 Update post
 Update an existing post. Draft, scheduled, failed, partial, and cancelled posts can be edited. Published posts can only have their recycling config and `externalId` updated: to change the text of a live post, use `POST /v1/posts/{postId}/edit`.
 Source  zernio-python/openapi.yaml:53915
@@ -130,6 +134,7 @@ body  application/json {title?: string, content?: string, mediaItems?: array of 
 
 ```text
 DELETE /v1/posts/{postId}
+Security  bearerAuth
 Delete post
 Delete a post from Zernio. Upload quota is automatically refunded for draft and scheduled posts.
 Source  zernio-python/openapi.yaml:54105
@@ -147,6 +152,7 @@ path postId  string
 
 ```text
 POST /v1/posts/bulk-upload
+Security  bearerAuth
 Bulk upload from CSV
 Create multiple posts by uploading a CSV file. Use dryRun=true to validate without creating posts.
 Source  zernio-python/openapi.yaml:54175
@@ -170,6 +176,7 @@ to see which rows failed and why.
 
 ```text
 DELETE /v1/posts/bulk-delete
+Security  bearerAuth
 Delete posts in bulk
 Deletes several posts in one call, chosen by ID or by filter.
 Source  zernio-python/openapi.yaml:54323
@@ -187,6 +194,7 @@ body  application/json {postIds?: array of string maxItems=100, filters?: {statu
 
 ```text
 POST /v1/posts/{postId}/hide
+Security  bearerAuth
 Hide post
 Hides a post from your Zernio post list and calendar. Works in any status, published included. Nothing changes on the platforms: a published post stays live. To remove it from a platform, use `POST /v1/posts/{postId}/unpublish`; to remove a post that is not published, use `DELETE /v1/posts/{postId}`.
 Source  zernio-python/openapi.yaml:54420
@@ -204,6 +212,7 @@ path postId  string
 
 ```text
 POST /v1/posts/{postId}/retry
+Security  bearerAuth
 Retry failed post
 Immediately retries publishing a failed or partial post and returns the updated post with a per-platform result.
 Source  zernio-python/openapi.yaml:54460
@@ -226,6 +235,7 @@ body?  application/json PostRetryRequest
 
 ```text
 POST /v1/posts/{postId}/review
+Security  bearerAuth
 Approve or reject a post
 Approves or rejects a post saved with `requiresApproval: true` (status `pending_approval`).
 `approve` schedules the post for its `scheduledFor` and fires the `post.scheduled` webhook. When that time has already passed, the post publishes within a couple of minutes.
@@ -247,6 +257,7 @@ body  application/json {decision: string enum=["approve", "reject"], comment?: s
 
 ```text
 POST /v1/posts/{postId}/unpublish
+Security  bearerAuth
 Unpublish post
 Deletes a published post from the specified platform. The post record in Zernio is kept but its status is updated to cancelled.
 Not supported on Instagram, TikTok, or Snapchat. Threaded posts delete all items. YouTube deletion is permanent.
@@ -268,6 +279,7 @@ body  application/json {platform: string enum=["threads", "facebook", "twitter",
 
 ```text
 POST /v1/posts/{postId}/pin
+Security  bearerAuth
 Pin post
 Pins a published Facebook Page post to the top of its Page. Only Facebook posts can be pinned; any other platform answers 400 `platform_not_supported`. Works for posts on Pages connected through Facebook Login.
 Source  zernio-python/openapi.yaml:54758
@@ -288,6 +300,7 @@ body  application/json PinPostRequest
 
 ```text
 POST /v1/posts/{postId}/unpin
+Security  bearerAuth
 Unpin post
 Unpins a published Facebook Page post from the top of its Page. Only Facebook posts can be unpinned; any other platform answers 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:54830
@@ -308,6 +321,7 @@ body  application/json PinPostRequest
 
 ```text
 POST /v1/posts/{postId}/comments-enabled
+Security  bearerAuth
 Turn comments on or off
 Turns comments on or off on a published Instagram post, Reel or carousel, after publishing. Works for accounts connected through Instagram Login and through Facebook Login.
 Source  zernio-python/openapi.yaml:54902
@@ -328,6 +342,7 @@ body  application/json SetPostCommentsEnabledRequest
 
 ```text
 POST /v1/posts/{postId}/edit
+Security  bearerAuth
 Edit published post
 Edit the text of an already-published post. Supported on X, Discord, Facebook, Reddit, LinkedIn, Telegram, Pinterest, Google Business Profile, YouTube, and Slack.
 Source  zernio-python/openapi.yaml:54978
@@ -348,6 +363,7 @@ body  application/json {platform: string enum=["twitter", "discord", "facebook",
 
 ```text
 POST /v1/posts/{postId}/update-metadata
+Security  bearerAuth
 Update post metadata
 Updates metadata of a published video on the specified platform without re-uploading. Supported on YouTube and Facebook. At least one updatable field is required.
 Source  zernio-python/openapi.yaml:55135

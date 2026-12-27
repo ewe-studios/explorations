@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/analytics/inbox/volume
+Security  bearerAuth
 Get inbox messaging volume
 Daily inbox messaging volume + breakdowns. Folds the raw messaging
 events into three projections so the client can render the volume
@@ -50,6 +51,7 @@ query source?  string
 
 ```text
 GET /v1/analytics/inbox/heatmap
+Security  bearerAuth
 Get day × hour heatmap
 Day-of-week × hour-of-day breakdown of inbox messages. Buckets are
 sparse: only cells with at least one event are returned; clients
@@ -77,6 +79,7 @@ query action?  string enum=["message.received", "message.sent", "message.read", 
 
 ```text
 GET /v1/analytics/inbox/source-breakdown
+Security  bearerAuth
 Get inbox source breakdown
 Breakdown of inbox messages by their lineage source (the
 `metadata.source` field set at ingest time: human / workflow /
@@ -102,6 +105,7 @@ query accountId?  string
 
 ```text
 GET /v1/analytics/inbox/response-time
+Security  bearerAuth
 Get inbox response-time stats
 Time-to-first-response stats. Pairs each received message with the
 next sent message in the same conversation and reports the delta
@@ -126,6 +130,7 @@ query accountId?  string
 
 ```text
 GET /v1/analytics/inbox/top-accounts
+Security  bearerAuth
 Get top accounts by inbox volume
 Leaderboard of accounts by inbox message volume. Max date range is 365 days.
 Source  zernio-python/openapi.yaml:50763
@@ -148,6 +153,7 @@ query limit?  integer default=10 minimum=1 maximum=50
 
 ```text
 GET /v1/analytics/inbox/conversations
+Security  bearerAuth
 List conversation analytics
 Per-conversation listing with per-row totals + first/last message
 timestamps. The inbox analog of GET /v1/analytics (posts listing):
@@ -178,6 +184,7 @@ query order?  string enum=["asc", "desc"] default="desc"
 
 ```text
 GET /v1/analytics/inbox/conversations/{conversationId}
+Security  bearerAuth
 Get conversation analytics
 Per-conversation inbox analytics. The inbox analog of
 /v1/analytics/post-timeline: one conversation, daily totals,

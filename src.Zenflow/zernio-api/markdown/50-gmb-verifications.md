@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-verifications
+Security  bearerAuth
 Get verification state
 Returns the location's Voice of Merchant state plus its verification history. `voiceOfMerchantState.hasVoiceOfMerchant` tells you whether the listing is verified and published; when it is false, `verify` reports whether a verification is already pending. Each entry in `verifications` has a `state` of PENDING, COMPLETED, or FAILED.
 Source  zernio-python/openapi.yaml:63221
@@ -44,6 +45,7 @@ query locationId?  string
 
 ```text
 POST /v1/accounts/{accountId}/gmb-verifications
+Security  bearerAuth
 Start a verification
 Starts a verification for the location. This is a mutating action: depending on `method`, Google mails a postcard, places a call, or sends an SMS/email to the business. Submit the resulting code with POST /gmb-verifications/{verificationId}/complete. Use POST /gmb-verifications/options first to discover which methods are eligible.
 Source  zernio-python/openapi.yaml:63306
@@ -64,6 +66,7 @@ body  application/json {method: string enum=["ADDRESS", "EMAIL", "PHONE_CALL", "
 
 ```text
 POST /v1/accounts/{accountId}/gmb-verifications/options
+Security  bearerAuth
 Fetch verification options
 Reports the verification methods Google currently offers for the location. Non-mutating (nothing is sent to the business). `languageCode` is required; service-area ("CUSTOMER_LOCATION_ONLY") businesses also require `context.address`, otherwise Google returns 400.
 Source  zernio-python/openapi.yaml:63383
@@ -84,6 +87,7 @@ body  application/json {languageCode: string, context?: object}
 
 ```text
 POST /v1/accounts/{accountId}/gmb-verifications/{verificationId}/complete
+Security  bearerAuth
 Complete a verification
 Completes a PENDING verification by submitting the PIN/code Google sent the business (postcard code, SMS PIN, etc.). On success the verification moves to COMPLETED.
 Source  zernio-python/openapi.yaml:63453

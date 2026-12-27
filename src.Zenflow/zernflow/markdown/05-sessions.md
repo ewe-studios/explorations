@@ -2,6 +2,8 @@
 
 A flow session records one run. Its current node tells the worker where to continue. Its variables carry values between actions. Its status describes execution progress.
 
+The diagram assumes a recognized node type. A saved `action` node bypasses the operation even when its preview looks correct. [Compare the editor and engine](10-editor.md).
+
 ```mermaid
 flowchart TD
     N0_0["Enter node"] --> N0_1["Record position and analytic event"] --> N0_2["Run action"] --> N0_3["Save selected outputs"] --> N0_4["Choose one edge"] --> N0_5["Enter target"]
@@ -324,6 +326,118 @@ const MAX_TRAVERSAL_DEPTH = 50;
     .single();
 
   if (session) {
+```
+
+## Trace a reply that selects a different flow
+
+Suppose flow A waits for input from K4 on C3. A new keyword selects flow B. The webhook passes B as context.flowId. The waiting-session query filters by contact and channel. If it returns the session for A, resumeSession loads A by session.flow_id. It does not filter for published status or reset context.flowId to A.
+
+The next node then comes from A. The node_executed event and a regular outbound row can carry B. The completion event uses A. Inspect the session identifier, saved node and both flow identifiers together. A dashboard grouped by flow alone can split this one run across two records.
+
+The lookup calls single(). The schema provides a partial index without uniqueness. If several input waits match, the query can return an error and no row. The caller reads only data. It can then start B instead of choosing the newest wait.
+
+
+`zernflow/app/api/webhooks/late/route.ts:293`
+
+```ts
+        channelId: channel.id,
+        workspaceId: channel.workspace_id,
+        conversationId: conversation.id,
+        message: incomingMessage,
+        isFirstMessage: !contact.existed,
+      });
+      if (trigger) {
+        try {
+          await executeFlow(supabase, {
+            triggerId: trigger.id,
+            flowId: trigger.flow_id,
+            channelId: channel.id,
+            contactId,
+            conversationId: conversation.id,
+            workspaceId: channel.workspace_id,
+            incomingMessage,
+            lateConversationId: conv.id,
+```
+
+
+
+`zernflow/supabase/migrations/00001_initial_schema.sql:160`
+
+```sql
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index idx_flow_sessions_contact_active on flow_sessions(contact_id, channel_id) where status = 'active';
+```
+
+
+
+`zernflow/lib/flow-engine/engine.ts:228`
+
+```ts
+  if (!nextNode) {
+    await completeSession(supabase, session.id);
+    return;
+  }
+
+  await traverseNodes(supabase, session.id, nextNode, nodes, edges, context, 0);
+}
+```
+
+
+
+`zernflow/lib/flow-engine/engine.ts:277`
+
+```ts
+  // Track analytics
+  await supabase.from("analytics_events").insert({
+    workspace_id: context.workspaceId,
+    flow_id: context.flowId,
+    contact_id: context.contactId,
+    event_type: "node_executed",
+    metadata: { nodeId: node.id, nodeType: node.type },
+  });
+```
+
+
+
+`zernflow/lib/flow-engine/engine.ts:538`
+
+```ts
+      await supabase.from("messages").insert({
+        conversation_id: context.conversationId,
+        direction: "outbound",
+        text,
+        attachments: attachments || null,
+        sent_by_flow_id: context.flowId,
+        sent_by_node_id: null,
+        platform_message_id: response.data?.data?.messageId || null,
+        status: "sent",
+      });
+```
+
+
+
+`zernflow/lib/flow-engine/engine.ts:997`
+
+```ts
+
+  if (session) {
+    const { data: flow } = await supabase
+      .from("flows")
+      .select("workspace_id")
+      .eq("id", session.flow_id)
+      .single();
+
+    if (flow) {
+      await supabase.from("analytics_events").insert({
+        workspace_id: flow.workspace_id,
+        flow_id: session.flow_id,
+        contact_id: session.contact_id,
+        event_type: "flow_completed",
+      });
+    }
 ```
 
 ## Continue reading

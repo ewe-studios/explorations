@@ -10,7 +10,7 @@ This course organizes exercises into numbered folders. Its mock sites give the l
 
 ## Source snapshot
 
-`6afdda03e1b84d64a8e460f6e7265a60a87bdbdc` · Markdown · GNU GENERAL PUBLIC LICENSE
+`6afdda03e1b84d64a8e460f6e7265a60a87bdbdc` · Python and Markdown · GNU GENERAL PUBLIC LICENSE
 
 The source contains 147 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/everything-web-scraping`.
 

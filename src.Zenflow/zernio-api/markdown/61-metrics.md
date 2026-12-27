@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/metrics/catalog
+Security  bearerAuth
 List the metrics, groupings and limits of each metrics endpoint
 Describes each metrics endpoint (`GET /v1/metrics/posts`, `/accounts`, `/insights`, `/inbox`, `/ads`, `/campaigns` and `/ad-accounts`): the scope it needs, the most ids per scope, the longest and default date window, the granularities, sorts, includes, groupBy values, attributions and every metric with its unit, platforms and freshness.
 Source  zernio-python/openapi.yaml:41514
@@ -42,6 +43,7 @@ query platform?  string enum=["tiktok", "instagram", "facebook", "youtube", "lin
 
 ```text
 GET /v1/metrics/posts
+Security  bearerAuth
 Read post metrics by id, day by day, as a list, or grouped
 Reads the metrics Zernio synced for published posts, Zernio posts and posts published outside Zernio alike. Send exactly one scope: `postId`, `platformPostId`, `accountId` or `profileId`, or read the change feed with `changedSince`.
 Source  zernio-python/openapi.yaml:41665
@@ -74,6 +76,7 @@ query cursor?  string minLength=1
 
 ```text
 GET /v1/metrics/accounts
+Security  bearerAuth
 Read follower and post totals per account, platform or scope over time
 Reads followers, the account counters the platform reports (media count, video count...) and the totals of the posts each account published, per account, per platform or for the whole scope, for the whole window or by day, week or month.
 Source  zernio-python/openapi.yaml:42116
@@ -101,6 +104,7 @@ query cursor?  string minLength=1
 
 ```text
 GET /v1/metrics/insights
+Security  bearerAuth
 Read live account or post insights from the platform
 Reads insights the platform computes and Zernio does not store (page views, profile visits, watch time, audience demographics...), live from the platform, for one account or one of its posts (`platformPostId`).
 Source  zernio-python/openapi.yaml:42313
@@ -129,6 +133,7 @@ query toDate?  string format="date"
 
 ```text
 GET /v1/metrics/inbox
+Security  bearerAuth
 Read message volume and response times
 Counts messages received, sent, read and failed, conversations and replies, and response times (median, p90, p99, mean, min, max) across the inbox, from the messages Zernio logged.
 Source  zernio-python/openapi.yaml:42638
@@ -159,6 +164,7 @@ query cursor?  string minLength=1
 
 ```text
 GET /v1/metrics/ads
+Security  bearerAuth
 Read ad metrics by id, or one ad day by day with breakdowns
 Reads the delivery and conversion metrics Zernio synced from the ad networks for up to 100 Zernio ad ids (`adId`, as `GET /v1/ads` returns them). Ids you cannot read come back in `meta.missingIds`.
 Source  zernio-python/openapi.yaml:42837
@@ -181,6 +187,7 @@ query attributionWindows?  string minLength=1
 
 ```text
 GET /v1/metrics/campaigns
+Security  bearerAuth
 Read the delivery metrics or the uploaded results of each campaign over a window
 Without `metrics`, sums per campaign each result metric you uploaded (one key per metric, as `GET /v1/ads/campaign-results/metrics` lists them), with `cac_percent`, `cost_per_sale`, `cost_per_lead`, `cost_per_qualified_lead`, `lead_to_sale`, `qualified_rate` and `zernio_roas` next to them, over `fromDate` to `toDate` (both required, at most 400 days). Filter with `campaignId` (platform campaign ids); pages with `cursor`.
 Source  zernio-python/openapi.yaml:42990
@@ -205,6 +212,7 @@ query granularity?  string enum=["total", "day"] default="total"
 
 ```text
 GET /v1/metrics/ad-sets
+Security  bearerAuth
 Read the delivery metrics of ad sets over a window
 Sums the delivery metrics of every ad of each ad set from the stored daily rows, over `fromDate` to `toDate` (both required, at most 400 days). Send the ad sets by id with `adSetId` (up to 100), or one `campaignId` for its ad sets, paged with `cursor`.
 Source  zernio-python/openapi.yaml:43089
@@ -230,6 +238,7 @@ query granularity?  string enum=["total", "day"] default="total"
 
 ```text
 GET /v1/metrics/ad-accounts
+Security  bearerAuth
 Read the uploaded results summed across ad accounts
 Sums each result metric you uploaded across ad accounts (every ad account the key can read, or the platform ids in `adAccountId`) over `fromDate` to `toDate` (both required, at most 400 days), with the same metrics as `GET /v1/metrics/campaigns`.
 Source  zernio-python/openapi.yaml:43180
@@ -249,6 +258,7 @@ query adAccountId?  string minLength=1
 
 ```text
 POST /v1/metrics/platform-queries/meta-ads
+Security  bearerAuth
 Run a Meta Marketing API insights query on one ad account
 Reads Meta's insights for one ad account (`act_<n>`). Read its campaigns, ad sets or ads with `level` and `filtering` on the same ad account.
 Source  zernio-python/openapi.yaml:43238
@@ -266,6 +276,7 @@ body  application/json MetaAdsPlatformQueryBody
 
 ```text
 POST /v1/metrics/platform-queries/google-ads
+Security  bearerAuth
 Run a Google Ads Query Language search on one customer
 Runs a GAQL `SELECT` on one Google Ads customer, read only. Without `adAccountId` it reads the connection's own customer.
 Source  zernio-python/openapi.yaml:43314
@@ -283,6 +294,7 @@ body  application/json GoogleAdsPlatformQueryBody
 
 ```text
 POST /v1/metrics/platform-queries/tiktok-ads
+Security  bearerAuth
 Run a TikTok Marketing API report on one advertiser
 Runs a synchronous TikTok report (`BASIC` or `AUDIENCE`) for one advertiser at the data level asked.
 Source  zernio-python/openapi.yaml:43389
@@ -300,6 +312,7 @@ body  application/json TikTokAdsPlatformQueryBody
 
 ```text
 POST /v1/metrics/platform-queries/google-analytics
+Security  bearerAuth
 Run a GA4 standard or realtime report on one property
 Runs a GA4 `standard` report over up to 4 date ranges, paged, or a `realtime` report on the last 30 minutes. Analytics access is included on usage-based plans; legacy plans need the Analytics add-on.
 Source  zernio-python/openapi.yaml:43471

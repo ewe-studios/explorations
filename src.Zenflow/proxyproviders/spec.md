@@ -7,7 +7,7 @@ This Python library separates the source of proxy records from the algorithm tha
 - Location · `/Volumes/MacSSD/GitSources/src.Zernio/proxyproviders`
 - Maintainer namespace · davidteather
 - Revision · `4d4eed37be5734637a5f08647a426941fbfc9d88`
-- Version or commit · 4d4eed37be57
+- Version · 0.3.0
 - Language · Python
 - License · MIT License
 

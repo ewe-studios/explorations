@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/branded-calling/enterprises
+Security  bearerAuth
 Register a business for Branded Calling
 Stores the legal entity behind your caller identities. Nothing is filed with the carrier until the business's first identity passes review.
 Source  zernio-python/openapi.yaml:92125
@@ -44,6 +45,7 @@ body  application/json {legalName: string minLength=3 maxLength=64, doingBusines
 
 ```text
 GET /v1/branded-calling/enterprises
+Security  bearerAuth
 List registered businesses
 Source  zernio-python/openapi.yaml:92176
 200  application/json {enterprises?: array of BrandedCallingEnterprise}  The workspace's businesses.
@@ -57,6 +59,7 @@ Source  zernio-python/openapi.yaml:92176
 
 ```text
 GET /v1/branded-calling/enterprises/{id}
+Security  bearerAuth
 Get a registered business
 Source  zernio-python/openapi.yaml:92200
 path id  string
@@ -73,6 +76,7 @@ path id  string
 
 ```text
 DELETE /v1/branded-calling/enterprises/{id}
+Security  bearerAuth
 Delete a registered business
 Refused while the business still has caller identities (delete those first).
 Source  zernio-python/openapi.yaml:92222
@@ -91,6 +95,7 @@ path id  string
 
 ```text
 POST /v1/branded-calling/share
+Security  bearerAuth
 Create a caller identity share link
 Creates a single-use link (valid 7 days) where the end business fills in the caller identity itself, with no Zernio login. It covers display name, logo, call reasons, the authorizer and the three references.
 Source  zernio-python/openapi.yaml:92250
@@ -108,6 +113,7 @@ body?  application/json {enterpriseId?: string, identityId?: string}
 
 ```text
 GET /v1/branded-calling/call-reasons
+Security  bearerAuth
 List pre-approved call reasons
 The carrier catalogue of call reasons that pass vetting automatically. Any other wording is allowed on an identity but is vetted by hand.
 Source  zernio-python/openapi.yaml:92298
@@ -122,6 +128,7 @@ Source  zernio-python/openapi.yaml:92298
 
 ```text
 POST /v1/branded-calling/identities
+Security  bearerAuth
 Create a caller identity
 Creates a caller identity: what the callee sees (display name, logo and call reasons). It is backed by a registered business and three references the carrier vetting team phones.
 Source  zernio-python/openapi.yaml:92321
@@ -142,6 +149,7 @@ body  application/json {enterpriseId: string, displayName: string minLength=1 ma
 
 ```text
 GET /v1/branded-calling/identities
+Security  bearerAuth
 List caller identities
 Source  zernio-python/openapi.yaml:92389
 200  application/json {identities?: array of BrandedCallingIdentity}  The workspace's identities with their numbers.
@@ -155,6 +163,7 @@ Source  zernio-python/openapi.yaml:92389
 
 ```text
 POST /v1/branded-calling/identities/preflight
+Security  bearerAuth
 Dry-run a caller identity before creating it
 Validates the exact body `POST /v1/branded-calling/identities` takes and runs the same deterministic lints the review runs on it, without creating anything. Findings carry the same codes and fields as the queued identity's findings.
 Source  zernio-python/openapi.yaml:92413
@@ -172,6 +181,7 @@ body  application/json {enterpriseId: string, displayName: string minLength=1 ma
 
 ```text
 GET /v1/branded-calling/identities/{id}
+Security  bearerAuth
 Get a caller identity
 Poll this for review and vetting progress, or subscribe to `branded_calling.identity.status_updated`.
 Source  zernio-python/openapi.yaml:92475
@@ -189,6 +199,7 @@ path id  string
 
 ```text
 PATCH /v1/branded-calling/identities/{id}
+Security  bearerAuth
 Edit or resubmit a caller identity
 Allowed while the identity is `requested`, `changes_requested` or `rejected`.
 Answering a change request (send `reviewAnswers` keyed by point id, and any
@@ -212,6 +223,7 @@ body  application/json {displayName?: string minLength=1 maxLength=35, callReaso
 
 ```text
 DELETE /v1/branded-calling/identities/{id}
+Security  bearerAuth
 Delete a caller identity
 Detaches its numbers and removes the identity at the carrier, which ends the monthly fee. Refused while an infringement claim is open.
 Source  zernio-python/openapi.yaml:92553
@@ -230,6 +242,7 @@ path id  string
 
 ```text
 POST /v1/branded-calling/identities/{id}/verify-email
+Security  bearerAuth
 Resend the authorizer's code
 Emails the authorizer a fresh 6-digit code (the previous one stops working). Only while the identity is `pending_email_verification`.
 Source  zernio-python/openapi.yaml:92581
@@ -248,6 +261,7 @@ path id  string
 
 ```text
 POST /v1/branded-calling/identities/{id}/verify-email/confirm
+Security  bearerAuth
 Confirm the authorizer's code
 The last customer step. On success the stored references are filed and the
 identity is submitted to carrier vetting in the same call (`in_review`). If a
@@ -270,6 +284,7 @@ body  application/json {code: string}
 
 ```text
 GET /v1/branded-calling/identities/{id}/numbers
+Security  bearerAuth
 List the numbers on a caller identity
 Source  zernio-python/openapi.yaml:92647
 path id  string
@@ -286,6 +301,7 @@ path id  string
 
 ```text
 POST /v1/branded-calling/identities/{id}/numbers
+Security  bearerAuth
 Attach numbers to a verified identity
 Files a Letter of Authorization signed by you (Zernio is named as the authorized agent managing the numbers) and opens a vetting batch of up to 15 US numbers you own.
 Source  zernio-python/openapi.yaml:92674
@@ -306,6 +322,7 @@ body  application/json {phoneNumberIds: array of string minItems=1 maxItems=15, 
 
 ```text
 DELETE /v1/branded-calling/identities/{id}/numbers
+Security  bearerAuth
 Detach numbers from an identity
 Deregisters the numbers at the carrier and frees them for another identity. Up to 100 per call.
 Source  zernio-python/openapi.yaml:92724

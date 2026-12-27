@@ -25,6 +25,8 @@ flowchart TD
 
 ```text
 GET /v1/ads/interests
+Security  bearerAuth
+Deprecated  true
 Search targeting interests
 Deprecated alias for `GET /v1/ads/targeting/search?dimension=interest`. Kept for
 backward compatibility, it returns the legacy `{ interests: [...] }` shape rather
@@ -48,6 +50,7 @@ query accountId  string
 
 ```text
 GET /v1/ads/targeting/search
+Security  bearerAuth
 Search targeting options
 Finds targeting options by name, such as locations, interests or behaviors, and returns the ids to use in ad targeting.
 Source  zernio-python/openapi.yaml:128584
@@ -74,6 +77,7 @@ query limit?  integer default=25 minimum=1 maximum=100
 
 ```text
 GET /v1/ads/targeting/browse
+Security  bearerAuth
 Browse targeting categories
 Shows Meta's full tree of detailed targeting categories for an ad account, so you can browse options without a keyword.
 Source  zernio-python/openapi.yaml:128814
@@ -97,6 +101,7 @@ query selectable?  boolean
 
 ```text
 POST /v1/ads/targeting/reach-estimate
+Security  bearerAuth
 Estimate audience reach
 Estimates how many people a targeting setup would reach before you create a campaign.
 Source  zernio-python/openapi.yaml:129080
@@ -116,6 +121,7 @@ body  application/json {accountId: string, adAccountId: string, spec?: allOf(Tar
 
 ```text
 POST /v1/ads/targeting/bid-pricing
+Security  bearerAuth
 Suggested bid and budget bounds
 LinkedIn-only. Returns the suggested bid and bid limits for a targeting
 spec, plus the daily-budget bounds LinkedIn will accept. Use it before
@@ -138,6 +144,7 @@ body  application/json {accountId: string, adAccountId: string, spec: allOf(Targ
 
 ```text
 POST /v1/ads/targeting/supply-forecast
+Security  bearerAuth
 Forecast ad delivery
 LinkedIn-only. Forecasted impressions, clicks, spend and ~20 other
 metrics for a targeting spec over a time range. Wraps LinkedIn's

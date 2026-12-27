@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 PUT /v1/contacts/{contactId}/fields/{slug}
+Security  bearerAuth
 Set custom field value
 Set or overwrite a custom field value on a contact. The value type must match the field definition.
 Source  zernio-python/openapi.yaml:100663
@@ -43,6 +44,7 @@ body  application/json {value: any}
 
 ```text
 DELETE /v1/contacts/{contactId}/fields/{slug}
+Security  bearerAuth
 Clear custom field value
 Remove a custom field value from a contact. The field definition is not affected.
 Source  zernio-python/openapi.yaml:100689
@@ -60,6 +62,7 @@ path slug  string
 
 ```text
 GET /v1/custom-fields
+Security  bearerAuth
 List custom field definitions
 Returns all custom field definitions. Optionally filter by profile.
 Source  zernio-python/openapi.yaml:100710
@@ -76,6 +79,7 @@ query profileId?  string
 
 ```text
 POST /v1/custom-fields
+Security  bearerAuth
 Create custom field
 Create a new custom field definition. Supported types are text, number, date, boolean, and select.
 Source  zernio-python/openapi.yaml:100744
@@ -93,6 +97,7 @@ body  application/json {profileId: string, name: string, slug?: string, type: st
 
 ```text
 PATCH /v1/custom-fields/{fieldId}
+Security  bearerAuth
 Update custom field
 Update a custom field definition. The field type cannot be changed after creation.
 Source  zernio-python/openapi.yaml:100790
@@ -111,6 +116,7 @@ body  application/json {name?: string, options?: array of string}
 
 ```text
 DELETE /v1/custom-fields/{fieldId}
+Security  bearerAuth
 Delete custom field
 Delete a custom field definition and remove its values from all contacts.
 Source  zernio-python/openapi.yaml:100831

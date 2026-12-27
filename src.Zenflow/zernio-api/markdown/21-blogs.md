@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/blogs
+Security  bearerAuth
 List blogs
 Lists blogs on the connected account. Supported on Shopify (`shopify`), WordPress (`wordpress`), Wix (`wix`) and Webflow (`webflow`).
 Source  zernio-python/openapi.yaml:140805
@@ -47,6 +48,7 @@ query cursor?  string
 
 ```text
 POST /v1/accounts/{accountId}/blogs
+Security  bearerAuth
 Create a blog
 Creates a blog on the connected store. The platform generates the URL
 `handle` from the title when omitted.
@@ -68,6 +70,7 @@ body  application/json {title: string minLength=1, handle?: string minLength=1}
 
 ```text
 GET /v1/accounts/{accountId}/blogs/{blogId}
+Security  bearerAuth
 Get a blog
 Fetches a single blog. Use the platform-native `blogId` returned by
 `GET /v1/accounts/{accountId}/blogs`: a Shopify numeric blog id, the
@@ -92,6 +95,7 @@ path blogId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/blogs/{blogId}
+Security  bearerAuth
 Update a blog
 Partial-updates a blog. Send any subset of `title` and `handle`; at
 least one field is required (an empty body returns 400).
@@ -114,6 +118,7 @@ body  application/json {title?: string minLength=1, handle?: string minLength=1}
 
 ```text
 DELETE /v1/accounts/{accountId}/blogs/{blogId}
+Security  bearerAuth
 Delete a blog
 Deletes the blog AND every article in it. The delete happens on the
 platform and is permanent; Zernio stores nothing to restore it from.
@@ -135,6 +140,7 @@ path blogId  string
 
 ```text
 GET /v1/accounts/{accountId}/blogs/{blogId}/articles
+Security  bearerAuth
 List blog articles
 Lists the articles of a blog. Supported on Shopify (`shopify`), WordPress (`wordpress`), Wix (`wix`) and Webflow (`webflow`).
 Source  zernio-python/openapi.yaml:141014
@@ -159,6 +165,7 @@ query handle?  string minLength=1 maxLength=255
 
 ```text
 POST /v1/accounts/{accountId}/blogs/{blogId}/articles
+Security  bearerAuth
 Create a blog article
 Creates an article on the blog. Supported on Shopify (`shopify`), WordPress (`wordpress`), Wix (`wix`) and Webflow (`webflow`).
 Source  zernio-python/openapi.yaml:141070
@@ -183,6 +190,7 @@ body  application/json {title: string minLength=1, bodyHtml?: string, handle?: s
 
 ```text
 GET /v1/accounts/{accountId}/blogs/{blogId}/articles/{articleId}
+Security  bearerAuth
 Get a blog article
 Fetches a single article. An article addressed through a blog it does
 not belong to is a 404 (code blog_article_not_found).
@@ -206,6 +214,7 @@ path articleId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/blogs/{blogId}/articles/{articleId}
+Security  bearerAuth
 Update a blog article
 Partial-updates an article. Supported on Shopify (`shopify`), WordPress (`wordpress`), Wix (`wix`) and Webflow (`webflow`).
 Source  zernio-python/openapi.yaml:141217
@@ -229,6 +238,7 @@ body  application/json {title?: string minLength=1, bodyHtml?: string, handle?: 
 
 ```text
 DELETE /v1/accounts/{accountId}/blogs/{blogId}/articles/{articleId}
+Security  bearerAuth
 Delete a blog article
 Deletes the article. The delete happens on the platform and is permanent; Zernio stores nothing to restore it from.
 Source  zernio-python/openapi.yaml:141299

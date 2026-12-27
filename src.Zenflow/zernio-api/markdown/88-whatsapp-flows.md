@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/whatsapp/flows
+Security  bearerAuth
 List flows
 List all WhatsApp Flows for the Business Account (WABA) associated with the given account.
 Source  zernio-python/openapi.yaml:99456
@@ -43,6 +44,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/flows
+Security  bearerAuth
 Create flow
 Create a new WhatsApp Flow in DRAFT status. Optionally clone an existing flow.
 After creating, upload a Flow JSON definition, then publish to make it sendable.
@@ -62,6 +64,7 @@ body  application/json {accountId: string, name: string maxLength=128, categorie
 
 ```text
 GET /v1/whatsapp/flows/{flowId}
+Security  bearerAuth
 Get flow
 Get details for a specific flow, including status, categories, validation errors, and preview URL.
 Source  zernio-python/openapi.yaml:99571
@@ -81,6 +84,7 @@ query fields?  string
 
 ```text
 PATCH /v1/whatsapp/flows/{flowId}
+Security  bearerAuth
 Update flow
 Update metadata (name, categories, endpointUri) of a DRAFT flow. Published flows are immutable.
 Source  zernio-python/openapi.yaml:99618
@@ -100,6 +104,7 @@ body  application/json {accountId: string, name?: string maxLength=128, categori
 
 ```text
 DELETE /v1/whatsapp/flows/{flowId}
+Security  bearerAuth
 Delete flow
 Delete a DRAFT flow. This is irreversible. Only flows in DRAFT status can be deleted.
 Source  zernio-python/openapi.yaml:99663
@@ -119,6 +124,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/flows/{flowId}/json
+Security  bearerAuth
 Get flow JSON asset
 Get the flow JSON asset metadata, including a temporary download URL for the Flow JSON file.
 Source  zernio-python/openapi.yaml:99694
@@ -137,6 +143,7 @@ query accountId  string
 
 ```text
 PUT /v1/whatsapp/flows/{flowId}/json
+Security  bearerAuth
 Upload flow JSON
 Upload or update the Flow JSON for a DRAFT flow. The Flow JSON defines all screens,
 components (text inputs, dropdowns, date pickers, etc.), and navigation.
@@ -157,6 +164,7 @@ body  application/json {accountId: string, flow_json: oneOf(object, string)}
 
 ```text
 GET /v1/whatsapp/flows/{flowId}/preview
+Security  bearerAuth
 Get flow preview URL
 Get Meta's public web-preview URL for a flow (drafts included), embeddable as an
 interactive iframe. The link is reused across calls (valid ~30 days); pass
@@ -178,6 +186,7 @@ query invalidate?  boolean
 
 ```text
 GET /v1/whatsapp/flows/{flowId}/versions
+Security  bearerAuth
 List flow versions
 List the flow's version history (the clone lineage Zernio tracks, since Meta has no
 native versioning), newest version first. Each entry is enriched with the version's
@@ -198,6 +207,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/flows/{flowId}/publish
+Security  bearerAuth
 Publish flow
 Publish a DRAFT flow. This is irreversible. Once published, the flow and its JSON
 become immutable and the flow can be sent to users. To update a published flow,
@@ -219,6 +229,7 @@ body  application/json {accountId: string}
 
 ```text
 POST /v1/whatsapp/flows/{flowId}/deprecate
+Security  bearerAuth
 Deprecate flow
 Deprecate a PUBLISHED flow. This is irreversible. Deprecated flows cannot be sent
 or opened, but existing active sessions may continue until they complete.
@@ -239,6 +250,7 @@ body  application/json {accountId: string}
 
 ```text
 GET /v1/whatsapp/flows/encryption-key
+Security  bearerAuth
 Get Flows encryption key status
 Read the RSA business public key registered on the phone number for WhatsApp Flows endpoint encryption. Only one key is active per phone number at a time.
 Source  zernio-python/openapi.yaml:99980
@@ -258,6 +270,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/flows/encryption-key
+Security  bearerAuth
 Register a Flows encryption key
 Register (or replace) the RSA business public key for WhatsApp Flows endpoint encryption on the phone number.
 Source  zernio-python/openapi.yaml:100027
@@ -277,6 +290,7 @@ body  application/json {accountId: string, businessPublicKey: string}
 
 ```text
 POST /v1/whatsapp/flows/send
+Security  bearerAuth
 Send flow message
 Send a published flow as an interactive message with a CTA button.
 When the recipient taps the button, the flow opens natively in WhatsApp.
@@ -297,6 +311,7 @@ body  application/json {accountId: string, to: string, flow_id: string, flow_cta
 
 ```text
 GET /v1/whatsapp/flow-responses
+Security  bearerAuth
 List flow responses
 List the responses customers submitted when completing a flow (parsed from the nfm_reply messages received via webhook), newest first.
 Source  zernio-python/openapi.yaml:100145

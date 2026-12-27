@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/queue/slots
+Security  bearerAuth
 List schedules
 Returns queue schedules for a profile. Use all=true for all queues, or queueId for a specific one. Defaults to the default queue.
 Source  zernio-python/openapi.yaml:77361
@@ -44,6 +45,7 @@ query all?  string enum=["true", "false"]
 
 ```text
 POST /v1/queue/slots
+Security  bearerAuth
 Create schedule
 Create an additional queue for a profile. The first queue created becomes the default.
 Subsequent queues are non-default unless explicitly set.
@@ -62,6 +64,7 @@ body  application/json {profileId: string, name: string, timezone: string, slots
 
 ```text
 PUT /v1/queue/slots
+Security  bearerAuth
 Update schedule
 Create a new queue or update an existing one. Without queueId, creates/updates the default queue. With queueId, updates a specific queue. With setAsDefault=true, makes this queue the default for the profile.
 Source  zernio-python/openapi.yaml:77502
@@ -79,6 +82,7 @@ body  application/json {profileId: string, queueId?: string, name?: string, time
 
 ```text
 DELETE /v1/queue/slots
+Security  bearerAuth
 Delete schedule
 Delete a queue from a profile. Pass queueId to delete a specific queue;
 omit it to delete all queues for the profile.
@@ -99,6 +103,7 @@ query queueId?  string
 
 ```text
 GET /v1/queue/preview
+Security  bearerAuth
 Preview upcoming slots
 Returns the next N upcoming queue slot times for a profile as ISO datetime strings.
 Source  zernio-python/openapi.yaml:77616
@@ -118,6 +123,7 @@ query count?  integer default=20 minimum=1 maximum=100
 
 ```text
 GET /v1/queue/next-slot
+Security  bearerAuth
 Get next available slot
 Returns the next available queue slot for preview purposes. To create a queue post, use POST /v1/posts with queuedFromProfile instead of scheduledFor.
 Source  zernio-python/openapi.yaml:77663

@@ -7,7 +7,7 @@ TikTokApi is a Python client with browser session state and separate objects for
 - Location · `/Volumes/MacSSD/GitSources/src.Zernio/TikTok-Api`
 - Maintainer namespace · davidteather
 - Revision · `3df209ca519c99146acffb8a77d0d9fddd907132`
-- Version or commit · 3df209ca519c
+- Version · 7.3.6
 - Language · Python
 - License · MIT License
 

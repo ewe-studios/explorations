@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/inbox/mentions
+Security  bearerAuth
 List mentions
 Returns mentions of your connected accounts from the last 7 days. Requires Inbox access (the Inbox add-on on legacy plans; usage-based plans include it).
 Source  zernio-python/openapi.yaml:88039
@@ -44,6 +45,7 @@ query cursor?  string
 
 ```text
 POST /v1/inbox/mentions/reply
+Security  bearerAuth
 Reply to a mention
 Reply to a mention of the connected account. Supported on Instagram only.
 Source  zernio-python/openapi.yaml:88174

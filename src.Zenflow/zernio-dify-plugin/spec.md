@@ -7,7 +7,7 @@ The Dify plugin exposes individual tools for accounts, posts, analytics, comment
 - Location · `/Volumes/MacSSD/GitSources/src.Zernio/zernio-dify-plugin`
 - Maintainer namespace · zernio-dev
 - Revision · `190d04655a6cb58716c00c8dd6341366299f2e34`
-- Version or commit · 190d04655a6c
+- Version · 0.1.0
 - Language · Python
 - License · MIT License
 

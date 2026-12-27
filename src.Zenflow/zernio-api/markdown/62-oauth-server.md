@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /oauth/register
+Security  no scheme declared
 Register an OAuth client
 Open dynamic client registration (RFC 7591): no API key and no approval step. Register once per app (or per install for native and MCP clients) and keep the `client_id`.
 Source  zernio-python/openapi.yaml:47616
@@ -38,6 +39,7 @@ body  application/json {client_name: string, redirect_uris: array of string form
 
 ```text
 POST /oauth/token
+Security  no scheme declared
 Exchange a code or refresh token
 The token endpoint (RFC 6749). Send `application/x-www-form-urlencoded` (a JSON body is also read). Confidential clients authenticate with `client_secret` in the body (`client_secret_post`) or HTTP Basic (`client_secret_basic`); public clients send only `client_id`.
 Source  zernio-python/openapi.yaml:47672
@@ -51,6 +53,7 @@ body  application/x-www-form-urlencoded {grant_type: string enum=["authorization
 
 ```text
 POST /oauth/revoke
+Security  no scheme declared
 Revoke a token
 Token revocation (RFC 7009). Send a current access token or any refresh token of the authorization, one already retired by a refresh included, as `token`, with the same client authentication as the token endpoint.
 Source  zernio-python/openapi.yaml:47730
@@ -64,6 +67,7 @@ body  application/x-www-form-urlencoded {token: string, token_type_hint?: string
 
 ```text
 DELETE /oauth/register/{clientId}
+Security  no scheme declared
 Delete an OAuth client
 Client deletion (RFC 7592). Send the `registration_access_token` from the registration response as `Authorization: Bearer <token>` to the `registration_client_uri`.
 Source  zernio-python/openapi.yaml:47768
@@ -76,6 +80,7 @@ path clientId  string
 
 ```text
 GET /oauth/userinfo
+Security  oauth2
 Get the signed-in user
 Who authorized the access token (OpenID Connect userinfo claims). Only an OAuth access token is accepted: an API key answers 401. `email` and `email_verified` need the `email` scope; a claim with no value is left out. Also answers POST.
 Source  zernio-python/openapi.yaml:47796

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/imessage/senders
+Security  bearerAuth
 List iMessage senders
 Lists the iMessage senders registered across your accessible profiles.
 Source  zernio-python/openapi.yaml:90451
@@ -39,6 +40,7 @@ Source  zernio-python/openapi.yaml:90451
 
 ```text
 POST /v1/imessage/senders
+Security  bearerAuth
 Register an iMessage sender
 Registers a provider-provisioned iMessage sender (a phone number or an email handle) that YOU already own on a profile. It creates an `imessage` account that sends and receives through the inbox conversation endpoints.
 Source  zernio-python/openapi.yaml:90472
@@ -57,6 +59,7 @@ body  application/json {profileId: string, sender: string, displayName?: string 
 
 ```text
 GET /v1/imessage/senders/order
+Security  bearerAuth
 List iMessage sender orders
 Every sender lifecycle doc your team owns (ordered or registered), across statuses. Canceled senders are omitted unless `includeCanceled=true`.
 Source  zernio-python/openapi.yaml:90523
@@ -73,6 +76,7 @@ query includeCanceled?  boolean default=false
 
 ```text
 POST /v1/imessage/senders/order
+Security  bearerAuth
 Order a new iMessage sender
 Orders a NEW dedicated iMessage sender from the delivery provider. Compare with POST /v1/imessage/senders, which registers a sender you already own.
 Source  zernio-python/openapi.yaml:90547
@@ -93,6 +97,7 @@ body  application/json {profileId: string, kind: string enum=["phone", "email"],
 
 ```text
 GET /v1/imessage/senders/{senderId}
+Security  bearerAuth
 Get iMessage sender status
 Lifecycle status of an ordered or registered sender (poll while an order activates), plus the provider's live platform health for it.
 Source  zernio-python/openapi.yaml:90622
@@ -110,6 +115,7 @@ path senderId  string
 
 ```text
 PATCH /v1/imessage/senders/{senderId}
+Security  bearerAuth
 Update an iMessage sender
 Updates what the sender shows and where its calls go:
 Source  zernio-python/openapi.yaml:90654
@@ -129,6 +135,7 @@ body  application/json {displayName?: string maxLength=100, contact?: {firstName
 
 ```text
 DELETE /v1/imessage/senders/{senderId}
+Security  bearerAuth
 Cancel an iMessage sender
 Cancels the sender at the provider and deactivates its messaging
 account. Billing stops with the current month (no proration or
@@ -151,6 +158,7 @@ path senderId  string
 
 ```text
 GET /v1/imessage/audience
+Security  bearerAuth
 List iMessage audience
 Contacts who have messaged your iMessage senders (1:1 threads), with subscription state and, for threads opened through a tracked opt-in link, the parameters that brought them in. Newest activity first.
 Source  zernio-python/openapi.yaml:90747
@@ -171,6 +179,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/imessage/sandbox/contacts
+Security  bearerAuth
 List iMessage sandbox contacts
 Returns the shared sandbox line and your sandbox contacts.
 Source  zernio-python/openapi.yaml:90782
@@ -186,6 +195,7 @@ Source  zernio-python/openapi.yaml:90782
 
 ```text
 POST /v1/imessage/sandbox/contacts
+Security  bearerAuth
 Add an iMessage sandbox contact
 Adds your own phone (E.164) or Apple ID email. The contact starts as pending; it becomes active when its joinText arrives at the sandbox line from that handle (joinLink opens Messages with it prefilled). Adding a handle that is already on your list returns it unchanged.
 Source  zernio-python/openapi.yaml:90822
@@ -204,6 +214,7 @@ body  application/json {handle: string}
 
 ```text
 DELETE /v1/imessage/sandbox/contacts/{contactId}
+Security  bearerAuth
 Remove an iMessage sandbox contact
 Removes the contact and its sandbox conversation. Messages from that handle to the sandbox line are no longer delivered to you.
 Source  zernio-python/openapi.yaml:90855
@@ -221,6 +232,7 @@ path contactId  string
 
 ```text
 POST /v1/imessage/audience/subscription
+Security  bearerAuth
 Subscribe or opt out an iMessage contact
 Opted-out contacts are refused at send time (409 recipient_opted_out) until re-subscribed. Their inbound messages still arrive. Scoped to your account: it does not change the contact's state with other businesses.
 Source  zernio-python/openapi.yaml:90880
@@ -238,6 +250,7 @@ body  application/json {accountId: string, conversationId: string, subscribed: b
 
 ```text
 POST /v1/imessage/senders/{senderId}/opt-in-links
+Security  bearerAuth
 Create a tracked iMessage opt-in link
 Generates a per-campaign link that opens Messages on this sender with `body` prefilled.
 Source  zernio-python/openapi.yaml:90916
@@ -257,6 +270,7 @@ body  application/json {body: string maxLength=500, parameters?: object, optInCo
 
 ```text
 GET /v1/imessage/senders/available-numbers
+Security  bearerAuth
 List instantly available iMessage numbers
 Phone numbers the provider has already registered and can assign on the spot.
 Source  zernio-python/openapi.yaml:90981
@@ -274,6 +288,7 @@ query region?  string enum=["US", "GB"]
 
 ```text
 POST /v1/imessage/senders/available-numbers/{numberId}/reserve
+Security  bearerAuth
 Reserve an available iMessage number
 Holds the number for 3 minutes so nobody else can order it while the buyer decides. Place the order (POST /v1/imessage/senders/order with availableNumberId) before the hold expires. No request body.
 Source  zernio-python/openapi.yaml:91025
@@ -291,6 +306,7 @@ path numberId  string
 
 ```text
 POST /v1/imessage/groups
+Security  bearerAuth
 Start an iMessage group chat
 Creates a group chat from one of your senders and sends its first message.
 Source  zernio-python/openapi.yaml:91052
@@ -309,6 +325,7 @@ body  application/json {accountId: string, contacts: array of string minItems=2 
 
 ```text
 GET /v1/imessage/groups/{conversationId}
+Security  bearerAuth
 Get an iMessage group
 The group's name, participants and channel as the provider currently sees them. The conversation must be a group thread of the given account.
 Source  zernio-python/openapi.yaml:91104
@@ -328,6 +345,7 @@ query accountId  string
 
 ```text
 PATCH /v1/imessage/groups/{conversationId}
+Security  bearerAuth
 Rename an iMessage group or change its photo
 One change per call: either `name` or `photoUrl` (an empty `photoUrl` removes the photo). Applied asynchronously by the provider; a rename is mirrored on the inbox conversation right away.
 Source  zernio-python/openapi.yaml:91138
@@ -347,6 +365,7 @@ body  application/json {accountId: string, name?: string maxLength=32, photoUrl?
 
 ```text
 POST /v1/imessage/groups/{conversationId}/participants
+Security  bearerAuth
 Add a participant to an iMessage group
 Applied asynchronously by the provider; the participant list on the next group webhook reflects it.
 Source  zernio-python/openapi.yaml:91176
@@ -366,6 +385,7 @@ body  application/json {accountId: string, contact: string}
 
 ```text
 DELETE /v1/imessage/groups/{conversationId}/participants
+Security  bearerAuth
 Remove a participant from an iMessage group
 Applied asynchronously by the provider.
 Source  zernio-python/openapi.yaml:91212

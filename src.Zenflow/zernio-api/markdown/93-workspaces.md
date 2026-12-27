@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/workspaces
+Security  bearerAuth
 List workspaces
 Lists every workspace the key's owner belongs to, with their role in each: teams first by name, their Personal workspace last. Any key of the owner lists them all, whatever workspace that key acts in.
 Source  zernio-python/openapi.yaml:58235
@@ -42,6 +43,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 POST /v1/workspaces
+Security  bearerAuth
 Create workspace
 Creates a new, empty workspace owned by the key's owner, for example one per client of your product.
 Source  zernio-python/openapi.yaml:58292
@@ -58,6 +60,7 @@ body  application/json {name: string minLength=1 maxLength=80, apiKey?: {name: s
 
 ```text
 GET /v1/workspaces/{workspaceId}
+Security  bearerAuth
 Get workspace
 Returns one workspace the key's owner belongs to, with their role. Owners, admins and billing admins also get `billing` (whether it is set up, and where to set it up); members and viewers do not.
 Source  zernio-python/openapi.yaml:58404
@@ -75,6 +78,7 @@ path workspaceId  string
 
 ```text
 PATCH /v1/workspaces/{workspaceId}
+Security  bearerAuth
 Rename workspace
 Renames a workspace. Owner or admin there, with a full-access key of this workspace (a key of another workspace gets 403: rename it from the dashboard). Only a Personal workspace can be called "Personal".
 Source  zernio-python/openapi.yaml:58436
@@ -93,6 +97,7 @@ body  application/json {name: string minLength=1 maxLength=80}
 
 ```text
 DELETE /v1/workspaces/{workspaceId}
+Security  bearerAuth
 Delete workspace
 Schedules the workspace for deletion 48 hours ahead, as the dashboard does. Members keep working, publishing is paused, and the owner or an admin can cancel from the dashboard until then. Only this workspace's data is deleted, never its members' accounts.
 Source  zernio-python/openapi.yaml:58497
@@ -114,6 +119,7 @@ query forfeitBalance?  boolean
 
 ```text
 POST /v1/workspaces/{workspaceId}/api-keys
+Security  bearerAuth
 Create workspace key
 Creates another API key that acts in this workspace as its creator. It covers every profile, and its full value is returned only once.
 Source  zernio-python/openapi.yaml:58570

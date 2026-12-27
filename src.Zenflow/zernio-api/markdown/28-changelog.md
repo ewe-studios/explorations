@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/changelog
+Security  no scheme declared
 List API changelog entries
 The API changelog, newest first. No API key needed; one address may make 120 requests a minute.
 Source  zernio-python/openapi.yaml:146782

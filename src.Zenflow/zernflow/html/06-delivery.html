@@ -132,7 +132,7 @@
     </div>
   </nav>
   <article class="prose">
-<a class="nav-btn" href="index.html">zernflow guide</a><h1>Translate a reply for each platform</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Check the controls before blaming transport</a></li><li><a href="#part-1">Compare a media send with the local record</a></li><li><a href="#part-2">Read back the result</a></li><li><a href="#part-3">Compare a manual send with an automated one</a></li><li><a href="#part-4">Continue reading</a></li></ul></details>
+<a class="nav-btn" href="index.html">zernflow guide</a><h1>Translate a reply for each platform</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Check the controls before blaming transport</a></li><li><a href="#part-1">Compare a media send with the local record</a></li><li><a href="#part-2">Reconcile the history response with the inbox display</a></li><li><a href="#part-3">Read back the result</a></li><li><a href="#part-4">Compare a manual send with an automated one</a></li><li><a href="#part-5">Why typing 2 can miss a button rule</a></li><li><a href="#part-6">Continue reading</a></li></ul></details>
 <p>The engine converts each message before sending it. The adapter decides which interactive controls survive. The engine adds media from the original message and records the result.</p>
 <div class="mermaid">
 flowchart TD
@@ -367,7 +367,68 @@ flowchart TD
     N3_0[&quot;Twitter or Bluesky or Reddit&quot;] --&gt; N3_1[&quot;Numbered text&quot;]
 
 </div>
-<h2 id="part-2">Read back the result</h2>
+<h2 id="part-2">Reconcile the history response with the inbox display</h2>
+<p>Consider a remote history item with id M5, direction outgoing and deliveryStatus failed. The bundled contract uses the platform identifier as id. The webhook calls the same value message.platformMessageId. The history response has no platformMessageId field.</p>
+<p>The local history handler uses messages first, then data, then an empty array. It compares direction with outbound. With the example input it produces the following result.</p>
+<table><tr><th>Field</th><th>Version 1 history item</th><th>Local history item</th></tr><tr><td>id</td><td>M5</td><td>M5</td></tr><tr><td>direction</td><td>outgoing</td><td>inbound</td></tr><tr><td>platform_message_id</td><td>Outside the history schema</td><td>null</td></tr><tr><td>delivery state</td><td>deliveryStatus failed</td><td>status sent</td></tr></table>
+<p>The handler sets sent on every mapped item and does not forward deliveryStatus. This follows from the code and contract. It assumes the installed transport passes that payload through unchanged. A local inbox bubble is insufficient evidence of delivery. Compare the raw upstream history, the automation row and the preview separately.</p>
+<p><code>zernio-python/openapi.yaml:83162</code></p>
+<pre><code class="language-yaml">                        id:
+                          type: string
+                          description: |
+                            The platform&#x27;s own message id: the `wamid` on WhatsApp, the `mid` on Instagram and Facebook Messenger.
+
+                            It is what `metadata.quotedMessageId` points at, the value to pass as `replyTo` on platforms that support quote-replies, and the `{messageId}` segment of the attachment-resolve URL.
+
+                            Webhooks deliver the same value as `message.platformMessageId`; this response has no field by that name.
+                        conversationId: { type: string }
+                        accountId: { type: string }
+                        platform: { type: string }
+                        message: { type: [string, &quot;null&quot;] }
+                        contentNotRetained: { type: boolean, description: &#x27;True when this team does not retain content, so the content fields of this row are null. Identifiers and metadata stay.&#x27; }
+                        senderId: { type: string }
+                        senderName: { type: [string, &quot;null&quot;] }
+                        senderVerifiedType:
+                          type: [string, &quot;null&quot;]
+                          enum: [blue, government, business, none]
+                          description: X verified badge type. Only present for X messages.
+                        direction: { type: string, enum: [incoming, outgoing] }
+                        createdAt: { type: string, format: date-time }
+</code></pre>
+<p><code>zernio-python/openapi.yaml:83272</code></p>
+<pre><code class="language-yaml">                        deliveryStatus:
+                          type: [string, &quot;null&quot;]
+                          enum: [sent, delivered, read, played, failed, deleted]
+                          description: Lifecycle status for outgoing messages. Not all platforms emit every state (see webhook support matrix).
+                        deliveredAt:
+                          type: [string, &quot;null&quot;]
+</code></pre>
+<p><code>zernflow/app/api/v1/messages/route.ts:57</code></p>
+<pre><code class="language-ts">    // The Zernio endpoint returns { success, messages: [...] } — NOT { data }.
+    const zernioMessages =
+      (res.data as { messages?: unknown[] })?.messages ??
+      (res.data as { data?: unknown[] })?.data ??
+      [];
+
+    // Map Zernio messages to the shape the inbox UI expects
+    const messages = zernioMessages.map((m: any) =&gt; ({
+      id: m.id,
+      conversation_id: conversationId,
+      direction: m.direction === &quot;outbound&quot; ? &quot;outbound&quot; : &quot;inbound&quot;,
+      text: m.text ?? m.message ?? null,
+      attachments: m.attachments?.length ? m.attachments : null,
+      quick_reply_payload: null,
+      postback_payload: null,
+      callback_data: null,
+      platform_message_id: m.platformMessageId ?? null,
+      sent_by_flow_id: null,
+      sent_by_node_id: null,
+      sent_by_user_id: null,
+      status: &quot;sent&quot;,
+      created_at: m.sentAt ?? m.createdAt ?? new Date().toISOString(),
+    }));
+</code></pre>
+<h2 id="part-3">Read back the result</h2>
 <p>A manual reply uses the same external account and thread identifiers. It bypasses graph traversal. Compare the history read with the outgoing request for the same pair.</p>
 <p><strong>Key insight</strong> A successful manual reply tests credentials and addressing. It leaves trigger selection and rich content conversion untested.</p>
 <p><code>zernflow/app/api/v1/messages/route.ts:44</code></p>
@@ -413,7 +474,7 @@ flowchart TD
     await supabase
       .from(&quot;conversations&quot;)
 </code></pre>
-<h2 id="part-3">Compare a manual send with an automated one</h2>
+<h2 id="part-4">Compare a manual send with an automated one</h2>
 <p>The manual route accepts L9 and text. It updates the conversation preview. It returns a message-shaped object with status 201. The fallback identifier uses the current time if the remote response lacks a message identifier. A visible bubble can therefore precede a history read. This route does not insert the same local message row as executeSendMessage.</p>
 <p><code>zernflow/app/api/v1/messages/route.ts:104</code></p>
 <pre><code class="language-ts">  const { conversationId, text } = body;
@@ -460,7 +521,44 @@ flowchart TD
       { status: 201 }
     );
 </code></pre>
-<h2 id="part-4">Continue reading</h2>
+<h2 id="part-5">Why typing 2 can miss a button rule</h2>
+<p>Numbering the buttons changes what the person can send back. The helper parseNumberedResponse trims text and reads a decimal integer. It returns the option payload at index number minus one. A number outside the list returns null. The parser also accepts a numeric prefix such as 2x.</p>
+<p>The engine exports this helper. The live webhook never calls it. A literal 2 arrives as text. For a text-only channel, test a keyword rule for 2 separately from a quick reply payload rule.</p>
+<p><code>zernflow/lib/flow-engine/platform-adapter.ts:252</code></p>
+<pre><code class="language-ts">export function parseNumberedResponse(
+  text: string,
+  options: QuickReply[]
+): string | null {
+  const num = parseInt(text.trim(), 10);
+  if (isNaN(num) || num &lt; 1 || num &gt; options.length) return null;
+  return options[num - 1].payload;
+}
+</code></pre>
+<p><code>zernflow/lib/flow-engine/index.ts:1</code></p>
+<pre><code class="language-ts">export { executeFlow } from &quot;./engine&quot;;
+export { matchTrigger } from &quot;./trigger-matcher&quot;;
+export { adaptMessage, parseNumberedResponse } from &quot;./platform-adapter&quot;;
+export type * from &quot;./types&quot;;
+</code></pre>
+<p><code>zernflow/lib/flow-engine/trigger-matcher.ts:56</code></p>
+<pre><code class="language-ts">  // 2. Check quick_reply triggers
+  if (message.quickReplyPayload) {
+    const match = triggers.find(
+      (t) =&gt;
+        t.type === &quot;quick_reply&quot; &amp;&amp;
+        (t.config as { payload?: string })?.payload ===
+          message.quickReplyPayload
+    );
+    if (match) return match;
+  }
+
+  // 3. Check keyword triggers
+  if (message.text) {
+    const text = message.text.toLowerCase().trim();
+
+    for (const trigger of triggers.filter((t) =&gt; t.type === &quot;keyword&quot;)) {
+</code></pre>
+<h2 id="part-6">Continue reading</h2>
 <p><a href="index.html">Repository index</a> · <a href="../../html/index.html">All repositories</a> · <a href="../../zernio-node/html/index.html">zernio-node</a> · <a href="../../zernio-api/html/index.html">zernio-api</a></p>
 <p>Previous · <a href="05-sessions.html">Follow branches, pauses and recovery</a></p>
 <p>Next · <a href="07-comments.html">Start a private conversation from a public comment</a></p>

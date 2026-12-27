@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/conversion-audit
+Security  anonymous or bearerAuth
 Audit a site's ad conversion tracking
 Scan any public URL for ad-platform conversion tracking, score its conversion tracking setup, and get a fix prompt to hand to a coding agent.
 Source  zernio-python/openapi.yaml:146442
@@ -41,6 +42,7 @@ query public?  boolean
 
 ```text
 GET /v1/conversion-audit/latest
+Security  anonymous or bearerAuth
 Get a host's latest stored conversion audit
 Read the latest stored Conversion Tracking Report for a host without running a new scan. Each homepage scan on is-bleeding.com that could read the site's pixels replaces that host's stored report. Scans made with `auditConversionTracking` are stored the same way.
 Source  zernio-python/openapi.yaml:146512
@@ -57,6 +59,7 @@ query host  string maxLength=2048
 
 ```text
 GET /v1/conversion-audit/meta-audit
+Security  bearerAuth
 Audit a connected Meta pixel from inside Events Manager
 The connected follow-up to the Conversion Tracking Report. A page scan only sees the browser; this reads what Meta itself recorded for the ad account's pixel (dataset) with the connection's own token, over the last 7 days.
 Source  zernio-python/openapi.yaml:146561
@@ -78,6 +81,7 @@ query pixelId?  string
 
 ```text
 GET /v1/conversion-audit/monitors
+Security  bearerAuth
 List watched domains
 The domains you watch with the Conversion Tracking Report, each with its last score and the score of each daily check.
 Source  zernio-python/openapi.yaml:146653
@@ -92,6 +96,7 @@ Source  zernio-python/openapi.yaml:146653
 
 ```text
 POST /v1/conversion-audit/monitors
+Security  bearerAuth
 Watch a domain
 Watch a domain's conversion tracking. Zernio rescans its homepage once a day and emails the account's address when tracking breaks, with what changed and the fix prompt for a coding agent. A break is:
 Source  zernio-python/openapi.yaml:146683
@@ -109,6 +114,7 @@ body  application/json {url: string maxLength=2048}
 
 ```text
 DELETE /v1/conversion-audit/monitors/{monitorId}
+Security  bearerAuth
 Stop watching a domain
 Stops the daily checks and alert emails for this domain. The host's public report stays.
 Source  zernio-python/openapi.yaml:146747

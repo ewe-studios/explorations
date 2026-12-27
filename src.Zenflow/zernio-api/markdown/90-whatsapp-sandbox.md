@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/whatsapp/sandbox/sessions
+Security  bearerAuth
 List your sandbox sessions
 Returns all of the authenticated user's non-expired sandbox sessions
 (pending + active) plus the sandbox phone number. In practice there
@@ -42,6 +43,7 @@ Source  zernio-python/openapi.yaml:98856
 
 ```text
 POST /v1/whatsapp/sandbox/sessions
+Security  bearerAuth
 Start a sandbox activation
 Creates (or refreshes) a pending sandbox session for the given phone and
 immediately fires the verified sandbox template from the shared sandbox
@@ -64,6 +66,7 @@ specific reason; `param` is set when a field is at fault.
 
 ```text
 DELETE /v1/whatsapp/sandbox/sessions/{sessionId}
+Security  bearerAuth
 Revoke a sandbox session
 Hard-deletes the session. The user loses the ability to send to that
 phone via the sandbox until they re-activate it. Existing conversations

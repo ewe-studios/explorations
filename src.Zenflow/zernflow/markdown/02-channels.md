@@ -59,6 +59,118 @@ For Instagram the connect route uses the first returned profile. An empty list p
 ```
 
 
+## Distinguish saving the key from running Sync
+
+The test-key route first tries listAccounts. With a workspace identifier, it writes the trimmed key and tries to register the webhook before inserting missing channels. It skips known accounts. An existing inactive C3 can remain inactive in this path. The response contains accounts even if a later channel insert failed.
+
+The separate sync route reconciles existing rows and reports failed inserts. It registers the callback after account reconciliation. For a returning account, inspect is_active. Sync changes the existing username, display name and picture. That update never sets is_active to true. Only the insert in this loop sets it. The same remote identifier can therefore reappear in listAccounts while the existing local channel remains inactive.
+
+
+`zernflow/app/api/v1/channels/test-key/route.ts:30`
+
+```ts
+    const zernio = createZernioClient(apiKey.trim());
+    const res = await zernio.accounts.listAccounts();
+    accounts = (res.data?.accounts ?? []) as typeof accounts;
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Invalid API key or connection error";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  // If workspaceId provided, save the key and sync channels
+  if (workspaceId) {
+    const supabase = await createClient();
+
+    // Save the API key
+    const { error: saveErr } = await supabase
+      .from("workspaces")
+      .update({ late_api_key_encrypted: apiKey.trim() })
+      .eq("id", workspaceId)
+      .select("id")
+      .single();
+
+    if (saveErr) {
+```
+
+
+
+`zernflow/app/api/v1/channels/test-key/route.ts:59`
+
+```ts
+    // messages/comments reach the Inbox. Best-effort: a failure here must not
+    // block saving the key or syncing channels.
+    try {
+      const secret = await getOrCreateWorkspaceWebhookSecret(supabase, workspaceId);
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+      const zernio = createZernioClient(apiKey.trim());
+      await ensureWebhookRegistered(zernio, {
+        appUrl,
+        secret,
+        events: ["message.received", "comment.received"],
+      });
+    } catch (err) {
+      console.error("[test-key] webhook auto-registration failed:", err);
+    }
+```
+
+
+
+`zernflow/app/api/v1/channels/test-key/route.ts:80`
+
+```ts
+    const existingByLateId = new Map(
+      (existingChannels ?? []).map((c) => [c.late_account_id, c])
+    );
+
+    for (const account of accounts) {
+      if (!account._id) continue;
+      if (existingByLateId.has(account._id)) continue;
+      if (!isSupportedPlatform(account.platform)) continue;
+
+      const { error: insertErr } = await supabase.from("channels").insert({
+        workspace_id: workspaceId,
+        platform: account.platform,
+        late_account_id: account._id,
+        username: account.username || null,
+        display_name: account.displayName || account.username || null,
+        profile_picture: account.profilePicture || null,
+        is_active: true,
+      });
+      if (insertErr) {
+        console.error("[test-key] channel insert failed:", insertErr);
+      }
+    }
+```
+
+
+
+`zernflow/app/api/v1/channels/sync/route.ts:80`
+
+```ts
+      const acc = account as typeof account & { profilePicture?: string };
+      const profilePic = acc.profilePicture || null;
+
+      const existing = existingByZernioId.get(account._id);
+
+      if (existing) {
+        if (
+          existing.username !== (account.username || null) ||
+          existing.display_name !== (account.displayName || account.username || null) ||
+          existing.profile_picture !== profilePic
+        ) {
+          await supabase
+            .from("channels")
+            .update({
+              username: account.username || null,
+              display_name: account.displayName || account.username || null,
+              profile_picture: profilePic,
+            })
+            .eq("id", existing.id);
+          updated++;
+        }
+```
+
 ## Reconcile the subscription
 
 Sync can preserve an existing channel identifier across account updates. Check the failed list for insert errors. A missing remote account causes deactivation. For events, the first matching origin and path or matching name wins. The lookup ignores query text and a trailing slash. The update compares the full address, required events and secret. An update sends the requested event list. Keep other subscriptions distinct.
@@ -237,6 +349,210 @@ export const PLATFORMS = [
         continue;
       }
       const acc = account as typeof account & { profilePicture?: string };
+```
+
+## Connect registration to the first sender lookup
+
+EnsureWebhookOptions carries the base address, secret and list of WebhookEvent values. EnsureWebhookResult reports created, updated or unchanged. getOrCreateWorkspaceWebhookSecret reads the workspace first. On a miss, generateWebhookSecret makes 32 random bytes. The helper awaits the update but ignores its returned error. A returned secret alone cannot establish that a future request will find it through ChannelSecretRef.
+
+BackfillChannel links a local channel to a remote account. Both the importer and receiver use upsertContactForSender. For a new sender it inserts a contact and then a mapping. The mapping insert has no returned error check. A contact without its mapping can cause a later lookup to miss the original identifier.
+
+
+`zernflow/lib/zernio-webhook.ts:18`
+
+```ts
+export type WebhookEvent = "message.received" | "comment.received";
+
+export interface EnsureWebhookOptions {
+  /** Public base URL of this Zernflow deployment (e.g. NEXT_PUBLIC_APP_URL). */
+  appUrl: string;
+  /** Workspace-level HMAC secret used to verify webhook signatures. */
+  secret: string;
+  /** Events to subscribe to (at least one). */
+  events: WebhookEvent[];
+}
+
+export interface EnsureWebhookResult {
+  action: "created" | "updated" | "unchanged";
+}
+```
+
+
+
+`zernflow/lib/zernio-webhook.ts:111`
+
+```ts
+export function generateWebhookSecret(): string {
+  return randomBytes(32).toString("hex");
+}
+
+/**
+ * Returns the workspace's webhook secret, generating and persisting one the first
+ * time it is needed. The same secret is used both to register the webhook in Zernio
+ * and to verify inbound signatures, so it must be stable per workspace.
+ */
+export async function getOrCreateWorkspaceWebhookSecret(
+  supabase: SupabaseClient,
+  workspaceId: string,
+): Promise<string> {
+  const { data } = await supabase
+    .from("workspaces")
+    .select("webhook_secret")
+    .eq("id", workspaceId)
+    .single();
+
+  const existing = (data as { webhook_secret?: string | null } | null)?.webhook_secret;
+  if (existing) return existing;
+
+  const secret = generateWebhookSecret();
+  await supabase.from("workspaces").update({ webhook_secret: secret }).eq("id", workspaceId);
+  return secret;
+}
+```
+
+
+
+`zernflow/lib/zernio-webhook.ts:156`
+
+```ts
+export interface ChannelSecretRef {
+  workspace_id: string;
+  webhook_secret?: string | null;
+}
+```
+
+
+
+`zernflow/lib/inbox-sync.ts:18`
+
+```ts
+export interface BackfillChannel {
+  id: string;
+  late_account_id: string;
+  platform: string;
+}
+```
+
+
+
+`zernflow/lib/inbox-sync.ts:45`
+
+```ts
+export async function upsertContactForSender({
+  supabase,
+  channel,
+  senderId,
+  senderName,
+  senderPicture,
+  senderUsername,
+  interactionAt,
+  stampExisting = true,
+}: {
+  supabase: SupabaseClient;
+  channel: { id: string; workspace_id: string };
+  senderId: string;
+  senderName: string;
+  senderPicture: string | null;
+  senderUsername?: string | null;
+  interactionAt: string;
+  stampExisting?: boolean;
+```
+
+
+
+`zernflow/lib/inbox-sync.ts:81`
+
+```ts
+  const { data: newContact } = await supabase
+    .from("contacts")
+    .insert({
+      workspace_id: channel.workspace_id,
+      display_name: senderName,
+      avatar_url: senderPicture,
+      last_interaction_at: interactionAt,
+    })
+    .select("id")
+    .single();
+
+  if (!newContact) return null;
+
+  await supabase.from("contact_channels").insert({
+    contact_id: newContact.id,
+    channel_id: channel.id,
+    platform_sender_id: senderId,
+    platform_username: senderUsername ?? null,
+  });
+
+  await supabase.from("analytics_events").insert({
+```
+
+## Distinguish disconnect from a missing account
+
+Omission from the remote list can deactivate a row. The explicit DELETE route instead verifies workspace ownership and tries to disconnect the account if it has a key. A returned 404 error is tolerated. A thrown exception reaches a separate 502 branch. The exact path depends on how the installed client represents the remote failure.
+
+Local deletion follows the remote attempt. An error during deletion can leave a disconnected remote account and a local row. Without a saved key the route skips the remote call. Migration 00013 makes channel deletion cascade to sequence enrollments.
+
+
+`zernflow/app/api/v1/channels/[channelId]/route.ts:39`
+
+```ts
+  const { data: channel } = await supabase
+    .from("channels")
+    .select("id, late_account_id")
+    .eq("id", channelId)
+    .eq("workspace_id", workspace.id)
+    .single();
+
+  if (!channel)
+    return NextResponse.json({ error: "Channel not found" }, { status: 404 });
+
+  if (workspace.late_api_key_encrypted) {
+    const zernio = createZernioClient(workspace.late_api_key_encrypted);
+    try {
+      const res = await zernio.accounts.deleteAccount({
+        path: { accountId: channel.late_account_id },
+      });
+      // A 404 means the account is already gone from Zernio; that's fine.
+      if (res.error && res.response?.status !== 404) {
+        return NextResponse.json(
+          { error: `Failed to disconnect on Zernio: ${JSON.stringify(res.error)}` },
+          { status: 502 }
+        );
+      }
+    } catch (error) {
+      console.error("Failed to disconnect Zernio account:", error);
+      return NextResponse.json(
+        { error: `Failed to disconnect on Zernio: ${error instanceof Error ? error.message : String(error)}` },
+        { status: 502 }
+      );
+    }
+  }
+
+  const { error } = await supabase
+    .from("channels")
+    .delete()
+    .eq("id", channelId)
+    .eq("workspace_id", workspace.id);
+
+  if (error)
+    return NextResponse.json({ error: error.message }, { status: 500 });
+
+  return NextResponse.json({ ok: true });
+```
+
+
+
+`zernflow/supabase/migrations/00013_sequence_enrollments_channel_cascade.sql:1`
+
+```sql
+-- sequence_enrollments.channel_id was declared without an ON DELETE action
+-- (00005_sequences.sql), so deleting a channel with enrollments failed with a
+-- 23503 FK violation. Every other channel FK cascades (or sets null); align
+-- this one so channel deletion works.
+ALTER TABLE sequence_enrollments
+  DROP CONSTRAINT sequence_enrollments_channel_id_fkey,
+  ADD CONSTRAINT sequence_enrollments_channel_id_fkey
+    FOREIGN KEY (channel_id) REFERENCES channels(id) ON DELETE CASCADE;
 ```
 
 ## Continue reading

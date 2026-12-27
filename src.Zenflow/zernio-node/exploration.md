@@ -135,6 +135,50 @@ export async function sendRequest<TData>({ connection, operationId, operation, i
 ```
 
 
+## Separate the wire requirement from the caller option
+
+Version 2 prepareRequest first checks input.idempotencyKey, then a caller header. When the operation requires a key and neither exists, the client generates one. The retry loop reuses the prepared request. Two new calls can choose different keys. This explains why a generated command can mark the key flag optional even when the wire contract requires a key.
+
+The client uses the operation's required marker and GET method to decide replay safety. Supplying a header alone does not change that classification.
+
+
+`zernio-node/src/v2/send-request.ts:147`
+
+```ts
+
+function prepareRequest({ connection, operation, input }: {
+  connection: V2Connection;
+  operation: OperationSpec;
+  input: RequestInput | undefined;
+}): PreparedRequest {
+  const url = `${connection.baseURL.replace(/\/+$/, '')}${resolvePath(operation.path, input?.path)}${queryString(input?.query)}`;
+  const headers = mergeHeaders([{ Accept: 'application/json' }, connection.headers, input?.headers]);
+  setHeader(headers, ['Authorization', `Bearer ${connection.apiKey()}`]);
+  const callerKey = input?.idempotencyKey ?? idempotencyKeyOf(input?.headers);
+  const idempotencyKey = callerKey ?? (operation.idempotencyRequired ? randomId() : undefined);
+  if (idempotencyKey !== undefined) setHeader(headers, ['Idempotency-Key', idempotencyKey]);
+  const init: RequestInit = { method: operation.method, headers };
+  if (input?.body !== undefined) {
+    setHeader(headers, ['Content-Type', 'application/json']);
+    init.body = JSON.stringify(input.body);
+  }
+  return {
+    url,
+    init,
+    replaySafe: operation.method === 'GET' || operation.idempotencyRequired === true,
+    binary: operation.binary === true,
+  };
+}
+```
+
+
+
+`zernio-node/src/v2/generated/operations.gen.ts:1097`
+
+```ts
+  sendMessage: { method: 'POST', path: '/messages', idempotencyRequired: true },
+```
+
 ## Reading order
 
 - [Bind each request to its workspace](markdown/00-overview.md)

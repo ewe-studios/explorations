@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/ads/campaign-results
+Security  bearerAuth
 Upload your results per campaign
 Sends your own daily numbers per campaign (qualified leads, sales, revenue...) so rules and reports can use them next to spend.
 Source  zernio-python/openapi.yaml:107495
@@ -45,6 +46,7 @@ body  application/json {rows: array of {date: string format="date", campaignId?:
 
 ```text
 GET /v1/ads/campaign-results
+Security  bearerAuth
 List your results per campaign
 Your results summed per campaign over a date range, one entry per campaign with every metric it has, for the ad accounts your key can see. Each day counts its newest uploaded value only, plus the events sent to `POST /v1/events` that are tied to the campaign (`sales`, `revenue`, `leads`, `qualified_leads`).
 Source  zernio-python/openapi.yaml:107561
@@ -66,6 +68,7 @@ query cursor?  string
 
 ```text
 GET /v1/ads/campaign-results/uploads/{uploadId}
+Security  bearerAuth
 Check a results upload
 How an upload was matched: rows matched and unmatched, and up to 100 unmatched rows with why (`no_campaign` or `ambiguous`).
 Source  zernio-python/openapi.yaml:107616
@@ -82,6 +85,7 @@ path uploadId  string
 
 ```text
 GET /v1/ads/campaign-results/totals
+Security  bearerAuth
 Get your results totals
 Each metric you send summed over a date range across every campaign of the ad accounts your key can see, or of the ones you name. Each day counts its newest uploaded value only, plus the events sent to `POST /v1/events` that are tied to a campaign.
 Source  zernio-python/openapi.yaml:107668
@@ -101,6 +105,7 @@ query adAccountIds?  string
 
 ```text
 GET /v1/ads/campaign-results/events
+Security  bearerAuth
 List the events that count as campaign results
 The names of the events sent to `POST /v1/events` that your team counts as campaign results. Only these are tied to a campaign when they arrive. Until you choose, they are `Purchase`, `Lead` and `QualifiedLead`.
 Source  zernio-python/openapi.yaml:107711
@@ -115,6 +120,7 @@ Source  zernio-python/openapi.yaml:107711
 
 ```text
 PUT /v1/ads/campaign-results/events
+Security  bearerAuth
 Choose the events that count as campaign results
 Sets which stored events are tied to a campaign when they arrive and add to its results.
 Source  zernio-python/openapi.yaml:107736
@@ -131,6 +137,7 @@ body  application/json {eventNames: array of string minLength=1 maxLength=100 ma
 
 ```text
 GET /v1/ads/campaign-results/tag-new-ads
+Security  bearerAuth
 Get the Tag new ads setting
 Whether new Meta and Google ads created through Zernio carry the Zernio ad tag (`zrn=<platform ad id>` on the landing URL) when the create request does not set `tracking.zernioTag`. Off until you turn it on.
 Source  zernio-python/openapi.yaml:107780
@@ -145,6 +152,7 @@ Source  zernio-python/openapi.yaml:107780
 
 ```text
 PUT /v1/ads/campaign-results/tag-new-ads
+Security  bearerAuth
 Turn Tag new ads on or off
 With `enabled: true`, every new Meta and Google ad created through `POST /v1/ads/create` carries `zrn=<platform ad id>` on its landing URL, so the conversions it brings are tied to its campaign. A request that sets `tracking.zernioTag` keeps its own choice.
 Source  zernio-python/openapi.yaml:107805
@@ -161,6 +169,7 @@ body  application/json {enabled: boolean}
 
 ```text
 GET /v1/ads/campaign-results/profit
+Security  bearerAuth
 Get your profit setting
 The margin and cost per order your team's profit metrics use. Both are `null` until you set them.
 Source  zernio-python/openapi.yaml:107843
@@ -175,6 +184,7 @@ Source  zernio-python/openapi.yaml:107843
 
 ```text
 PUT /v1/ads/campaign-results/profit
+Security  bearerAuth
 Set your margin and cost per order
 With a `marginPercent`, your team gets three built-in formulas, listed in `GET /v1/ads/campaign-results/metrics` and readable in `GET /v1/ads/campaign-results`, the Campaigns table and ad rules (`result:profit`), under every attribution model:
 Source  zernio-python/openapi.yaml:107864
@@ -191,6 +201,7 @@ body  application/json {marginPercent: ['number', 'null'] minimum=0 maximum=100,
 
 ```text
 GET /v1/ads/campaign-results/metrics
+Security  bearerAuth
 List your result metrics
 The metric keys your team has sent, with their label and kind, then the formulas: your own and the built-in ones (`cac_percent`, `cost_per_sale`, `cost_per_lead`, `cost_per_qualified_lead`, `lead_to_sale`, `qualified_rate`, `zernio_roas`).
 Source  zernio-python/openapi.yaml:107903
@@ -205,6 +216,7 @@ Source  zernio-python/openapi.yaml:107903
 
 ```text
 GET /v1/ads/campaign-results/conversion-actions
+Security  bearerAuth
 List Google conversion actions for formulas
 The Google Ads conversion actions on the ad accounts your key can see, sorted by name: each account's enabled actions, plus any action whose conversions Zernio already synced. Each `id` is the one in the `google_*_<id>` keys a formula reads (see `PUT /v1/ads/campaign-results/metrics/{key}`).
 Source  zernio-python/openapi.yaml:107933
@@ -219,6 +231,7 @@ Source  zernio-python/openapi.yaml:107933
 
 ```text
 PUT /v1/ads/campaign-results/metrics/{key}
+Security  bearerAuth
 Name a result metric or define a formula
 Sets a metric key's label and kind: `count` for things you count (leads, sales), `money` with its currency (revenue), `percent` or `ratio`.
 Source  zernio-python/openapi.yaml:107968
@@ -236,6 +249,7 @@ body  application/json {label: string maxLength=80, kind: string enum=["count", 
 
 ```text
 DELETE /v1/ads/campaign-results/metrics/{key}
+Security  bearerAuth
 Delete a formula
 Deletes a formula your team defined with `PUT /v1/ads/campaign-results/metrics/{key}`. It leaves the Campaigns table, reports and `GET /v1/ads/campaign-results`. Ad rules that read it get no value.
 Source  zernio-python/openapi.yaml:108014

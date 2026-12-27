@@ -9,7 +9,7 @@ The benchmark repository publishes a dated data set. It supplies context for ana
 - Revision · `124b0f199ac09b6fb56970da5533bddf9e4cd631`
 - Version or commit · 124b0f199ac0
 - Language · JSON and CSV
-- License · See LICENSE
+- License · Creative Commons Attribution 4.0 International
 
 ## Reader outcomes
 

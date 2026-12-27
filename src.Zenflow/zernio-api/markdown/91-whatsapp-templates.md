@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/whatsapp/template-library
+Security  bearerAuth
 Look up a library template
 Look up a single pre-approved Template Library template by its exact name, to introspect its structure before importing it.
 Source  zernio-python/openapi.yaml:93432

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/tools/validate/post-length
+Security  bearerAuth
 Validate character count
 Check weighted character count per platform and whether the text is within each platform's limit.
 Source  zernio-python/openapi.yaml:41199
@@ -40,6 +41,7 @@ body  application/json {text: string}
 
 ```text
 POST /v1/tools/validate/post
+Security  bearerAuth
 Validate post content
 Dry-run the full post validation pipeline without publishing. Catches issues like missing media for Instagram/TikTok/YouTube, hashtag limits, invalid thread formats, Facebook Reel requirements, and character limit violations.
 Source  zernio-python/openapi.yaml:41272
@@ -55,6 +57,7 @@ body  application/json {content?: string, platforms: array of {platform: string 
 
 ```text
 POST /v1/tools/validate/media
+Security  bearerAuth
 Validate media URL
 Check that a media URL is reachable and that its bytes are a real image, video or PDF, then return metadata (detected format, file size, dimensions) plus per-platform size limit comparisons.
 Source  zernio-python/openapi.yaml:41371
@@ -70,6 +73,7 @@ body  application/json {url: string format="uri"}
 
 ```text
 GET /v1/tools/validate/subreddit
+Security  bearerAuth
 Check subreddit existence
 Temporarily unavailable: Reddit has blocked third-party apps from its API, so this endpoint returns 503 `PLATFORM_DISABLED` until Reddit restores access. Reddit Ads is not affected.
 Source  zernio-python/openapi.yaml:41450

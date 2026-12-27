@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/commerce/store
+Security  bearerAuth
 Get a store
 Returns the connected store with its currency, country, time zone and the `capabilities` it supports, so an integration can tell up front which Commerce operations the store serves.
 Source  zernio-python/openapi.yaml:141519
@@ -43,6 +44,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/orders
+Security  bearerAuth
 List orders
 The store's orders in one format for every platform, with what an invoice needs. Needs orders.read.
 Source  zernio-python/openapi.yaml:141557
@@ -69,6 +71,7 @@ query number?  string
 
 ```text
 GET /v1/commerce/orders/{orderId}
+Security  bearerAuth
 Get an order
 One order with every line item, tax line and refund. Needs orders.read.
 Source  zernio-python/openapi.yaml:141691
@@ -88,6 +91,7 @@ query accountId  string
 
 ```text
 PATCH /v1/commerce/orders/{orderId}
+Security  bearerAuth
 Update an order's shipping address
 Replaces the order's shipping address, for a buyer who asks to fix it before the order ships. Needs orders.update. Items and quantities change through POST /v1/commerce/orders/{orderId}/edits.
 Source  zernio-python/openapi.yaml:141754
@@ -107,6 +111,7 @@ body  application/json {accountId: string, shippingAddress: {firstName?: ['strin
 
 ```text
 POST /v1/commerce/orders/{orderId}/refunds
+Security  bearerAuth
 Refund an order
 Refunds line items, shipping or an amount of money to the buyer's original payment methods. Needs orders.refund.
 Source  zernio-python/openapi.yaml:141837
@@ -128,6 +133,7 @@ body  application/json allOf(CommerceRefundRequest, {note?: string maxLength=100
 
 ```text
 POST /v1/commerce/orders/{orderId}/edits
+Security  bearerAuth
 Edit an order
 Adds products to an order and changes or removes its lines. Needs orders.edit.
 Source  zernio-python/openapi.yaml:141927
@@ -148,6 +154,7 @@ body  application/json {accountId: string, add?: array of {variantId: string, qu
 
 ```text
 POST /v1/commerce/orders/{orderId}/cancel
+Security  bearerAuth
 Cancel an order
 Cancels an order, by default refunding it to the original payment methods and restocking it. Needs orders.cancel.
 Source  zernio-python/openapi.yaml:142028
@@ -168,6 +175,7 @@ body  application/json {accountId: string, reason: string enum=["customer", "dec
 
 ```text
 POST /v1/commerce/draft-orders
+Security  bearerAuth
 Create a draft order
 Creates a draft order for a customer, for a replacement, a phone order or a custom quote. Needs draft_orders.write.
 Source  zernio-python/openapi.yaml:142108
@@ -187,6 +195,7 @@ body  application/json {accountId: string, customerId?: string, email?: string f
 
 ```text
 GET /v1/commerce/draft-orders/{draftOrderId}
+Security  bearerAuth
 Get a draft order
 One draft order with its status, checkout link and, once paid, the order it became. Needs draft_orders.read.
 Source  zernio-python/openapi.yaml:142223
@@ -206,6 +215,7 @@ query accountId  string
 
 ```text
 POST /v1/commerce/draft-orders/{draftOrderId}/invoice
+Security  bearerAuth
 Send a draft order invoice
 Emails the buyer the draft's checkout link. The draft becomes an order when they pay. Needs draft_orders.write.
 Source  zernio-python/openapi.yaml:142283
@@ -225,6 +235,7 @@ body  application/json {accountId: string, to?: string format="email", subject?:
 
 ```text
 GET /v1/commerce/customers
+Security  bearerAuth
 List customers
 The store's customers, most recently updated first. Needs customers.read.
 Source  zernio-python/openapi.yaml:142349
@@ -248,6 +259,7 @@ query search?  string
 
 ```text
 GET /v1/commerce/customers/{customerId}
+Security  bearerAuth
 Get a customer
 One customer with their order count, total spent and default address. Needs customers.read.
 Source  zernio-python/openapi.yaml:142439
@@ -267,6 +279,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/products
+Security  bearerAuth
 List products
 Lists the store's products with their variants, options and images.
 Source  zernio-python/openapi.yaml:142499
@@ -290,6 +303,7 @@ query collectionId?  string
 
 ```text
 POST /v1/commerce/products
+Security  bearerAuth
 Create a product
 Creates a product with its options and variants.
 Source  zernio-python/openapi.yaml:142540
@@ -308,6 +322,7 @@ body  application/json {accountId: string, title: string minLength=1, descriptio
 
 ```text
 POST /v1/commerce/products/state
+Security  bearerAuth
 Activate, deactivate, archive or delete products
 Applies one action to up to 50 products and reports each product's
 outcome, so one failure does not abort the rest. On Shopify,
@@ -328,6 +343,7 @@ body  application/json {accountId: string, productIds: array of string minItems=
 
 ```text
 GET /v1/commerce/products/{productId}
+Security  bearerAuth
 Get a product
 One product with all its variants, options and images. Needs products.read. 404 product_not_found when the id does not exist in the store.
 Source  zernio-python/openapi.yaml:142690
@@ -347,6 +363,7 @@ query accountId  string
 
 ```text
 PATCH /v1/commerce/products/{productId}
+Security  bearerAuth
 Update a product
 Partial-updates the product's own fields; at least one besides
 `accountId` is required. `tags` replaces the full list. Change prices
@@ -369,6 +386,7 @@ body  application/json {accountId: string, title?: string minLength=1, descripti
 
 ```text
 POST /v1/commerce/products/{productId}/price
+Security  bearerAuth
 Update variant prices
 Sets the price and/or compare-at price of the listed variants. Other
 variants are untouched. Amounts are in the store currency; send
@@ -390,6 +408,7 @@ body  application/json {accountId: string, variants: array of {id: string, price
 
 ```text
 GET /v1/commerce/collections
+Security  bearerAuth
 List collections
 Lists the store's product collections. Cursor-paginated like products.
 List a collection's products with `GET /v1/commerce/products?collectionId=...`.
@@ -412,6 +431,7 @@ query query?  string maxLength=500
 
 ```text
 POST /v1/commerce/collections
+Security  bearerAuth
 Create a collection
 Creates a collection, optionally with hand-picked products. On Shopify
 the collection starts unpublished from the online store; publish it
@@ -432,6 +452,7 @@ body  application/json {accountId: string, title: string minLength=1, descriptio
 
 ```text
 GET /v1/commerce/collections/{collectionId}
+Security  bearerAuth
 Get a collection
 One collection (a category on WooCommerce) with its image, sort order and product count. List its products with GET /v1/commerce/products?collectionId=. Needs collections.read.
 Source  zernio-python/openapi.yaml:142926
@@ -451,6 +472,7 @@ query accountId  string
 
 ```text
 PATCH /v1/commerce/collections/{collectionId}
+Security  bearerAuth
 Update a collection
 Partial update; at least one field besides accountId is required. Change membership with POST /v1/commerce/collections/{collectionId}/products.
 Source  zernio-python/openapi.yaml:142955
@@ -470,6 +492,7 @@ body  application/json {accountId: string, title?: string minLength=1, descripti
 
 ```text
 DELETE /v1/commerce/collections/{collectionId}
+Security  bearerAuth
 Delete a collection
 Deletes the collection. Its products are not affected.
 Source  zernio-python/openapi.yaml:143007
@@ -489,6 +512,7 @@ query accountId  string
 
 ```text
 POST /v1/commerce/collections/{collectionId}/products
+Security  bearerAuth
 Add or remove products in a collection
 Adds and/or removes hand-picked products. Products a collection
 includes through its own rules are not affected. `pending` is true
@@ -511,6 +535,7 @@ body  application/json {accountId: string, add?: array of string maxItems=250, r
 
 ```text
 POST /v1/commerce/products/{productId}/variants
+Security  bearerAuth
 Add variants
 Adds variants to a product. Each variant names a value for every product option (create options first with POST .../options). A product's placeholder default variant is replaced when real ones arrive.
 Source  zernio-python/openapi.yaml:143086
@@ -530,6 +555,7 @@ body  application/json {accountId: string, variants: array of {sku?: string, pri
 
 ```text
 DELETE /v1/commerce/products/{productId}/variants
+Security  bearerAuth
 Delete variants
 Deletes the variants in `variantIds` (comma-separated, up to 100) and returns the updated product. A product keeps at least one variant, so deleting every variant is refused by the platform. Needs products.variants.
 Source  zernio-python/openapi.yaml:143149
@@ -550,6 +576,7 @@ query variantIds  string
 
 ```text
 POST /v1/commerce/products/{productId}/options
+Security  bearerAuth
 Add options
 Adds option axes (e.g. Size, Color) and their values. With createVariants true the platform creates a variant for every new combination; otherwise existing variants take the first value.
 Source  zernio-python/openapi.yaml:143181
@@ -569,6 +596,7 @@ body  application/json {accountId: string, options: array of {name: string, valu
 
 ```text
 DELETE /v1/commerce/products/{productId}/options
+Security  bearerAuth
 Delete options
 Deletes options by name, with the variants that depended on them.
 Source  zernio-python/openapi.yaml:143230
@@ -589,6 +617,7 @@ query names  string
 
 ```text
 POST /v1/commerce/products/{productId}/images
+Security  bearerAuth
 Add images
 Adds images from public URLs. The platform fetches them, so they can appear on the product a few seconds after the call returns.
 Source  zernio-python/openapi.yaml:143263
@@ -608,6 +637,7 @@ body  application/json {accountId: string, images: array of {url: string format=
 
 ```text
 DELETE /v1/commerce/products/{productId}/images
+Security  bearerAuth
 Remove images
 Removes images from the product by image id (the `id` on each image). The file stays in the store's media library. Needs the products.images_remove capability.
 Source  zernio-python/openapi.yaml:143311
@@ -628,6 +658,7 @@ query imageIds  string
 
 ```text
 POST /v1/commerce/products/{productId}/images/reorder
+Security  bearerAuth
 Reorder images
 Puts the product's images in the given order; the first becomes the featured image. `pending` is true while the platform finishes in the background.
 Source  zernio-python/openapi.yaml:143344
@@ -647,6 +678,7 @@ body  application/json {accountId: string, imageIds: array of string minItems=1 
 
 ```text
 POST /v1/commerce/products/{productId}/duplicate
+Security  bearerAuth
 Duplicate a product
 Copies a product with its options, variants and (by default) images. The copy starts as a draft.
 Source  zernio-python/openapi.yaml:143385
@@ -666,6 +698,7 @@ body  application/json {accountId: string, title: string minLength=1, status?: s
 
 ```text
 GET /v1/commerce/products/{productId}/metafields
+Security  bearerAuth
 List product metafields
 The product's custom fields (metafields on Shopify, public meta on WooCommerce) as namespace, key, type and value. Needs metafields.read.
 Source  zernio-python/openapi.yaml:143428
@@ -685,6 +718,7 @@ query accountId  string
 
 ```text
 PUT /v1/commerce/products/{productId}/metafields
+Security  bearerAuth
 Set product metafields
 Creates or updates custom fields by namespace and key.
 Source  zernio-python/openapi.yaml:143457
@@ -704,6 +738,7 @@ body  application/json {accountId: string, metafields: array of CommerceMetafiel
 
 ```text
 DELETE /v1/commerce/products/{productId}/metafields
+Security  bearerAuth
 Delete product metafields
 Deletes the product custom fields named in `keys` (comma-separated `namespace.key`, up to 25) and returns how many were deleted. Needs metafields.write.
 Source  zernio-python/openapi.yaml:143500
@@ -724,6 +759,7 @@ query keys  string
 
 ```text
 POST /v1/commerce/products/{productId}/channels
+Security  bearerAuth
 Publish or unpublish a product
 Publishes to and/or unpublishes from sales channels (the online store, Shop, POS and others). List channels with GET /v1/commerce/channels.
 Source  zernio-python/openapi.yaml:143532
@@ -743,6 +779,7 @@ body  application/json {accountId: string, publish?: array of string maxItems=20
 
 ```text
 GET /v1/commerce/collections/{collectionId}/metafields
+Security  bearerAuth
 List collection metafields
 The collection's metafields as namespace, key, type and value. Needs collections.metafields: WooCommerce keeps custom fields on products only and answers 400 platform_not_supported.
 Source  zernio-python/openapi.yaml:143576
@@ -762,6 +799,7 @@ query accountId  string
 
 ```text
 PUT /v1/commerce/collections/{collectionId}/metafields
+Security  bearerAuth
 Set collection metafields
 Creates or updates custom fields by namespace and key. Needs collections.metafields: WooCommerce keeps custom fields on products only and answers 400 platform_not_supported.
 Source  zernio-python/openapi.yaml:143605
@@ -781,6 +819,7 @@ body  application/json {accountId: string, metafields: array of CommerceMetafiel
 
 ```text
 DELETE /v1/commerce/collections/{collectionId}/metafields
+Security  bearerAuth
 Delete collection metafields
 Deletes the collection metafields named in `keys` (comma-separated `namespace.key`, up to 25). Needs collections.metafields: WooCommerce answers 400 platform_not_supported.
 Source  zernio-python/openapi.yaml:143648
@@ -801,6 +840,7 @@ query keys  string
 
 ```text
 POST /v1/commerce/collections/{collectionId}/channels
+Security  bearerAuth
 Publish or unpublish a collection
 Publishes to and/or unpublishes from sales channels (the online store, Shop, POS and others). List channels with GET /v1/commerce/channels.
 Source  zernio-python/openapi.yaml:143680
@@ -820,6 +860,7 @@ body  application/json {accountId: string, publish?: array of string maxItems=20
 
 ```text
 POST /v1/commerce/products/tags
+Security  bearerAuth
 Add or remove tags in bulk
 Adds and/or removes tags on up to 50 products and reports each product's outcome.
 Source  zernio-python/openapi.yaml:143724
@@ -838,6 +879,7 @@ body  application/json {accountId: string, productIds: array of string minItems=
 
 ```text
 POST /v1/commerce/collections/{collectionId}/reorder
+Security  bearerAuth
 Reorder products in a collection
 Moves products to new 0-based positions. Only for collections sorted `manual`.
 Source  zernio-python/openapi.yaml:143772
@@ -857,6 +899,7 @@ body  application/json {accountId: string, moves: array of {productId: string, p
 
 ```text
 GET /v1/commerce/pages
+Security  bearerAuth
 List pages
 The store's content pages (Shopify online store pages, WordPress pages), cursor-paginated with `limit`, `cursor` and an optional `query`. Needs pages.read.
 Source  zernio-python/openapi.yaml:143822
@@ -878,6 +921,7 @@ query query?  string maxLength=500
 
 ```text
 POST /v1/commerce/pages
+Security  bearerAuth
 Create a page
 Creates a content page from `title`, optional `handle`, `bodyHtml` and `isPublished`, and returns it with status 201. Needs pages.write.
 Source  zernio-python/openapi.yaml:143854
@@ -896,6 +940,7 @@ body  application/json {accountId: string, title: string minLength=1, handle?: s
 
 ```text
 GET /v1/commerce/pages/{pageId}
+Security  bearerAuth
 Get a page
 One content page with its body. Needs pages.read.
 Source  zernio-python/openapi.yaml:143895
@@ -915,6 +960,7 @@ query accountId  string
 
 ```text
 PATCH /v1/commerce/pages/{pageId}
+Security  bearerAuth
 Update a page
 Updates the fields you pass (`title`, `handle`, `bodyHtml`, `isPublished`) and returns the page. Needs pages.write.
 Source  zernio-python/openapi.yaml:143924
@@ -934,6 +980,7 @@ body  application/json {accountId: string, title?: string minLength=1, handle?: 
 
 ```text
 DELETE /v1/commerce/pages/{pageId}
+Security  bearerAuth
 Delete a page
 Deletes the page from the store. This cannot be undone. Needs pages.write.
 Source  zernio-python/openapi.yaml:143965
@@ -953,6 +1000,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/locations
+Security  bearerAuth
 List locations
 The store's stock locations (warehouses, shops).
 Source  zernio-python/openapi.yaml:143997
@@ -971,6 +1019,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/inventory
+Security  bearerAuth
 Get a product's stock
 Stock per variant and location: available, on hand, committed to orders and incoming.
 Source  zernio-python/openapi.yaml:144028
@@ -990,6 +1039,7 @@ query productId  string
 
 ```text
 POST /v1/commerce/products/{productId}/inventory
+Security  bearerAuth
 Set or adjust stock
 `set` makes `quantity` the new available count; `adjust` adds `quantity` (negative to subtract). The variant must be stocked at the location. Answers the product's stock after the change.
 Source  zernio-python/openapi.yaml:144060
@@ -1009,6 +1059,7 @@ body  application/json {accountId: string, mode?: string enum=["set", "adjust"] 
 
 ```text
 GET /v1/commerce/channels
+Security  bearerAuth
 List sales channels
 Where products and collections can be published: the online store, Shop, POS and installed channel apps.
 Source  zernio-python/openapi.yaml:144112
@@ -1027,6 +1078,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/discounts
+Security  bearerAuth
 List discounts
 The store's discounts (Shopify code and automatic discounts, WooCommerce coupons), cursor-paginated with `limit`, `cursor` and an optional `query`. Each discount lists its first 10 codes; `codeCount` has the total. Needs discounts.read.
 Source  zernio-python/openapi.yaml:144143
@@ -1048,6 +1100,7 @@ query query?  string maxLength=500
 
 ```text
 POST /v1/commerce/discounts
+Security  bearerAuth
 Create a discount
 Creates a code discount (buyers enter a code) or an automatic one (applied at checkout), as a percentage, a fixed amount or free shipping. It applies to every product unless productIds or collectionIds narrow it.
 Source  zernio-python/openapi.yaml:144175
@@ -1066,6 +1119,7 @@ body  application/json {accountId: string, title: string minLength=1, method: st
 
 ```text
 GET /v1/commerce/discounts/{discountId}
+Security  bearerAuth
 Get a discount
 One discount with its value, targets, minimum, usage and schedule. Needs discounts.read.
 Source  zernio-python/openapi.yaml:144231
@@ -1085,6 +1139,7 @@ query accountId  string
 
 ```text
 PATCH /v1/commerce/discounts/{discountId}
+Security  bearerAuth
 Update a discount
 Changes a percentage, fixed-amount or free-shipping discount. Buy-X-get-Y and app discounts are read-only here.
 Source  zernio-python/openapi.yaml:144260
@@ -1104,6 +1159,7 @@ body  application/json {accountId: string, title?: string, code?: string, percen
 
 ```text
 DELETE /v1/commerce/discounts/{discountId}
+Security  bearerAuth
 Delete a discount
 Deletes the discount; its codes stop working at checkout. This cannot be undone. Needs discounts.write.
 Source  zernio-python/openapi.yaml:144309
@@ -1123,6 +1179,7 @@ query accountId  string
 
 ```text
 POST /v1/commerce/discounts/{discountId}/state
+Security  bearerAuth
 Activate or deactivate a discount
 Deactivating ends the discount now; activating starts it now.
 Source  zernio-python/openapi.yaml:144341
@@ -1142,6 +1199,7 @@ body  application/json {accountId: string, active: boolean}
 
 ```text
 POST /v1/commerce/discounts/{discountId}/codes
+Security  bearerAuth
 Add codes to a discount
 Adds up to 250 more codes to a code discount, for example one per influencer. The platform adds them in the background. Needs discounts.codes, which WooCommerce stores do not have.
 Source  zernio-python/openapi.yaml:144382
@@ -1161,6 +1219,7 @@ body  application/json {accountId: string, codes: array of string minItems=1 max
 
 ```text
 GET /v1/commerce/redirects
+Security  bearerAuth
 List URL redirects
 The store's URL redirects (old path to new target), cursor-paginated with `limit`, `cursor` and an optional `query` on the path. Shopify only. Needs navigation.read.
 Source  zernio-python/openapi.yaml:144423
@@ -1182,6 +1241,7 @@ query query?  string maxLength=500
 
 ```text
 POST /v1/commerce/redirects
+Security  bearerAuth
 Create a URL redirect
 Creates a redirect from `path` (starting with `/`) to `target` (a path or a full URL) and returns it with status 201. Shopify only. Needs navigation.write.
 Source  zernio-python/openapi.yaml:144455
@@ -1200,6 +1260,7 @@ body  application/json {accountId: string, path: string, target: string}
 
 ```text
 PATCH /v1/commerce/redirects/{redirectId}
+Security  bearerAuth
 Update a URL redirect
 Changes the redirect's `path` and/or `target`. Shopify only. Needs navigation.write.
 Source  zernio-python/openapi.yaml:144494
@@ -1219,6 +1280,7 @@ body  application/json {accountId: string, path?: string, target?: string}
 
 ```text
 DELETE /v1/commerce/redirects/{redirectId}
+Security  bearerAuth
 Delete a URL redirect
 Deletes the redirect; the old path answers 404 again. Shopify only. Needs navigation.write.
 Source  zernio-python/openapi.yaml:144533
@@ -1238,6 +1300,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/menus
+Security  bearerAuth
 List navigation menus
 The store's navigation menus with their items. Shopify only. Needs navigation.read.
 Source  zernio-python/openapi.yaml:144565
@@ -1256,6 +1319,7 @@ query accountId  string
 
 ```text
 POST /v1/commerce/menus
+Security  bearerAuth
 Create a navigation menu
 Creates a navigation menu from `title`, `handle` and up to 100 `items`, and returns it with status 201. Shopify only. Needs navigation.write.
 Source  zernio-python/openapi.yaml:144593
@@ -1274,6 +1338,7 @@ body  application/json {accountId: string, title: string, handle: string, items:
 
 ```text
 GET /v1/commerce/menus/{menuId}
+Security  bearerAuth
 Get a navigation menu
 One navigation menu with its nested items. Shopify only. Needs navigation.read.
 Source  zernio-python/openapi.yaml:144636
@@ -1293,6 +1358,7 @@ query accountId  string
 
 ```text
 PUT /v1/commerce/menus/{menuId}
+Security  bearerAuth
 Replace a navigation menu
 Replaces the title and the whole item tree.
 Source  zernio-python/openapi.yaml:144665
@@ -1312,6 +1378,7 @@ body  application/json {accountId: string, title: string, handle?: string, items
 
 ```text
 DELETE /v1/commerce/menus/{menuId}
+Security  bearerAuth
 Delete a navigation menu
 Deletes the navigation menu. Shopify only. Needs navigation.write.
 Source  zernio-python/openapi.yaml:144709
@@ -1331,6 +1398,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/metaobject-definitions
+Security  bearerAuth
 List metaobject definitions
 The custom content types defined on the store and their fields.
 Source  zernio-python/openapi.yaml:144741
@@ -1349,6 +1417,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/metaobjects
+Security  bearerAuth
 List metaobjects of a type
 The metaobjects of one `type` (a definition handle from GET /v1/commerce/metaobject-definitions), cursor-paginated with `limit` and `cursor`. Shopify only. Needs metaobjects.read.
 Source  zernio-python/openapi.yaml:144772
@@ -1370,6 +1439,7 @@ query cursor?  string
 
 ```text
 POST /v1/commerce/metaobjects
+Security  bearerAuth
 Create a metaobject
 Creates a metaobject of `type` with its `fields` (key and string value, up to 100) and an optional `handle`, and returns it with status 201. Shopify only. Needs metaobjects.write.
 Source  zernio-python/openapi.yaml:144804
@@ -1388,6 +1458,7 @@ body  application/json {accountId: string, type: string, handle?: string, fields
 
 ```text
 GET /v1/commerce/metaobjects/{metaobjectId}
+Security  bearerAuth
 Get a metaobject
 One metaobject with its fields. Shopify only. Needs metaobjects.read.
 Source  zernio-python/openapi.yaml:144853
@@ -1407,6 +1478,7 @@ query accountId  string
 
 ```text
 PATCH /v1/commerce/metaobjects/{metaobjectId}
+Security  bearerAuth
 Update a metaobject
 Sets the given field values; fields left out keep theirs.
 Source  zernio-python/openapi.yaml:144882
@@ -1426,6 +1498,7 @@ body  application/json {accountId: string, handle?: string, fields: array of {ke
 
 ```text
 DELETE /v1/commerce/metaobjects/{metaobjectId}
+Security  bearerAuth
 Delete a metaobject
 Deletes the metaobject. References to it from metafields stop resolving. Shopify only. Needs metaobjects.write.
 Source  zernio-python/openapi.yaml:144931
@@ -1445,6 +1518,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/markets
+Security  bearerAuth
 List markets
 The regions the store sells to, each with its own currency and pricing.
 Source  zernio-python/openapi.yaml:144963
@@ -1463,6 +1537,7 @@ query accountId  string
 
 ```text
 GET /v1/commerce/price-lists
+Security  bearerAuth
 List price lists
 Price lists hold fixed prices per variant for a market.
 Source  zernio-python/openapi.yaml:144994
@@ -1481,6 +1556,7 @@ query accountId  string
 
 ```text
 PUT /v1/commerce/price-lists/{priceListId}/prices
+Security  bearerAuth
 Set fixed prices
 Sets fixed prices for variants in the price list's currency, overriding the converted price in that market.
 Source  zernio-python/openapi.yaml:145025
@@ -1500,6 +1576,7 @@ body  application/json {accountId: string, prices: array of {variantId: string, 
 
 ```text
 DELETE /v1/commerce/price-lists/{priceListId}/prices
+Security  bearerAuth
 Remove fixed prices
 The variants go back to the market's converted price.
 Source  zernio-python/openapi.yaml:145075
@@ -1520,6 +1597,7 @@ query variantIds  string
 
 ```text
 PUT /v1/commerce/marketing-activities
+Security  bearerAuth
 Record a marketing activity
 Creates or updates (by `remoteId`) an activity in the store's Marketing section, so the merchant sees a post, ad or message you ran for them, with its link and UTM parameters for attribution. Use your own id (for example the Zernio post or ad id) as `remoteId`.
 Source  zernio-python/openapi.yaml:145109
@@ -1538,6 +1616,7 @@ body  application/json {accountId: string, remoteId: string maxLength=255, title
 
 ```text
 DELETE /v1/commerce/marketing-activities/{remoteId}
+Security  bearerAuth
 Delete a marketing activity
 Deletes the marketing activity you created with PUT /v1/commerce/marketing-activities, identified by the `remoteId` you gave it. Shopify only. Needs marketing.write.
 Source  zernio-python/openapi.yaml:145174
@@ -1557,6 +1636,7 @@ query accountId  string
 
 ```text
 POST /v1/commerce/marketing-activities/{remoteId}/engagements
+Security  bearerAuth
 Report daily engagement
 Reports one day's numbers for an activity (UTC day), shown next to it in the store's Marketing section.
 Source  zernio-python/openapi.yaml:145206
@@ -1576,6 +1656,7 @@ body  application/json {accountId: string, date: string format="date", impressio
 
 ```text
 GET /v1/commerce/catalog-syncs
+Security  bearerAuth
 List catalog syncs
 The ad-platform catalogs this store is kept in sync with.
 Source  zernio-python/openapi.yaml:145255
@@ -1593,6 +1674,7 @@ query accountId  string
 
 ```text
 POST /v1/commerce/catalog-syncs
+Security  bearerAuth
 Sync a store into a Meta catalog
 Keeps a Meta product catalog in sync with the store, for catalog ads (`goal: catalog_sales`) and Shops.
 Source  zernio-python/openapi.yaml:145284
@@ -1611,6 +1693,7 @@ body  application/json {accountId: string, catalogAccountId: string, catalogId: 
 
 ```text
 GET /v1/commerce/catalog-syncs/{syncId}
+Security  bearerAuth
 Get a catalog sync
 One catalog sync with the status and counts of its last run (`itemsSent`, `itemsSkipped`, `itemsDeleted`, `lastError`). Poll it after POST /v1/commerce/catalog-syncs/{syncId}/run to follow a run.
 Source  zernio-python/openapi.yaml:145342
@@ -1628,6 +1711,7 @@ path syncId  string
 
 ```text
 DELETE /v1/commerce/catalog-syncs/{syncId}
+Security  bearerAuth
 Stop a catalog sync
 Stops syncing. Items already in the catalog stay there.
 Source  zernio-python/openapi.yaml:145369
@@ -1645,6 +1729,7 @@ path syncId  string
 
 ```text
 POST /v1/commerce/catalog-syncs/{syncId}/run
+Security  bearerAuth
 Run a catalog sync now
 Queues a full run. Poll GET /v1/commerce/catalog-syncs/{syncId} for the outcome.
 Source  zernio-python/openapi.yaml:145399

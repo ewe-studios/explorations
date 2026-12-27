@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/contacts
+Security  bearerAuth
 List contacts
 List and search contacts for a profile. Supports filtering by tags, platform, subscription status, and text search on name, email and company.
 Source  zernio-python/openapi.yaml:100195
@@ -50,6 +51,7 @@ query skip?  integer default=0
 
 ```text
 POST /v1/contacts
+Security  bearerAuth
 Create contact
 Create a new contact. Optionally create a platform channel in the same request by providing accountId, platform, and platformIdentifier.
 Source  zernio-python/openapi.yaml:100261
@@ -67,6 +69,7 @@ body  application/json {profileId: string, name: string, email?: string, company
 
 ```text
 GET /v1/contacts/groups
+Security  bearerAuth
 List contact groups
 Lists the groups of a Google or Microsoft account's address book, read live from the provider: Google contact labels, and Outlook contact folders and categories. The account needs the contacts area.
 Source  zernio-python/openapi.yaml:100326
@@ -85,6 +88,7 @@ query accountId  string
 
 ```text
 GET /v1/contacts/autocomplete
+Security  bearerAuth
 Search people
 Finds people for an address field, read live from a Google or Microsoft account. Nothing is stored.
 Source  zernio-python/openapi.yaml:100373
@@ -105,6 +109,7 @@ query limit?  integer default=10 minimum=1 maximum=50
 
 ```text
 GET /v1/contacts/{contactId}
+Security  bearerAuth
 Get contact
 Returns a contact with all associated messaging channels.
 Source  zernio-python/openapi.yaml:100433
@@ -122,6 +127,7 @@ path contactId  string
 
 ```text
 PATCH /v1/contacts/{contactId}
+Security  bearerAuth
 Update contact
 Update one or more fields on a contact. Only provided fields are changed.
 Source  zernio-python/openapi.yaml:100491
@@ -140,6 +146,7 @@ body?  application/json {name?: string, email?: string, company?: string, avatar
 
 ```text
 DELETE /v1/contacts/{contactId}
+Security  bearerAuth
 Delete contact
 Permanently deletes a contact and all associated channels.
 Source  zernio-python/openapi.yaml:100542
@@ -157,6 +164,7 @@ path contactId  string
 
 ```text
 GET /v1/contacts/{contactId}/channels
+Security  bearerAuth
 List channels for a contact
 Returns all messaging channels linked to a contact (e.g. Instagram DM, Telegram, WhatsApp).
 Source  zernio-python/openapi.yaml:100561
@@ -174,6 +182,7 @@ path contactId  string
 
 ```text
 POST /v1/contacts/bulk
+Security  bearerAuth
 Bulk create contacts
 Import up to 1000 contacts at a time. Skips duplicates, merging any new tags onto the existing contact.
 Source  zernio-python/openapi.yaml:100601

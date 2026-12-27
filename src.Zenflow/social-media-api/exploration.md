@@ -3,7 +3,7 @@ location: /Volumes/MacSSD/GitSources/src.Zernio/social-media-api
 repository: git@github.com:zernio-dev/social-media-api.git
 explored_at: 2026-12-26T15:56:32+00:00
 revision: 4bcefe0164a5381ce64c6830b1480fb7915a1a7a
-language: Markdown
+language: TypeScript
 ---
 
 # social-media-api · Recognize the compatibility interface
@@ -113,6 +113,6 @@ flowchart TD
 
 ## Source snapshot
 
-`4bcefe0164a5381ce64c6830b1480fb7915a1a7a` · Markdown · MIT License
+`4bcefe0164a5381ce64c6830b1480fb7915a1a7a` · TypeScript · MIT License
 
 The source contains 12 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/social-media-api`.

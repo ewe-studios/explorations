@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/{adId}/tracking-tags
+Security  bearerAuth
 Get ad tracking tags
 Shows the tracking parameters added to an ad's click URLs, such as UTM tags (not pixels).
 Source  zernio-python/openapi.yaml:114621
@@ -43,6 +44,7 @@ path adId  string
 
 ```text
 PATCH /v1/ads/{adId}/tracking-tags
+Security  bearerAuth
 Set ad tracking tags
 Sets the tracking parameters added to an ad's click URLs, such as UTM tags, without rebuilding the rest of the ad.
 Source  zernio-python/openapi.yaml:114668
@@ -69,6 +71,7 @@ body  application/json {stage?: boolean, urlTags?: array of {key: string, value:
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags
+Security  bearerAuth
 List tracking tags
 Lists the pixels and other measurement tags an ads account can see, so you can inspect or install them.
 Source  zernio-python/openapi.yaml:139227
@@ -90,6 +93,7 @@ query adAccountId?  string
 
 ```text
 POST /v1/accounts/{accountId}/tracking-tags
+Security  bearerAuth
 Create a tracking tag
 Creates a measurement pixel on an ad account and returns the snippet to install on your site.
 Source  zernio-python/openapi.yaml:139308
@@ -112,6 +116,7 @@ body  application/json {adAccountId: string, name: string minLength=1 maxLength=
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}
+Security  bearerAuth
 Get a tracking tag
 Shows one pixel or measurement tag in full, including its install snippet, when it last fired and its conversion events.
 Source  zernio-python/openapi.yaml:139432
@@ -134,6 +139,7 @@ query adAccountId?  string
 
 ```text
 PATCH /v1/accounts/{accountId}/tracking-tags/{tagId}
+Security  bearerAuth
 Update a tracking tag
 Changes a pixel's settings, such as its name or automatic matching, on platforms that allow edits.
 Source  zernio-python/openapi.yaml:139507
@@ -156,6 +162,7 @@ body  application/json {adAccountId?: string, name?: string minLength=1 maxLengt
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/shared-accounts
+Security  bearerAuth
 List accounts it is shared with
 Lists the other ad accounts a pixel is shared with.
 Source  zernio-python/openapi.yaml:139623
@@ -177,6 +184,7 @@ path tagId  string
 
 ```text
 POST /v1/accounts/{accountId}/tracking-tags/{tagId}/shared-accounts
+Security  bearerAuth
 Share with an ad account
 Shares a pixel with another ad account so its campaigns and audiences can use it. Meta, LinkedIn and TikTok; other platforms return 501.
 Source  zernio-python/openapi.yaml:139669
@@ -199,6 +207,7 @@ body  application/json {adAccountId: string}
 
 ```text
 DELETE /v1/accounts/{accountId}/tracking-tags/{tagId}/shared-accounts
+Security  bearerAuth
 Stop sharing with an account
 Stops sharing a pixel with an ad account.
 Source  zernio-python/openapi.yaml:139730
@@ -221,6 +230,7 @@ query adAccountId?  string
 
 ```text
 POST /v1/accounts/{accountId}/tracking-tags/{tagId}/install
+Security  bearerAuth
 Install on a Shopify, WordPress, Wix or Webflow site
 Installs a pixel on a connected Shopify store or WordPress, Wix or Webflow site, so store visits and purchases are reported without editing the theme.
 Source  zernio-python/openapi.yaml:139769
@@ -244,6 +254,7 @@ body  application/json {storeAccountId: string, adAccountId?: string, sidebarId?
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/install
+Security  bearerAuth
 Get store install status
 Shows whether a tracking tag is installed on your Shopify store or WordPress, Wix or Webflow site, and whether a WordPress install would be blocked.
 Source  zernio-python/openapi.yaml:139981
@@ -266,6 +277,7 @@ query adAccountId?  string
 
 ```text
 DELETE /v1/accounts/{accountId}/tracking-tags/{tagId}/install
+Security  bearerAuth
 Remove from a Shopify, WordPress, Wix or Webflow site
 Removes a tracking tag from your Shopify store or WordPress, Wix or Webflow site, leaving other platforms' tags and hand-added pixel code in place.
 Source  zernio-python/openapi.yaml:140066
@@ -288,6 +300,7 @@ query adAccountId?  string
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/events
+Security  bearerAuth
 List conversion events
 Lists the conversion events tied to a tracking tag, such as Google conversion actions or Meta custom conversions.
 Source  zernio-python/openapi.yaml:140124
@@ -309,6 +322,7 @@ query adAccountId?  string
 
 ```text
 POST /v1/accounts/{accountId}/tracking-tags/{tagId}/events
+Security  bearerAuth
 Create a conversion event
 Creates a conversion event on a tracking tag, such as a purchase or lead, so ads can measure and optimise toward it.
 Source  zernio-python/openapi.yaml:140214
@@ -330,6 +344,7 @@ body  application/json allOf(TrackingTagEventInput, object)
 
 ```text
 PATCH /v1/accounts/{accountId}/tracking-tags/{tagId}/events/{eventId}
+Security  bearerAuth
 Update a conversion event
 Changes a conversion event's settings, such as its name or default value, where the platform allows edits.
 Source  zernio-python/openapi.yaml:140335
@@ -352,6 +367,7 @@ body  application/json TrackingTagEventInput
 
 ```text
 DELETE /v1/accounts/{accountId}/tracking-tags/{tagId}/events/{eventId}
+Security  bearerAuth
 Delete a conversion event
 Removes a conversion event from a tracking tag, or archives or disables it on platforms that have no hard delete.
 Source  zernio-python/openapi.yaml:140400
@@ -374,6 +390,7 @@ query adAccountId?  string
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/users
+Security  bearerAuth
 List tag users
 Lists the people and system users in the owning Meta business who have access to a pixel.
 Source  zernio-python/openapi.yaml:140465
@@ -394,6 +411,7 @@ path tagId  string
 
 ```text
 POST /v1/accounts/{accountId}/tracking-tags/{tagId}/users
+Security  bearerAuth
 Assign a user to a tag
 Gives a person in the owning Meta business access to a pixel, or replaces the tasks they already have on it.
 Source  zernio-python/openapi.yaml:140507
@@ -415,6 +433,7 @@ body  application/json {userId: string, tasks: array of string minItems=1 maxIte
 
 ```text
 DELETE /v1/accounts/{accountId}/tracking-tags/{tagId}/users/{userId}
+Security  bearerAuth
 Remove a user from a tag
 Removes a user's access to the tag, on platforms whose API allows it.
 Source  zernio-python/openapi.yaml:140559
@@ -436,6 +455,7 @@ path userId  string
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/partners
+Security  bearerAuth
 List partner businesses of a tag
 Lists the partner businesses a Meta pixel is shared with (read-only, sharing with new partners is not supported).
 Source  zernio-python/openapi.yaml:140598
@@ -456,6 +476,7 @@ path tagId  string
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/diagnostics
+Security  bearerAuth
 Get tag diagnostics
 Shows Meta's health checks for a pixel, such as events missing parameters or product ids that do not match your catalogs.
 Source  zernio-python/openapi.yaml:140640
@@ -477,6 +498,7 @@ path tagId  string
 
 ```text
 GET /v1/accounts/{accountId}/tracking-tags/{tagId}/stats
+Security  bearerAuth
 Get aggregated event stats
 Shows event counts or health for a tracking tag so you can confirm it is firing, where the platform reports them.
 Source  zernio-python/openapi.yaml:140682

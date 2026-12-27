@@ -76,6 +76,10 @@ export const V2_SPEC_VERSION = "2.20261207.113158";
 export const operations: OperationSpec[] = [
 ```
 
+## Find the executable handler
+
+See [version selection, authentication and all version 1 flags](21-dispatch.md). The legacy alias table alone does not determine which handler runs.
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernflow](../../zernflow/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

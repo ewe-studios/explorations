@@ -1,6 +1,6 @@
 # Commands · queues:delete-queues to tracking:get-tag-diagnostics
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -25,7 +25,7 @@ Delete every queue of a profile, keeping their posts at their times
 zernio-cli/src/commands/operations.gen.ts:806
 positional profileId
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## queues:get
@@ -60,7 +60,7 @@ zernio-cli/src/commands/operations.gen.ts:809
 positional profileId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## queues:list-slots
@@ -279,7 +279,7 @@ zernio-cli/src/commands/operations.gen.ts:826
 --platform?  string in query
 --recommendation?  string in query Facebook reviews that recommend the page, or not. Leaves out Google reviews.
 --include?  string in query total adds pagination.total with the filters of the list, counted on the first page and carried by the cursor. summary adds the rating counts of the scope, on the first page only.
-Paged result
+Paged result  --all
 ```
 
 ## reviews:reply
@@ -417,7 +417,7 @@ zernio-cli/src/commands/operations.gen.ts:837
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --accountId  string in query The SMS number account. A sender ID has no list.
-Paged result
+Paged result  --all
 ```
 
 ## sms:list-registrations
@@ -511,7 +511,7 @@ zernio-cli/src/commands/operations.gen.ts:845
 --context?  json in body
 --maxCostUsd?  number in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## support:get-run
@@ -534,7 +534,7 @@ zernio-cli/src/commands/operations.gen.ts:847
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --threadId  string in query
-Paged result
+Paged result  --all
 ```
 
 ## team:list-members
@@ -546,7 +546,7 @@ List the members of the team
 zernio-cli/src/commands/operations.gen.ts:848
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## tracking:assign-tag-user
@@ -585,7 +585,7 @@ zernio-cli/src/commands/operations.gen.ts:850
 --viewThroughLookbackWindowDays?  number in body
 --primaryForGoal?  boolean in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:create-conversion-adjustments
@@ -611,7 +611,7 @@ zernio-cli/src/commands/operations.gen.ts:852
 --idempotency-key?  string in header
 --url  string in body The website, like https://example.com; its homepage is scanned.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:create-conversion-audit-monitor
@@ -670,7 +670,7 @@ zernio-cli/src/commands/operations.gen.ts:856
 --name  string in body
 --conversionActionIds  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:create-destination
@@ -695,7 +695,7 @@ zernio-cli/src/commands/operations.gen.ts:857
 --primaryForGoal?  boolean in body Google only.
 --value?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:create-events
@@ -713,7 +713,7 @@ zernio-cli/src/commands/operations.gen.ts:858
 --testCode?  string in body The platform's test event code: the events go to its test tools at once and are not stored.
 --mode?  string in body Send now and answer each destination's outcome, for up to 50 events. By default the events are queued.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:create-forwarding-rule
@@ -817,7 +817,7 @@ positional actionId
 --adAccountId  string in query A Zernio Google Ads ad account (GET /v2/ad-accounts). Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:delete-conversion-audit-monitor
@@ -853,7 +853,7 @@ positional goalId
 --adAccountId  string in query A Zernio Google Ads ad account (GET /v2/ad-accounts). Other platforms answer 422.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:delete-destination
@@ -867,7 +867,7 @@ positional destinationId
 --adAccountId  string in query The LinkedIn ad account the conversion rule belongs to.
 --connectionId?  string in query The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
-Job operation
+Job operation  --wait
 ```
 
 ## tracking:delete-event

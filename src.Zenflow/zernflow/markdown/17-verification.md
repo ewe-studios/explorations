@@ -255,6 +255,14 @@ returns null when neither secret is set
         url: EXPECTED_URL,
 ```
 
+## Reproduce the editor and session findings offline
+
+From src.Zenflow run `node check-flows.mjs` with Node 26 and the trusted local checkout. An optional argument selects another zernflow directory. The script runs TypeScript from that directory after removing imports and types. It reads the palette, condition identifiers and templates, constructs small graphs and runs the actual simulator and engine functions. The database substitute records write requests. The fake client captures message requests.
+
+The assertions preserve the [observed failures](10-editor.md) alongside working examples. They also confirm that when a new trigger selects B while A waits, the resumed step records B and completion records A. See [session attribution](05-sessions.md).
+
+A passing run reproduces the reviewed revision. After a fix, inspect changed assertions before updating the expected results. The checks omit browser interactions, database permissions, persisted rows and remote delivery.
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

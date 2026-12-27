@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads
+Security  bearerAuth
 List ads
 Lists your ads with their performance over a date range, including ads created directly in each platform's ads manager.
 Source  zernio-python/openapi.yaml:103304
@@ -59,6 +60,7 @@ query includeMetrics?  boolean default=true
 
 ```text
 GET /v1/ads/recommendations
+Security  bearerAuth
 List Google Ads recommendations
 Lists Google's optimization suggestions for an ad account, with the estimated impact of each.
 Source  zernio-python/openapi.yaml:103476
@@ -82,6 +84,7 @@ query types?  string
 
 ```text
 POST /v1/ads/recommendations/apply
+Security  bearerAuth
 Apply Google Ads recommendations
 Applies Google's optimization suggestions to an ad account, using Google's values or your own; the changes cannot be undone.
 Source  zernio-python/openapi.yaml:103526
@@ -103,6 +106,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 POST /v1/ads/recommendations/dismiss
+Security  bearerAuth
 Dismiss Google Ads recommendations
 Dismisses Google optimization suggestions so Google stops showing them.
 Source  zernio-python/openapi.yaml:103604
@@ -124,6 +128,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 GET /v1/ads/bid-strategies
+Security  bearerAuth
 List portfolio bid strategies
 Lists a Google Ads account's shared bid strategies with how many campaigns use each and how they performed.
 Source  zernio-python/openapi.yaml:103652
@@ -147,6 +152,7 @@ query toDate?  string format="date"
 
 ```text
 POST /v1/ads/bid-strategies
+Security  bearerAuth
 Create portfolio bid strategy
 Creates a Google Ads bid strategy that several campaigns can share, such as one target CPA or ROAS.
 Source  zernio-python/openapi.yaml:103701
@@ -168,6 +174,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 PATCH /v1/ads/bid-strategies/{strategyId}
+Security  bearerAuth
 Update portfolio bid strategy
 Renames a shared Google Ads bid strategy or changes its target CPA or ROAS.
 Source  zernio-python/openapi.yaml:103760
@@ -189,6 +196,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 GET /v1/ads/shared-budgets
+Security  bearerAuth
 List shared budgets
 Lists a Google Ads account's shared budgets and how many campaigns draw from each.
 Source  zernio-python/openapi.yaml:103827
@@ -209,6 +217,7 @@ query adAccountId?  string
 
 ```text
 POST /v1/ads/shared-budgets
+Security  bearerAuth
 Create a shared budget
 Creates a daily Google Ads budget that several campaigns can share.
 Source  zernio-python/openapi.yaml:103874
@@ -230,6 +239,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 GET /v1/ads/keywords
+Security  bearerAuth
 List Search keywords
 Lists the keywords and negative keywords in your Google Search, Amazon Ads and Apple Ads ad groups.
 Source  zernio-python/openapi.yaml:104070
@@ -256,6 +266,7 @@ query search?  string maxLength=200
 
 ```text
 POST /v1/ads/keywords
+Security  bearerAuth
 Add Search ad-group keywords
 Adds keywords, or negative keywords, to a Google Search, Amazon Ads or Apple Ads ad group without replacing the ones already there.
 Source  zernio-python/openapi.yaml:104139
@@ -278,6 +289,7 @@ body  application/json {stage?: boolean, accountId: string, adSetId: string, key
 
 ```text
 PATCH /v1/ads/keywords/{keywordId}
+Security  bearerAuth
 Update a Search keyword
 Pauses, re-enables or sets the bid of a single Google Search, Amazon Ads or Apple Ads keyword. Send `status`, `cpcBid` or both.
 Source  zernio-python/openapi.yaml:104215
@@ -300,6 +312,7 @@ body  application/json {stage?: boolean, status?: string enum=["active", "paused
 
 ```text
 DELETE /v1/ads/keywords/{keywordId}
+Security  bearerAuth
 Remove a Search keyword
 Removes a single keyword or negative keyword from a Google Search, Amazon Ads or Apple Ads ad group.
 Source  zernio-python/openapi.yaml:104273
@@ -322,6 +335,7 @@ path keywordId  string
 
 ```text
 GET /v1/ads/campaigns
+Security  bearerAuth
 List campaigns
 Lists your campaigns with spend, impressions and clicks summed across their ads, plus each campaign's status and budget.
 Source  zernio-python/openapi.yaml:108040
@@ -356,6 +370,7 @@ query live?  boolean default=false
 
 ```text
 POST /v1/ads/campaigns
+Security  bearerAuth
 Create a standalone campaign
 Creates an empty campaign, paused, so you can add ad sets and ads to it afterwards.
 Source  zernio-python/openapi.yaml:108146
@@ -379,6 +394,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId: string,
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/status
+Security  bearerAuth
 Pause or resume a campaign
 Pauses or resumes a campaign, leaving the on/off switches of its ad sets and ads as they are.
 Source  zernio-python/openapi.yaml:108348
@@ -401,6 +417,7 @@ body  application/json {status: string enum=["active", "paused"], platform: stri
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/ad-schedule
+Security  bearerAuth
 Read a campaign's ad schedule (dayparting)
 Shows the days and hours a Google campaign runs and its bid adjustments, optionally with performance by day and hour.
 Source  zernio-python/openapi.yaml:108476
@@ -424,6 +441,7 @@ query toDate?  string format="date"
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/ad-schedule
+Security  bearerAuth
 Replace a campaign's ad schedule (dayparting)
 Replaces the days and hours a Google campaign runs, or clears them so it serves around the clock.
 Source  zernio-python/openapi.yaml:108569
@@ -446,6 +464,7 @@ body  application/json {stage?: boolean, schedule: array of {dayOfWeek: string e
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/bidding
+Security  bearerAuth
 Read a campaign's current bidding
 Shows a Google campaign's current bidding strategy and targets, ready to prefill an edit.
 Source  zernio-python/openapi.yaml:108684
@@ -469,6 +488,7 @@ query customerId?  string
 
 ```text
 GET /v1/ads/campaigns/{campaignId}
+Security  bearerAuth
 Get live campaign details
 Shows a Meta campaign's current settings straight from Meta, such as its objective, budget, bid strategy, schedule and delivery issues.
 Source  zernio-python/openapi.yaml:108764
@@ -490,6 +510,7 @@ query fields?  string
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}
+Security  bearerAuth
 Update a campaign
 Changes a campaign's settings, such as its name, budget, bidding or tracking URLs.
 Source  zernio-python/openapi.yaml:108805
@@ -513,6 +534,7 @@ body  application/json {stage?: boolean, platform: string enum=["facebook", "ins
 
 ```text
 DELETE /v1/ads/campaigns/{campaignId}
+Security  bearerAuth
 Delete a campaign
 Deletes a campaign on its platform, including a campaign that never got any ads.
 Source  zernio-python/openapi.yaml:109018
@@ -535,6 +557,7 @@ body  application/json {stage?: boolean, platform: string enum=["facebook", "ins
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/negative-keywords
+Security  bearerAuth
 List campaign-level negative keywords
 Lists the negative keywords set on a whole Google campaign, separate from ad group negatives.
 Source  zernio-python/openapi.yaml:109154
@@ -553,6 +576,7 @@ query platform?  string enum=["facebook", "instagram", "tiktok", "linkedin", "pi
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/negative-keywords
+Security  bearerAuth
 Replace campaign-level negative keywords
 Replaces a Google campaign's full list of campaign-level negative keywords, or clears it.
 Source  zernio-python/openapi.yaml:109208
@@ -575,6 +599,7 @@ body  application/json {stage?: boolean, platform?: string enum=["facebook", "in
 
 ```text
 PATCH /v1/ads/campaigns/{campaignId}/negative-keywords
+Security  bearerAuth
 Add or remove campaign-level negative keywords
 Adds and removes single campaign-level negative keywords on a Google campaign without resending the full set.
 Source  zernio-python/openapi.yaml:109280
@@ -597,6 +622,7 @@ body  application/json {stage?: boolean, platform?: string enum=["facebook", "in
 
 ```text
 POST /v1/ads/campaigns/bulk-status
+Security  bearerAuth
 Pause or resume many campaigns
 Pauses or resumes up to 50 campaigns in one call, with a separate result per campaign so one failure does not block the rest.
 Source  zernio-python/openapi.yaml:109354
@@ -617,6 +643,7 @@ body  application/json {stage?: boolean, status: string enum=["active", "paused"
 
 ```text
 POST /v1/ads/campaigns/{campaignId}/duplicate
+Security  bearerAuth
 Duplicate a campaign
 Copies a campaign with its ad sets, ads, creatives and targeting, created paused so you can review it before launch.
 Source  zernio-python/openapi.yaml:109447
@@ -640,6 +667,7 @@ body  application/json {stage?: boolean, platform: string enum=["facebook", "ins
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/targeting
+Security  bearerAuth
 Read a Google campaign's device, location, excluded location, language, and user list targeting
 Shows a Google campaign's device, location, excluded location, language and user list targeting, with its audience mode, so you can build an editor for it.
 Source  zernio-python/openapi.yaml:109618
@@ -659,6 +687,7 @@ query platform?  string enum=["google"]
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/targeting
+Security  bearerAuth
 Edit a Google campaign's device, location, excluded location, language, user list, or audience mode targeting
 Changes a Google campaign's device, location, excluded location, language or user list targeting, or its audience mode, after it was created. Google only; every other platform returns 501.
 Source  zernio-python/openapi.yaml:109741
@@ -681,6 +710,7 @@ body  application/json {stage?: boolean, platform: string enum=["google"], targe
 
 ```text
 GET /v1/ads/ad-sets
+Security  bearerAuth
 List ad sets
 Lists ad sets (ad groups on Google) with their targeting, bidding and optimization settings, optionally for one campaign.
 Source  zernio-python/openapi.yaml:109993
@@ -707,6 +737,7 @@ query view?  string enum=["full", "summary"] default="full"
 
 ```text
 POST /v1/ads/ad-sets
+Security  bearerAuth
 Create a standalone ad group
 Creates an empty ad group under an existing campaign, ready for ads to be added later.
 Source  zernio-python/openapi.yaml:110145
@@ -729,6 +760,7 @@ body  application/json {stage?: boolean, accountId: string, platform: string enu
 
 ```text
 POST /v1/ads/ad-sets/{adSetId}/duplicate
+Security  bearerAuth
 Duplicate an ad set
 Copies an ad set, optionally with its ads and into another campaign, created paused so you can review it before launch.
 Source  zernio-python/openapi.yaml:110279
@@ -751,6 +783,7 @@ body  application/json {stage?: boolean, platform: string enum=["facebook", "ins
 
 ```text
 POST /v1/ads/{adId}/duplicate
+Security  bearerAuth
 Duplicate an ad
 Copies a single Meta ad, optionally into another ad set, created paused so you can review it before launch.
 Source  zernio-python/openapi.yaml:110407
@@ -773,6 +806,7 @@ body?  application/json {stage?: boolean, adSetId?: string, statusOption?: strin
 
 ```text
 GET /v1/ads/ad-sets/{adSetId}
+Security  bearerAuth
 Get live ad-set details
 Shows a Meta ad set's current settings straight from Meta, including its learning phase, budget, schedule and targeting.
 Source  zernio-python/openapi.yaml:110526
@@ -794,6 +828,7 @@ query fields?  string
 
 ```text
 PUT /v1/ads/ad-sets/{adSetId}
+Security  bearerAuth
 Update an ad set
 Changes an ad set's settings, such as its budget, bid strategy, status or delivery options. At least one updatable field is required.
 Source  zernio-python/openapi.yaml:110567
@@ -818,6 +853,7 @@ body  application/json {validateOnly?: boolean, stage?: boolean, platform: strin
 
 ```text
 DELETE /v1/ads/ad-sets/{adSetId}
+Security  bearerAuth
 Delete an ad set
 Deletes an ad set and its ads while keeping the campaign, archiving it instead on platforms without a hard delete.
 Source  zernio-python/openapi.yaml:111082
@@ -838,6 +874,7 @@ path adSetId  string
 
 ```text
 GET /v1/ads/ad-sets/{adSetId}/targeting
+Security  bearerAuth
 Read an ad group's targeting and schedule
 Shows a Reddit ad group's live targeting and schedule in the same shape PUT /v1/ads/ad-sets/{adSetId} takes, so you can prefill an editor.
 Source  zernio-python/openapi.yaml:111124
@@ -857,6 +894,7 @@ query platform?  string enum=["reddit", "amazon", "snapchat", "linkedin", "apple
 
 ```text
 PUT /v1/ads/ad-sets/{adSetId}/status
+Security  bearerAuth
 Pause or resume a single ad set
 Pauses or resumes one ad set without touching its campaign, its sibling ad sets or the switches of its ads.
 Source  zernio-python/openapi.yaml:111225
@@ -879,6 +917,7 @@ body  application/json {status: string enum=["active", "paused"], platform: stri
 
 ```text
 GET /v1/ads/tree
+Security  bearerAuth
 Get campaign tree
 Shows your campaigns with their ad sets and ads nested inside, with spend and results rolled up at every level.
 Source  zernio-python/openapi.yaml:111342
@@ -918,6 +957,7 @@ query depth?  string enum=["campaign", "adset", "ad"] default="ad"
 
 ```text
 GET /v1/ads/performance
+Security  bearerAuth
 Rank ads by performance
 Returns an ads account's ads ranked by spend, impressions, clicks, results or ROAS over a date range, each with its creative (type, thumbnail, headline, body, link) and campaign.
 Source  zernio-python/openapi.yaml:111463
@@ -942,6 +982,7 @@ query limit?  integer default=50 minimum=1 maximum=100
 
 ```text
 GET /v1/ads/timeline
+Security  bearerAuth
 Get daily account metrics
 Returns an ads account's spend, results and other metrics day by day, ready for a daily performance chart.
 Source  zernio-python/openapi.yaml:111527
@@ -966,6 +1007,7 @@ query compare?  string enum=["previous"]
 
 ```text
 GET /v1/ads/{adId}
+Security  bearerAuth
 Get ad details
 Shows one ad with its creative, targeting, status and performance metrics.
 Source  zernio-python/openapi.yaml:111605
@@ -986,6 +1028,7 @@ query accountId?  string
 
 ```text
 PUT /v1/ads/{adId}
+Security  bearerAuth
 Update ad
 Changes an ad's status, budget, targeting or creative and applies the change on the platform.
 Source  zernio-python/openapi.yaml:111730
@@ -1010,6 +1053,7 @@ body  application/json {validateOnly?: boolean, stage?: boolean, headlines?: arr
 
 ```text
 DELETE /v1/ads/{adId}
+Security  bearerAuth
 Cancel an ad
 Deletes an ad on the platform while keeping its history, and removes empty parents only when they were created through this API.
 Source  zernio-python/openapi.yaml:112235
@@ -1030,6 +1074,7 @@ path adId  string
 
 ```text
 PUT /v1/ads/{adId}/status
+Security  bearerAuth
 Pause or resume a single ad
 Pauses or resumes a single ad without touching its ad set, campaign or sibling ads.
 Source  zernio-python/openapi.yaml:112316
@@ -1052,6 +1097,7 @@ body  application/json {status: string enum=["active", "paused"], accountId?: st
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/assets
+Security  bearerAuth
 List campaign assets
 Lists the sitelinks, callouts and other assets attached directly to a Google campaign, and its business name and logo with their approval status.
 Source  zernio-python/openapi.yaml:112442
@@ -1074,6 +1120,7 @@ query customerId?  string
 
 ```text
 POST /v1/ads/campaigns/{campaignId}/assets
+Security  bearerAuth
 Attach campaign assets
 Adds sitelinks, callouts, structured snippets, call assets (phone numbers), images, and a Search campaign's business name and logo to a Google campaign in one step.
 Source  zernio-python/openapi.yaml:112658
@@ -1096,6 +1143,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/assets
+Security  bearerAuth
 Update campaign assets
 Edits a Google campaign's existing assets, such as sitelinks or callouts, in place; the change applies everywhere that asset is used.
 Source  zernio-python/openapi.yaml:112851
@@ -1117,6 +1165,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 DELETE /v1/ads/campaigns/{campaignId}/assets
+Security  bearerAuth
 Remove campaign assets
 Detaches assets from a Google campaign without deleting them, so they stay in the account and on anything else they are attached to.
 Source  zernio-python/openapi.yaml:112959
@@ -1143,6 +1192,7 @@ query campaignAssetResourceNames  array of string minItems=1
 
 ```text
 GET /v1/ads/ad-sets/{adSetId}/assets
+Security  bearerAuth
 List ad-group assets
 Lists the sitelinks, callouts, snippets and images attached directly to a Google ad group, not those inherited from the campaign or account.
 Source  zernio-python/openapi.yaml:113038
@@ -1165,6 +1215,7 @@ query customerId?  string
 
 ```text
 POST /v1/ads/ad-sets/{adSetId}/assets
+Security  bearerAuth
 Attach ad-group assets
 Creates sitelinks, callouts, structured snippets, call assets (phone numbers) or image assets and attaches them to a Google ad group in one step.
 Source  zernio-python/openapi.yaml:113219
@@ -1186,6 +1237,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 PUT /v1/ads/ad-sets/{adSetId}/assets
+Security  bearerAuth
 Update ad-group assets
 Edits a Google ad group's existing assets in place; the change applies everywhere that asset is used.
 Source  zernio-python/openapi.yaml:113386
@@ -1207,6 +1259,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 DELETE /v1/ads/ad-sets/{adSetId}/assets
+Security  bearerAuth
 Remove ad-group assets
 Detaches assets from a Google ad group without deleting them, so they stay in the account and on anything else they are attached to.
 Source  zernio-python/openapi.yaml:113495
@@ -1233,6 +1286,7 @@ query adGroupAssetResourceNames  array of string minItems=1
 
 ```text
 GET /v1/ads/{adId}/review
+Security  bearerAuth
 Read the platform's review verdict for an ad
 Shows whether the platform approved an ad, where it may not deliver, and every rejection reason, without re-enabling a paused ad.
 Source  zernio-python/openapi.yaml:113829
@@ -1252,6 +1306,7 @@ query accountId?  string
 
 ```text
 GET /v1/ads/{adId}/tiktok-smart-plus-review
+Security  bearerAuth
 Review status of each creative in a TikTok Smart+ ad
 Shows which Spark post, video or carousel of an Upgraded Smart+ ad TikTok approved or rejected, with every rejection reason, keyed by the TikTok post id for a Spark post.
 Source  zernio-python/openapi.yaml:113989
@@ -1271,6 +1326,7 @@ path adId  string
 
 ```text
 GET /v1/ads/alerts
+Security  bearerAuth
 List ads that need attention
 Lists what needs attention across your ads, most severe first:
 Source  zernio-python/openapi.yaml:115324
@@ -1289,6 +1345,7 @@ query includeDismissed?  boolean default=false
 
 ```text
 POST /v1/ads/alerts/{alertId}/dismiss
+Security  bearerAuth
 Dismiss an ads alert
 Hides an alert from `GET /v1/ads/alerts` for 30 days for the calling user. If the problem is still there after
 that, the alert comes back.
@@ -1307,6 +1364,7 @@ path alertId  string maxLength=200
 
 ```text
 GET /v1/ads/tiktok-smart-plus-reviews
+Security  bearerAuth
 Review status of every TikTok Smart+ ad of an advertiser
 Returns the review verdict of every Upgraded Smart+ ad of one TikTok advertiser, with each creative's verdict, in one paginated read.
 Source  zernio-python/openapi.yaml:115896
@@ -1331,6 +1389,7 @@ query pageSize?  integer default=500 minimum=1 maximum=1000
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/negative-keyword-lists
+Security  bearerAuth
 List campaign negative lists
 Lists the shared negative keyword lists attached to a Google campaign, separate from its own campaign-level negatives.
 Source  zernio-python/openapi.yaml:118723
@@ -1352,6 +1411,7 @@ query platform?  string enum=["facebook", "instagram", "tiktok", "linkedin", "pi
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/negative-keyword-lists
+Security  bearerAuth
 Replace campaign negative lists
 Sets exactly which shared negative keyword lists apply to a Google campaign, or detaches them all, without changing the lists themselves.
 Source  zernio-python/openapi.yaml:118843
@@ -1375,6 +1435,7 @@ body  application/json {stage?: boolean, platform?: string enum=["facebook", "in
 
 ```text
 PATCH /v1/ads/campaigns/{campaignId}/negative-keyword-lists
+Security  bearerAuth
 Attach or detach campaign negative lists
 Attaches and detaches single shared negative keyword lists on a Google campaign without resending the full set. The lists and their keywords are not changed.
 Source  zernio-python/openapi.yaml:118975
@@ -1398,6 +1459,7 @@ body  application/json {stage?: boolean, platform?: string enum=["facebook", "in
 
 ```text
 POST /v1/ads/boost
+Security  bearerAuth
 Boost post as ad
 Turns an already published post into a paid ad that keeps the post's likes and comments, creating the campaign around it.
 Source  zernio-python/openapi.yaml:124258
@@ -1423,6 +1485,7 @@ an Idempotency-Key). Wait for it to finish instead of retrying.
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/asset-groups
+Security  bearerAuth
 List Performance Max asset groups
 Lists a Performance Max campaign's asset groups with their linked text, image and YouTube assets.
 Source  zernio-python/openapi.yaml:124981
@@ -1441,6 +1504,7 @@ path campaignId  string
 
 ```text
 POST /v1/ads/campaigns/{campaignId}/asset-groups
+Security  bearerAuth
 Create a Performance Max asset group
 Adds an asset group with its assets and optional product targeting to a Performance Max campaign, or just validates it without creating anything.
 Source  zernio-python/openapi.yaml:125062
@@ -1464,6 +1528,7 @@ body  application/json {stage?: boolean, name: string minLength=1 maxLength=128,
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/asset-groups/{assetGroupId}
+Security  bearerAuth
 Get a Performance Max asset group
 Shows one Performance Max asset group with its linked assets, ad strength, status and product targeting tree.
 Source  zernio-python/openapi.yaml:125140
@@ -1484,6 +1549,7 @@ path assetGroupId  string
 
 ```text
 PATCH /v1/ads/campaigns/{campaignId}/asset-groups/{assetGroupId}
+Security  bearerAuth
 Update a Performance Max asset group
 Changes a Performance Max asset group's name, status, final URLs or display paths.
 Source  zernio-python/openapi.yaml:125176
@@ -1507,6 +1573,7 @@ body  application/json {stage?: boolean, name?: string minLength=1 maxLength=128
 
 ```text
 DELETE /v1/ads/campaigns/{campaignId}/asset-groups/{assetGroupId}
+Security  bearerAuth
 Remove a Performance Max asset group
 Permanently removes an asset group from a Performance Max campaign (this cannot be undone).
 Source  zernio-python/openapi.yaml:125229
@@ -1531,6 +1598,7 @@ query validateOnly?  boolean default=false
 
 ```text
 POST /v1/ads/campaigns/{campaignId}/asset-groups/{assetGroupId}/assets
+Security  bearerAuth
 Link or unlink asset group assets
 Links new or existing assets to a Performance Max asset group and unlinks others in one change, keeping unlinked assets in the account library.
 Source  zernio-python/openapi.yaml:125269
@@ -1554,6 +1622,7 @@ body  application/json {stage?: boolean, link?: array of GoogleAssetGroupAssetLi
 
 ```text
 PUT /v1/ads/campaigns/{campaignId}/asset-groups/{assetGroupId}/listing-group-filters
+Security  bearerAuth
 Replace an asset group's listing-group tree
 Replaces the product targeting tree of a Performance Max retail asset group; only works on campaigns linked to Merchant Center.
 Source  zernio-python/openapi.yaml:125326
@@ -1577,6 +1646,7 @@ body  application/json {stage?: boolean, tree: GoogleListingGroupTree, validateO
 
 ```text
 POST /v1/ads/create
+Security  bearerAuth
 Create standalone ad
 Creates a paid ad with your own creative, building the campaign and ad set it needs or adding it to existing ones.
 Source  zernio-python/openapi.yaml:125379
@@ -1604,6 +1674,7 @@ TikTok, ChatGPT and Google Performance Max / Demand Gen, or a shape the adapter 
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/conversion-goals
+Security  bearerAuth
 Get campaign conversion goals
 Shows which conversion goals a Google campaign bids on, and whether it follows the account defaults or uses its own or a custom goal.
 Source  zernio-python/openapi.yaml:134998
@@ -1623,6 +1694,7 @@ path campaignId  string
 
 ```text
 PATCH /v1/ads/campaigns/{campaignId}/conversion-goals
+Security  bearerAuth
 Update campaign conversion goals
 Changes which conversions a Google campaign bids on, switching between account-default goals, its own goals or a custom goal.
 Source  zernio-python/openapi.yaml:135037

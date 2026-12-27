@@ -120,6 +120,95 @@ flowchart TD
 # Backwards-compatible alias so ``from late import Late`` keeps working
 ```
 
+## Follow the generated resource to the wire
+
+The Python client takes conversation_id and account_id as distinct arguments. Optional inputs after the star are keyword-only. link_preview defaults to true. The method maps account_id to accountId and quick_replies to quickReplies. It sends idempotency_key as a header when supplied. The conversation identifier goes in the path.
+
+The resource returns the client's result. The [tool wrapper](01-tools.md) formats that result separately. An error raised there reaches the tool caller through ToolError.
+
+
+`zernio-python/src/late/resources/_generated/messages.py:286`
+
+```py
+    def send_inbox_message(
+        self,
+        conversation_id: str,
+        account_id: str,
+        *,
+        idempotency_key: str | None = None,
+        message: str | None = None,
+        attachment_url: str | None = None,
+        category: str | None = None,
+        link_preview: bool | None = True,
+        attachment_type: str | None = None,
+        attachment_name: str | None = None,
+        voice_note: bool | None = None,
+        subject: str | None = None,
+        cc: list[str] | None = None,
+        effect: str | None = None,
+        contact_card: bool | None = None,
+        channel: str | None = None,
+        shared_media_id: str | None = None,
+        sticker: str | None = None,
+        quick_replies: list[dict[str, Any]] | None = None,
+        buttons: list[dict[str, Any]] | None = None,
+        template: dict[str, Any] | None = None,
+        interactive: dict[str, Any] | None = None,
+        reply_markup: dict[str, Any] | None = None,
+        messaging_type: str | None = None,
+        message_tag: str | None = None,
+        reply_to: str | None = None,
+        location: dict[str, Any] | None = None,
+        contacts: list[dict[str, Any]] | None = None,
+        commerce: Any | None = None,
+    ) -> dict[str, Any]:
+```
+
+
+
+`zernio-python/src/late/resources/_generated/messages.py:319`
+
+```py
+        payload = self._build_body(
+            {
+                "accountId": account_id,
+                "message": message,
+                "attachmentUrl": attachment_url,
+                "category": category,
+                "linkPreview": link_preview,
+                "attachmentType": attachment_type,
+                "attachmentName": attachment_name,
+                "voiceNote": voice_note,
+                "subject": subject,
+                "cc": cc,
+                "effect": effect,
+                "contactCard": contact_card,
+                "channel": channel,
+                "sharedMediaId": shared_media_id,
+                "sticker": sticker,
+                "quickReplies": quick_replies,
+                "buttons": buttons,
+                "template": template,
+                "interactive": interactive,
+                "replyMarkup": reply_markup,
+                "messagingType": messaging_type,
+                "messageTag": message_tag,
+                "replyTo": reply_to,
+                "location": location,
+                "contacts": contacts,
+                "commerce": commerce,
+            }
+        )
+        headers: dict[str, str] = {}
+        if idempotency_key is not None:
+            headers["Idempotency-Key"] = idempotency_key
+        return self._client._post(
+            f"/v1/inbox/conversations/{conversation_id}/messages",
+            data=payload,
+            headers=headers,
+        )
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernflow](../../zernflow/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

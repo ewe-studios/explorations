@@ -2,6 +2,8 @@
 
 A node can change the current run, a durable contact record or the entire conversation. The difference determines what the next incoming message sees.
 
+The diagram assumes a recognized node type. A saved `action` node bypasses the operation even when its preview looks correct. [Compare the editor and engine](10-editor.md).
+
 ```mermaid
 flowchart TD
     N0_0["Tag action"] --> N0_1["Workspace tag"] --> N0_2["Contact association"]
@@ -317,6 +319,177 @@ export async function cancelEnrollment(enrollmentId: string) {
       })
       .eq("id", enrollment.id);
     return;
+```
+
+## Compare manual and automatic enrollment
+
+createSequence trims the name. updateSequence checks workspace ownership before saving changes. deleteSequence includes the workspace in its delete filter. enrollContact requires an active sequence with steps. A message first step becomes due immediately. The scheduled worker still has to run. A delay first step moves the due time forward.
+
+For a duplicate enrollment the manual action returns an error to the person. The engine ignores database error 23505. That difference explains how an enrollment action can appear to run without creating another schedule.
+
+
+`zernflow/lib/actions/sequences.ts:7`
+
+```ts
+export async function createSequence(name: string) {
+  const { workspace, supabase } = await getWorkspace();
+
+  const trimmed = name.trim();
+  if (!trimmed) return { error: "Name is required" };
+
+  const { data, error } = await supabase
+    .from("sequences")
+    .insert({ workspace_id: workspace.id, name: trimmed })
+    .select()
+    .single();
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard/sequences");
+  return { ok: true, sequence: data };
+}
+```
+
+
+
+`zernflow/lib/actions/sequences.ts:25`
+
+```ts
+export async function updateSequence(
+  sequenceId: string,
+  updates: {
+    name?: string;
+    description?: string | null;
+    steps?: SequenceStep[];
+    status?: "draft" | "active" | "paused";
+  }
+) {
+  const { workspace, supabase } = await getWorkspace();
+
+  // Verify ownership
+  const { data: existing } = await supabase
+    .from("sequences")
+    .select("id")
+    .eq("id", sequenceId)
+    .eq("workspace_id", workspace.id)
+    .single();
+
+  if (!existing) return { error: "Sequence not found" };
+
+  const { data, error } = await supabase
+    .from("sequences")
+    .update({
+      ...updates,
+      steps: updates.steps ? JSON.parse(JSON.stringify(updates.steps)) : undefined,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", sequenceId)
+    .select()
+    .single();
+
+  if (error) return { error: error.message };
+```
+
+
+
+`zernflow/lib/actions/sequences.ts:64`
+
+```ts
+export async function deleteSequence(sequenceId: string) {
+  const { workspace, supabase } = await getWorkspace();
+
+  const { error } = await supabase
+    .from("sequences")
+    .delete()
+    .eq("id", sequenceId)
+    .eq("workspace_id", workspace.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard/sequences");
+  return { ok: true };
+}
+```
+
+
+
+`zernflow/lib/actions/sequences.ts:79`
+
+```ts
+export async function enrollContact(
+  sequenceId: string,
+  contactId: string,
+  channelId: string
+) {
+  const { workspace, supabase } = await getWorkspace();
+
+  // Verify sequence ownership
+  const { data: sequence } = await supabase
+    .from("sequences")
+    .select("id, steps, status")
+    .eq("id", sequenceId)
+    .eq("workspace_id", workspace.id)
+    .single();
+
+  if (!sequence) return { error: "Sequence not found" };
+  if (sequence.status !== "active") return { error: "Sequence is not active" };
+
+  const steps = (sequence.steps as unknown as SequenceStep[]) || [];
+  if (steps.length === 0) return { error: "Sequence has no steps" };
+
+  // Calculate next_step_at based on first step
+  let nextStepAt: string;
+  const firstStep = steps[0];
+  if (firstStep.type === "delay" && firstStep.delayMinutes) {
+    nextStepAt = new Date(
+      Date.now() + firstStep.delayMinutes * 60 * 1000
+    ).toISOString();
+  } else {
+    // Message step: execute now
+    nextStepAt = new Date().toISOString();
+  }
+
+  const { data, error } = await supabase
+    .from("sequence_enrollments")
+    .insert({
+      sequence_id: sequenceId,
+      contact_id: contactId,
+      channel_id: channelId,
+      next_step_at: nextStepAt,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === "23505") {
+      return { error: "Contact is already enrolled in this sequence" };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath(`/dashboard/sequences/${sequenceId}`);
+  return { ok: true, enrollment: data };
+```
+
+
+
+`zernflow/lib/flow-engine/engine.ts:1052`
+
+```ts
+  // Create enrollment (ignore duplicate errors)
+  const { error } = await supabase
+    .from("sequence_enrollments")
+    .insert({
+      sequence_id: data.sequenceId,
+      contact_id: context.contactId,
+      channel_id: context.channelId,
+      next_step_at: nextStepAt,
+    });
+
+  if (error && error.code !== "23505") {
+    console.error("Failed to enroll contact in sequence:", error);
+  }
+}
 ```
 
 ## Continue reading

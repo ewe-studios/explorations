@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /public/creator-campaigns/recover-link
+Security  no scheme declared
 Email a creator their campaign links
 For a creator who lost their link. Emails every personal participant link held by `email` in one message, optionally only the one for `campaignId`.
 Source  zernio-python/openapi.yaml:47826
@@ -38,6 +39,7 @@ body  application/json {email: string maxLength=320 format="email", campaignId?:
 
 ```text
 GET /public/creator-campaigns/{token}
+Security  no scheme declared
 Read a creator invite or participant page
 What a creator sees behind a campaign link, with no API key. Never cached.
 Source  zernio-python/openapi.yaml:47869
@@ -50,6 +52,7 @@ path token  string
 
 ```text
 POST /public/creator-campaigns/{token}
+Security  no scheme declared
 Join a campaign
 Accepts a participant invite, or joins through an open invite link.
 Source  zernio-python/openapi.yaml:47899
@@ -66,6 +69,7 @@ body?  application/json {displayName?: string minLength=1 maxLength=200, email?:
 
 ```text
 POST /public/creator-campaigns/{token}/connect
+Security  no scheme declared
 Start connecting a creator account
 Returns the URL that connects one of the creator's own social accounts, read-only, so their
 posts can be verified. Only the campaign's platforms are accepted.
@@ -82,6 +86,7 @@ body  application/json {platform: string minLength=1 maxLength=40, windowUrl?: s
 
 ```text
 POST /public/creator-campaigns/{token}/submissions
+Security  no scheme declared
 Submit a post
 Submits the link to a post the creator published from a connected account. The post opens
 a tracking window and fires `campaign_submission.received` to the operator. About 30
@@ -101,6 +106,7 @@ body  application/json {url: string minLength=1 maxLength=2048, draftId?: string
 
 ```text
 POST /public/creator-campaigns/{token}/drafts/upload
+Security  no scheme declared
 Get an upload URL for a draft
 Returns a presigned URL to upload one draft file to, on a campaign with `requireDraftApproval`. `PUT` the file to `uploadUrl` with the same `Content-Type`, then pass `publicUrl` as `mediaUrl` to `POST /public/creator-campaigns/{token}/drafts`. The URL expires after `expiresIn` seconds.
 Source  zernio-python/openapi.yaml:48085
@@ -117,6 +123,7 @@ body  application/json {filename: string minLength=1 maxLength=255, contentType:
 
 ```text
 POST /public/creator-campaigns/{token}/drafts
+Security  no scheme declared
 Submit a draft for review
 Sends a draft for the campaign team to review before the creator publishes, on a campaign with `requireDraftApproval`, and fires `campaign_draft.submitted`. `mediaUrl` must be a `publicUrl` from `POST /public/creator-campaigns/{token}/drafts/upload`.
 Source  zernio-python/openapi.yaml:48136
@@ -133,6 +140,7 @@ body  application/json {mediaUrl: string maxLength=2048 format="uri", mediaType:
 
 ```text
 POST /public/creator-campaigns/{token}/samples
+Security  no scheme declared
 Request a product sample
 Asks for a free sample of one of the campaign's `sampleProducts`, shipped to `shippingAddress`, and fires `campaign_sample.requested`. The request waits for the campaign team; on approval the creator gets a single-use discount code for the product.
 Source  zernio-python/openapi.yaml:48195
@@ -149,6 +157,7 @@ body  application/json {productId: string minLength=1 maxLength=64, variantId?: 
 
 ```text
 DELETE /public/creator-campaigns/{token}/accounts/{accountId}
+Security  no scheme declared
 Remove a connected account
 Disconnects one of the creator's accounts. The account belongs to the creator, not to one campaign, so it stops
 counting in every campaign of this brand they joined.
@@ -165,6 +174,7 @@ path accountId  string
 
 ```text
 PUT /public/creator-campaigns/{token}/submissions/{submissionId}/spark-code
+Security  no scheme declared
 Set a post's Spark code
 The creator pastes the Spark code of one of their TikTok posts (generated in the TikTok app under the post's
 ad settings), so the brand can run the post as a Spark Ad under the creator's handle.
@@ -182,6 +192,7 @@ body  application/json {sparkAuthCode: ['string', 'null'] minLength=1 maxLength=
 
 ```text
 GET /public/creator-campaigns/{token}/payouts
+Security  no scheme declared
 List a creator's earnings history
 The participant's ledger entries, newest first, with the bucket each one moved money
 from and to (`accruing`, `owed`, `payable`, `settling`, `settled`; null for the other
@@ -199,6 +210,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 POST /public/creator-campaigns/{token}/payouts
+Security  no scheme declared
 Start payout onboarding
 For a campaign that pays through the Zernio treasury: creates the creator's payee on first
 use and returns a Stripe-hosted onboarding link where they enter identity and bank
@@ -218,6 +230,7 @@ body  application/json {action: string enum=["onboard"], country?: string, retur
 
 ```text
 POST /public/creator-campaigns/{token}/payout-login
+Security  no scheme declared
 Open the creator's Stripe dashboard
 Returns a one-time link into the creator's Stripe Express dashboard, where they change bank
 details and see each payout. Only after the creator submitted their payout details. About
@@ -234,6 +247,7 @@ path token  string
 
 ```text
 GET /public/creator-campaigns/{token}/payouts/{transferId}/statement
+Security  no scheme declared
 Download a payout statement
 A PDF statement of one paid payout to this creator: who paid, the campaign, the date, the amount and the Stripe transfer id. It is a statement of a payment, not a tax invoice.
 Source  zernio-python/openapi.yaml:48465

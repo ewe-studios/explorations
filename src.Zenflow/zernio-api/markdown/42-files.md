@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/files
+Security  bearerAuth
 List files in a folder or search the drive
 Lists the children of `folderId` (the root by default), folders first.
 Source  zernio-python/openapi.yaml:81179
@@ -46,6 +47,7 @@ query limit?  integer default=50 minimum=1 maximum=100
 
 ```text
 POST /v1/files
+Security  bearerAuth
 Upload a file
 Either `multipart/form-data` with the file under `file` plus `accountId`, `name` (defaults to the file name) and `parentId`, or JSON with a public `url` the file is fetched from (100 MB cap). Large files go through the provider's resumable upload.
 Source  zernio-python/openapi.yaml:81220
@@ -63,6 +65,7 @@ body  application/json {accountId: string, name: string maxLength=255, contentTy
 
 ```text
 POST /v1/files/folders
+Security  bearerAuth
 Create a folder
 Source  zernio-python/openapi.yaml:81268
 body  application/json {accountId: string, name: string maxLength=255, parentId?: string}
@@ -79,6 +82,7 @@ body  application/json {accountId: string, name: string maxLength=255, parentId?
 
 ```text
 POST /v1/files/picker-sessions
+Security  bearerAuth
 Create a hosted Google Picker session
 Creates a hosted Google Picker session so your end user can grant Zernio access to Drive files.
 Source  zernio-python/openapi.yaml:81302
@@ -98,6 +102,7 @@ body  application/json {accountId: string, redirectUrl?: string maxLength=2048 f
 
 ```text
 GET /v1/files/{fileId}
+Security  bearerAuth
 Get a file or folder
 On Google Drive, a file Zernio neither created nor was given through Google Picker answers 404 `resource_not_found` with `details: { fileId, reason: file_not_granted }`; send the user through `POST /v1/files/picker-sessions` (pass the id in `fileIds` to show it first). The same 404 applies to download, update, trash and share-link.
 Source  zernio-python/openapi.yaml:81367
@@ -117,6 +122,7 @@ query accountId  string
 
 ```text
 PATCH /v1/files/{fileId}
+Security  bearerAuth
 Rename or move a file
 `parentId` moves the item into another folder; `name` renames it. At least one is required.
 Source  zernio-python/openapi.yaml:81394
@@ -136,6 +142,7 @@ body  application/json {accountId: string, name?: string maxLength=255, parentId
 
 ```text
 DELETE /v1/files/{fileId}
+Security  bearerAuth
 Move a file to the trash
 Drive trash or the OneDrive recycle bin; nothing is destroyed and the user can restore it on the provider.
 Source  zernio-python/openapi.yaml:81431
@@ -155,6 +162,7 @@ query accountId  string
 
 ```text
 GET /v1/files/{fileId}/download
+Security  bearerAuth
 Download a file
 Streams the bytes with `Content-Disposition: attachment`. Google Docs, Slides and Drawings arrive as PDF/PNG and Sheets as XLSX, named with the export extension. Folders answer 400.
 Source  zernio-python/openapi.yaml:81463
@@ -174,6 +182,7 @@ query accountId  string
 
 ```text
 GET /v1/files/{fileId}/share-link
+Security  bearerAuth
 Get an anyone-with-the-link share link
 Grants read access to anyone holding the link (Drive `anyone` permission, OneDrive anonymous view link) and returns it. The grant stays until it is revoked on the provider.
 Source  zernio-python/openapi.yaml:81488

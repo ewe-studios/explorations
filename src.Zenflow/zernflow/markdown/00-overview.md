@@ -10,6 +10,8 @@ flowchart TD
 ```
 
 
+The example assumes a send node with `data.messages` containing `{"text":"The pass costs $12"}`. The bundled templates use a different shape. [Check the saved graph](10-editor.md) before testing a template.
+
 ## Prepare the rule
 
 In workspace W1, enter the key issued by Zernio. Sync maps account A7 to channel C3. The editor saves a trigger node and a sendMessage node. An edge is a directed link. It tells the engine which action to run next. Publishing derives a searchable row for the keyword. The graph holds the actions. The trigger row selects the graph. Publishing enables the rule. A separate pause flag on each conversation can block automation.

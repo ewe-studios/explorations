@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/creator-campaigns
+Security  bearerAuth
 Create creator campaign
 Creates a campaign in `draft`. Creators are paid for verified performance of the posts they
 submit: Zernio tracks each post through a tracking window, scores its authenticity and records
@@ -47,6 +48,7 @@ body  application/json CreateCreatorCampaignRequest
 
 ```text
 GET /v1/creator-campaigns
+Security  bearerAuth
 List creator campaigns
 Lists the team's campaigns in the profiles this key can reach, newest first.
 Source  zernio-python/openapi.yaml:146900
@@ -68,6 +70,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/creator-campaigns/{campaignId}
+Security  bearerAuth
 Get creator campaign
 Returns the campaign with its budget consumption, participant count and submission counts.
 Source  zernio-python/openapi.yaml:146947
@@ -85,6 +88,7 @@ path campaignId  string
 
 ```text
 PATCH /v1/creator-campaigns/{campaignId}
+Security  bearerAuth
 Update creator campaign
 Updates any subset of the campaign's settings. An empty body answers 400.
 Source  zernio-python/openapi.yaml:146978
@@ -104,6 +108,7 @@ body  application/json UpdateCreatorCampaignRequest
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/budget
+Security  bearerAuth
 Raise creator campaign budget
 Raises the budget of a campaign that is `draft`, `active` or `paused`.
 Source  zernio-python/openapi.yaml:147043
@@ -125,6 +130,7 @@ body  application/json {budgetCents: integer minimum=1}
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/activate
+Security  bearerAuth
 Activate creator campaign
 Moves a `draft` or `paused` campaign to `active`, where creators can join and submit posts and
 tracked views accrue earnings. Needs at least one platform and a budget above zero; any other
@@ -145,6 +151,7 @@ path campaignId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/pause
+Security  bearerAuth
 Pause creator campaign
 Moves an `active` campaign to `paused`: no new submissions, and approvals answer 409 until the
 campaign is activated again.
@@ -164,6 +171,7 @@ path campaignId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/close
+Security  bearerAuth
 Close creator campaign
 Closes an `active` or `paused` campaign for good and fires `creator_campaign.closed`. Open tracking windows are cancelled.
 Source  zernio-python/openapi.yaml:147166
@@ -182,6 +190,7 @@ path campaignId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants
+Security  bearerAuth
 Invite campaign participant
 Invites one creator and returns their personal invite URL.
 Source  zernio-python/openapi.yaml:147203
@@ -203,6 +212,7 @@ body  application/json {displayName: string minLength=1 maxLength=200, email?: s
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/participants
+Security  bearerAuth
 List campaign participants
 Lists the campaign's participants with their balances, flags and submission counts.
 Source  zernio-python/openapi.yaml:147260
@@ -223,6 +233,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/participants/{participantId}
+Security  bearerAuth
 Get campaign participant
 Returns one participant with connected accounts, balances by state, flags and submission counts.
 Source  zernio-python/openapi.yaml:147304
@@ -241,6 +252,7 @@ path participantId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/approve
+Security  bearerAuth
 Approve pending campaign participant
 Lets a `pending` creator into the campaign: they become `active`, `joinedAt` is set, the creator is emailed and `campaign_participant.approved` fires (not `campaign_participant.joined`).
 Source  zernio-python/openapi.yaml:147341
@@ -261,6 +273,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/deny
+Security  bearerAuth
 Deny pending campaign participant
 Turns a `pending` creator away: they become `denied`, the creator is emailed and `campaign_participant.denied` fires. A denied creator cannot submit posts, drafts or sample requests. Any status other than `pending` answers 409.
 Source  zernio-python/openapi.yaml:147391
@@ -281,6 +294,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/suspend
+Security  bearerAuth
 Suspend campaign participant
 Suspends an `active` participant: they can no longer submit posts. Any other status answers 409.
 Source  zernio-python/openapi.yaml:147430
@@ -300,6 +314,7 @@ path participantId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/reinstate
+Security  bearerAuth
 Reinstate campaign participant
 Reinstates a `suspended` participant: they can submit posts again. Any other status answers 409; a removed participant stays removed.
 Source  zernio-python/openapi.yaml:147468
@@ -319,6 +334,7 @@ path participantId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/remove
+Security  bearerAuth
 Remove campaign participant
 Removes the participant from the campaign. Their earnings stay in the ledger. Removing an
 `invited` participant revokes their invite: the link stops working. Removing an already
@@ -339,6 +355,7 @@ path participantId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/move
+Security  bearerAuth
 Move participant to another campaign
 Moves a creator invited or joined into the wrong campaign to another campaign of the same
 owner. The participant keeps its id, status and portal link, which now opens the target.
@@ -360,6 +377,7 @@ body  application/json {targetCampaignId: string}
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/resend-invite
+Security  bearerAuth
 Resend campaign participant invite
 Emails an `invited` participant their personal invite link again. The link does not change,
 so a link you already sent keeps working. The email counts toward the daily invite email cap
@@ -382,6 +400,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/participants/{participantId}/settle
+Security  bearerAuth
 Settle campaign participant
 Records a payout of the participant's payable balance and fires `campaign_payout.settled`. No money moves through Zernio.
 Source  zernio-python/openapi.yaml:147653
@@ -404,6 +423,7 @@ body  application/json {amountCents?: integer minimum=1, externalReference?: str
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/payout-batches
+Security  bearerAuth
 Pay creators with one card payment
 Pays exactly what is owed to the creators of a `treasury` campaign by charging the billing owner's saved card, with no redirect. Payouts are never paid from your balance.
 Source  zernio-python/openapi.yaml:147717
@@ -424,6 +444,7 @@ body?  application/json {participantIds?: array of string minItems=1 maxItems=50
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/payout-batches
+Security  bearerAuth
 List payout batches
 The campaign's payout batches, newest first, with each creator's item.
 Source  zernio-python/openapi.yaml:147802
@@ -443,6 +464,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/payout-batches/preview
+Security  bearerAuth
 Preview a payout batch
 What `POST /v1/creator-campaigns/{campaignId}/payout-batches` with the same body would charge your card now. Holds and charges nothing.
 Source  zernio-python/openapi.yaml:147837
@@ -462,6 +484,7 @@ body  application/json {participantIds?: array of string minItems=1 maxItems=500
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/invite-link
+Security  bearerAuth
 Create campaign invite link
 Creates the campaign's open invite link: anyone with it can join as a participant (up to
 `caps.maxParticipants`). Creating a new link revokes the previous one. The URL is returned only
@@ -482,6 +505,7 @@ path campaignId  string
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/submissions
+Security  bearerAuth
 List campaign submissions
 Lists submitted posts with views, earnings, authenticity score and flags. Filter by status,
 participant, flag, platform or score range to build a review queue, for example
@@ -512,6 +536,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/submissions/{submissionId}
+Security  bearerAuth
 Get campaign submission
 Returns one submission with its per-sync samples (views, likes, comments, shares, saves).
 Source  zernio-python/openapi.yaml:147996
@@ -530,6 +555,7 @@ path submissionId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/submissions/{submissionId}/approve
+Security  bearerAuth
 Approve campaign submission
 Approves a `tracking` or `pending_review` submission of an active campaign and fires `campaign_submission.approved`.
 Source  zernio-python/openapi.yaml:148033
@@ -551,6 +577,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/submissions/{submissionId}/reject
+Security  bearerAuth
 Reject campaign submission
 Rejects a submission (also one already approved) and fires `campaign_submission.rejected`. Its
 tracking window is cancelled and its unsettled earnings return to the campaign budget.
@@ -575,6 +602,7 @@ body  application/json {reason: string minLength=1 maxLength=1000}
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/submissions/{submissionId}/reopen
+Security  bearerAuth
 Reopen campaign submission
 Puts a rejected submission back to `pending_review` so it can be decided again. No webhook fires.
 Source  zernio-python/openapi.yaml:148142
@@ -596,6 +624,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/drafts
+Security  bearerAuth
 List campaign drafts
 Lists the drafts creators uploaded for review on a campaign with `requireDraftApproval`, newest first.
 Source  zernio-python/openapi.yaml:148193
@@ -617,6 +646,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/drafts/{draftId}
+Security  bearerAuth
 Get campaign draft
 Returns one draft version and every version of its chain (`versions`, newest first, including this one), each with its review comments.
 Source  zernio-python/openapi.yaml:148244
@@ -635,6 +665,7 @@ path draftId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/drafts/{draftId}/approve
+Security  bearerAuth
 Approve campaign draft
 Approves a `submitted` draft version, emails the creator and fires `campaign_draft.approved`. The creator can then publish it and submit the live post with this `draftId`; each approved draft backs one post only.
 Source  zernio-python/openapi.yaml:148285
@@ -656,6 +687,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/drafts/{draftId}/request-revision
+Security  bearerAuth
 Request changes on a campaign draft
 Marks a `submitted` draft version `revision_requested`, emails the creator and fires `campaign_draft.revision_requested`. The creator answers with one new version (`revisionOf` set to this version).
 Source  zernio-python/openapi.yaml:148327
@@ -678,6 +710,7 @@ body  application/json {note?: string maxLength=5000, comments?: array of {atMs?
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/drafts/{draftId}/reject
+Security  bearerAuth
 Reject campaign draft
 Rejects a `submitted` draft version for good, emails the creator and fires `campaign_draft.rejected`. The reason is stored as `reviewNote`. A rejected draft takes no new version and backs no post.
 Source  zernio-python/openapi.yaml:148389
@@ -700,6 +733,7 @@ body  application/json {reason: string minLength=1 maxLength=2000}
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/samples
+Security  bearerAuth
 List campaign sample requests
 Lists the free product samples creators asked for, newest first. `contentOwed` marks an approved or shipped sample whose creator submitted no post in the `sampleContentDueDays` since the approval.
 Source  zernio-python/openapi.yaml:148440
@@ -721,6 +755,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/samples/{sampleId}/approve
+Security  bearerAuth
 Approve campaign sample request
 Approves a `pending` sample request. Zernio creates a 100%-off, single-use discount code (`SAMPLE-XXXXXXXX`) limited to the requested product in the campaign's store (Shopify or WooCommerce), returns it as `discountCode`, emails it to the creator and fires `campaign_sample.approved`. The creator redeems it at checkout.
 Source  zernio-python/openapi.yaml:148489
@@ -743,6 +778,7 @@ header Idempotency-Key?  string maxLength=255
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/samples/{sampleId}/decline
+Security  bearerAuth
 Decline campaign sample request
 Declines a `pending` sample request with a reason, emails the creator and fires `campaign_sample.declined`. The creator can ask for the same product again. Any other status answers 409.
 Source  zernio-python/openapi.yaml:148556
@@ -765,6 +801,7 @@ body  application/json {reason: string minLength=1 maxLength=1000}
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/samples/{sampleId}/ship
+Security  bearerAuth
 Mark campaign sample shipped
 Records that you sent an `approved` sample yourself, with an optional tracking link, emails the creator and fires `campaign_sample.shipped`. No store call or money is involved. Any other status answers 409.
 Source  zernio-python/openapi.yaml:148605
@@ -787,6 +824,7 @@ body?  application/json {trackingUrl?: string maxLength=2048 format="uri"}
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/payables
+Security  bearerAuth
 List campaign payables
 Lists every participant with a payable balance (earnings past their hold), with the ledger
 entries behind it. Pay these, then record each payout with the settle endpoint.
@@ -805,6 +843,7 @@ path campaignId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/adjustments
+Security  bearerAuth
 Create campaign adjustment
 Posts a manual adjustment to a participant's payable balance against the campaign budget: a
 positive amount credits the participant (a bonus), a negative one claws back. `cause` is kept
@@ -828,6 +867,7 @@ body  application/json {participantId: string, amountCents: integer, cause: stri
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/ledger
+Security  bearerAuth
 List campaign ledger
 Lists ledger entries, newest first.
 Source  zernio-python/openapi.yaml:148737
@@ -849,6 +889,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/orders
+Security  bearerAuth
 List campaign orders
 Lists the store orders a commission or smart retainer campaign credited to its creators, newest first, and every
 active creator's discount code and tracking link.
@@ -871,6 +912,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/report
+Security  bearerAuth
 Get campaign report
 Returns spend against budget, views, submission counts, the top ten participants by earnings
 and the authenticity score distribution.
@@ -889,6 +931,7 @@ path campaignId  string
 
 ```text
 POST /v1/creator-campaigns/{campaignId}/ads/launch
+Security  bearerAuth
 Launch campaign posts as ads
 Runs approved posts of an active campaign as ads, each post on its own: a post that cannot run is reported
 in `results` and never stops the rest.
@@ -911,6 +954,7 @@ body  application/json {submissionIds: array of string minItems=1 maxItems=50, n
 
 ```text
 GET /v1/creator-campaigns/{campaignId}/ad-results
+Security  bearerAuth
 Get campaign ad results
 What the campaign's posts did as ads: totals, each post with its ads and launches, and the creators ranked
 by `rankBy`.

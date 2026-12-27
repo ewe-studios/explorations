@@ -1,6 +1,6 @@
 # Commands · metrics:query-google-ads to queues:delete-queue
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -28,7 +28,7 @@ zernio-cli/src/commands/operations.gen.ts:726
 --query  string in body A GAQL SELECT statement, up to 10,000 characters. Read only.
 --cursor?  string in body The pagination.nextCursor of the previous page, unchanged.
 Raw body flag --body
-Paged result
+Paged result  --all
 ```
 
 ## metrics:query-google-analytics
@@ -52,7 +52,7 @@ zernio-cli/src/commands/operations.gen.ts:727
 --cursor?  string in body The pagination.nextCursor of the previous page, unchanged.
 --minuteRanges?  json in body Up to 2 GA4 minute ranges. Defaults to the last 30 minutes.
 Raw body flag --body
-Paged result
+Paged result  --all
 ```
 
 ## metrics:query-meta-ads
@@ -80,7 +80,7 @@ zernio-cli/src/commands/operations.gen.ts:728
 --limit?  number in body Rows per page, up to 500. Defaults to 500.
 --cursor?  string in body The pagination.nextCursor of the previous page, unchanged.
 Raw body flag --body
-Paged result
+Paged result  --all
 ```
 
 ## metrics:query-tiktok-ads
@@ -102,7 +102,7 @@ zernio-cli/src/commands/operations.gen.ts:729
 --pageSize?  number in body Rows per page, up to 1,000. Defaults to 1,000.
 --cursor?  string in body The pagination.nextCursor of the previous page, unchanged.
 Raw body flag --body
-Paged result
+Paged result  --all
 ```
 
 ## operations:list
@@ -185,7 +185,7 @@ zernio-cli/src/commands/operations.gen.ts:736
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --campaignId?  string in query Only this campaign's batches; without it, every campaign the key reads.
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## payouts:list-ledger-entries
@@ -205,7 +205,7 @@ zernio-cli/src/commands/operations.gen.ts:737
 --referenceType?  string in query
 --referenceId?  string in query Send referenceType with it.
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## payouts:list-payables
@@ -219,7 +219,7 @@ zernio-cli/src/commands/operations.gen.ts:738
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --campaignId  string in query
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## payouts:preview-batch
@@ -539,7 +539,7 @@ zernio-cli/src/commands/operations.gen.ts:764
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --status?  string in query
 --profileId?  string in query Only the numbers on this profile.
-Paged result
+Paged result  --all
 ```
 
 ## phone-numbers:list-countries
@@ -794,7 +794,7 @@ zernio-cli/src/commands/operations.gen.ts:781
 --profileId?  string in body
 --externalId?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:create-job
@@ -812,7 +812,7 @@ zernio-cli/src/commands/operations.gen.ts:782
 --profileId?  string in body
 --queueId?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:create-platform-deletion
@@ -827,7 +827,7 @@ positional postId
 --platform  string in body
 --accountId?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:create-youtube-video-edit
@@ -843,7 +843,7 @@ positional videoId
 --content?  string in body
 --platformOptions?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:delete
@@ -876,7 +876,7 @@ deletePostRecycling
 Stop recycling a post
 zernio-cli/src/commands/operations.gen.ts:787
 positional postId
-Job operation
+Job operation  --wait
 ```
 
 ## posts:edit
@@ -893,7 +893,7 @@ positional postId
 --content?  string in body
 --platformOptions?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:get
@@ -924,7 +924,7 @@ zernio-cli/src/commands/operations.gen.ts:790
 --externalId?  string in query Takes status, fromDate and toDate with the scheduled sorts, and no accountId or profileId.
 --sort?  string in query created-desc and created-asc list every post of the team and take no other filter. Filters use the scheduled sorts.
 --include?  string in query Comma-separated fields to add to each post, and total for pagination.total.
-Paged result
+Paged result  --all
 ```
 
 ## posts:pin
@@ -950,7 +950,7 @@ zernio-cli/src/commands/operations.gen.ts:792
 positional postId
 --platforms?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:review
@@ -964,7 +964,7 @@ positional postId
 --decision  string in body
 --comment?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:update
@@ -994,7 +994,7 @@ positional postId
 --recycling?  json in body
 --externalId?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:update-comment-settings
@@ -1027,7 +1027,7 @@ positional postId
 --expireDate?  json in body
 --contentVariations?  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## posts:validate
@@ -1099,7 +1099,7 @@ Delete a profile with no connected accounts
 zernio-cli/src/commands/operations.gen.ts:800
 positional profileId
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## profiles:get
@@ -1124,7 +1124,7 @@ zernio-cli/src/commands/operations.gen.ts:802
 --name?  string in query
 --externalId?  string in query
 --includeOverLimit?  boolean in query Also list the profiles past the plan limit (the oldest fill the plan first), each with isOverLimit.
-Paged result
+Paged result  --all
 ```
 
 ## profiles:update
@@ -1175,7 +1175,7 @@ zernio-cli/src/commands/operations.gen.ts:805
 positional profileId
 positional queueId
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## Continue reading

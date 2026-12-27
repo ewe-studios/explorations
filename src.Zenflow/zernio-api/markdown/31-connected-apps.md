@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/me/connected-apps
+Security  bearerAuth
 List connected apps
 Returns the OAuth clients (third-party apps, AI assistants and MCP connectors) the
 authenticated user has authorized and that still hold a live token.
@@ -40,6 +41,7 @@ Source  zernio-python/openapi.yaml:58721
 
 ```text
 DELETE /v1/me/connected-apps/{clientId}
+Security  bearerAuth
 Revoke connected app
 Ends an app's access: invalidates the client's pending authorization codes and
 revokes every live token it holds for the authenticated user. Takes effect on

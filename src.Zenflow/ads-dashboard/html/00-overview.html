@@ -213,6 +213,73 @@ flowchart TD
   return new NextResponse(body, { status: upstream.status, headers });
 }
 </code></pre>
+<h2>Separate browser state from server state</h2>
+<p>The proxy handles each read independently. The browser can still persist a key in local storage. An explicit key option takes precedence over getStoredKey. A truthy key becomes x-zernio-key. If the header is absent, the server can use its environment key.</p>
+<p>For ambiguous_account the browser can retry with the first accepted connection when no connectionId was supplied. That second request includes connectionId. It cannot take the same retry branch again. A 202 response resolves with status and retryAfterSeconds. Treating it as a finished report can hide a backfill in progress.</p>
+<p><code>ads-dashboard/lib/zernio/key-store.ts:1</code></p>
+<pre><code class="language-ts">const STORAGE_KEY = &#x27;zernio-api-key&#x27;;
+
+export function getStoredKey(): string | null {
+  if (typeof window === &#x27;undefined&#x27;) return null;
+  return window.localStorage.getItem(STORAGE_KEY);
+}
+
+export function setStoredKey(key: string): void {
+  if (typeof window === &#x27;undefined&#x27;) return;
+  window.localStorage.setItem(STORAGE_KEY, key);
+}
+
+export function clearStoredKey(): void {
+  if (typeof window === &#x27;undefined&#x27;) return;
+  window.localStorage.removeItem(STORAGE_KEY);
+}
+</code></pre>
+<p><code>ads-dashboard/lib/zernio/client.ts:28</code></p>
+<pre><code class="language-ts">export async function zernioGet&lt;T&gt;(
+  path: string,
+  params?: Params,
+  opts?: { key?: string },
+): Promise&lt;ZernioResult&lt;T&gt;&gt; {
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(params ?? {})) {
+    if (value !== undefined) search.set(name, String(value));
+  }
+  const qs = search.size &gt; 0 ? `?${search.toString()}` : &#x27;&#x27;;
+
+  const key = opts?.key ?? getStoredKey();
+  const headers: Record&lt;string, string&gt; = {};
+  if (key) headers[&#x27;x-zernio-key&#x27;] = key;
+
+  const res = await fetch(`/api/zernio/${path}${qs}`, { headers, cache: &#x27;no-store&#x27; });
+</code></pre>
+<p><code>ads-dashboard/lib/zernio/client.ts:45</code></p>
+<pre><code class="language-ts">  if (!res.ok &amp;&amp; res.status !== 202) {
+    let code = `http_${res.status}`;
+    let message = `Request failed with status ${res.status}`;
+    try {
+      const body = (await res.json()) as {
+        error?: { code?: string; message?: string; accepted?: string[] };
+      };
+      if (body.error?.code) code = body.error.code;
+      if (body.error?.message) message = body.error.message;
+      const connectionId = body.error?.accepted?.[0];
+      if (code === &#x27;ambiguous_account&#x27; &amp;&amp; connectionId &amp;&amp; params?.connectionId === undefined) {
+        return zernioGet&lt;T&gt;(path, { ...params, connectionId }, opts);
+      }
+    } catch {
+      // non-JSON error body; keep the generic message
+    }
+    throw new ZernioApiError({ status: res.status, code, message });
+  }
+
+  const retryAfter = res.headers.get(&#x27;retry-after&#x27;);
+  return {
+    data: (await res.json()) as T,
+    status: res.status,
+    retryAfterSeconds: retryAfter ? Number(retryAfter) : null,
+  };
+}
+</code></pre>
 <h2>Continue reading</h2>
 <p><a href="index.html">Repository index</a> · <a href="../../html/index.html">All repositories</a> · <a href="../../zernflow/html/index.html">zernflow</a> · <a href="../../zernio-api/html/index.html">zernio-api</a></p>
   </article>

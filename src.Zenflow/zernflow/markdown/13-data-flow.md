@@ -252,6 +252,12 @@ The version 1 contract makes the idempotency header optional. The same key and b
       });
 ```
 
+## Check each identifier at the receiving boundary
+
+R8 and A7 are shorthand labels. Do not send them as actual account identifiers. The Chat adapter requires 24 hexadecimal characters to recognize a conversation target. The ZernFlow history display also translates a remote outgoing value into a local inbound value under the bundled contract.
+
+For a failed reply, inspect [the history mapping](06-delivery.md) and [the Chat target selection](../../chat-sdk-adapter/markdown/00-overview.md). For a reply during human control, check [the standby flag](04-events.md). For a run attributed to the wrong rule, check [session resumption](05-sessions.md).
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

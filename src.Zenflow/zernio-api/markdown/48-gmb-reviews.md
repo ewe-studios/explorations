@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-reviews
+Security  bearerAuth
 Get reviews
 Returns reviews for a Google Business Profile account including ratings, comments, and owner replies. Use nextPageToken for pagination.
 Source  zernio-python/openapi.yaml:63101
@@ -49,6 +50,7 @@ query pageToken?  string
 
 ```text
 POST /v1/accounts/{accountId}/gmb-reviews/batch
+Security  bearerAuth
 Batch get reviews
 Fetches reviews across multiple locations in a single request. More efficient than calling GET /gmb-reviews per location for multi-location businesses.
 Source  zernio-python/openapi.yaml:65283
@@ -68,6 +70,7 @@ body  application/json {locationNames: array of string minItems=1 maxItems=50, p
 
 ```text
 GET /v1/accounts/{accountId}/gmb-reviews/{reviewId}
+Security  bearerAuth
 Get a review
 Returns one Google Business Profile review, in the same shape as the entries of GET /v1/accounts/{accountId}/gmb-reviews.
 Source  zernio-python/openapi.yaml:65380
@@ -89,6 +92,7 @@ query locationId?  string
 
 ```text
 POST /v1/accounts/{accountId}/gmb-reviews/{reviewId}/reply
+Security  bearerAuth
 Reply to a review
 Posts (or updates) the business owner reply to a Google Business Profile review.
 Source  zernio-python/openapi.yaml:65467
@@ -110,6 +114,7 @@ body  application/json {comment: string minLength=1}
 
 ```text
 DELETE /v1/accounts/{accountId}/gmb-reviews/{reviewId}/reply
+Security  bearerAuth
 Delete a review reply
 Removes the business owner reply from a Google Business Profile review. The review itself remains.
 Source  zernio-python/openapi.yaml:65550

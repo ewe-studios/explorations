@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/account-groups
+Security  bearerAuth
 List groups
 Returns all account groups visible to the authenticated user. Groups can
 contain accounts from multiple profiles. For API keys scoped to specific
@@ -42,6 +43,7 @@ Source  zernio-python/openapi.yaml:51056
 
 ```text
 POST /v1/account-groups
+Security  bearerAuth
 Create group
 Creates a new account group with a name and a list of account IDs.
 Accounts can belong to different profiles; the caller must have access to
@@ -61,6 +63,7 @@ body  application/json {name: string, accountIds: array of string, profileId?: s
 
 ```text
 PUT /v1/account-groups/{groupId}
+Security  bearerAuth
 Update group
 Updates the name or account list of an existing group. You can rename the group, change its accounts, or both.
 Source  zernio-python/openapi.yaml:51173
@@ -80,6 +83,7 @@ body  application/json {name?: string, accountIds?: array of string}
 
 ```text
 DELETE /v1/account-groups/{groupId}
+Security  bearerAuth
 Delete group
 Permanently deletes an account group. The accounts themselves are not affected.
 Source  zernio-python/openapi.yaml:51229

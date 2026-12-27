@@ -271,6 +271,56 @@ async function cancelRun(
 }
 ```
 
+## Check prerequisites even for a variable-only response
+
+The sendDirectly flag controls the final send. executeAiResponse resolves credentials and the conversation before generation. A flow that only wants text can still cancel for a missing Zernio key or missing thread. The fallback gateway key alone cannot satisfy those checks.
+
+
+`zernflow/lib/flow-engine/nodes/ai-response.ts:21`
+
+```ts
+export async function executeAiResponse(
+  supabase: SupabaseClient<Database>,
+  data: AiResponseNodeData,
+  context: FlowExecutionContext,
+  sessionId: string
+) {
+  // Get workspace for Zernio API key + AI Gateway key
+  const { data: workspace } = await supabase
+    .from("workspaces")
+    .select("late_api_key_encrypted, ai_api_key")
+    .eq("id", context.workspaceId)
+    .single();
+
+  if (!workspace?.late_api_key_encrypted) {
+    console.error("No Zernio API key for workspace:", context.workspaceId);
+    return cancelRun(supabase, sessionId);
+  }
+```
+
+
+
+`zernflow/lib/flow-engine/nodes/ai-response.ts:59`
+
+```ts
+
+  // Resolve late_conversation_id from conversation if not in context
+  let lateConversationId = context.lateConversationId;
+  if (!lateConversationId) {
+    const { data: conversation } = await supabase
+      .from("conversations")
+      .select("late_conversation_id")
+      .eq("id", context.conversationId)
+      .single();
+
+    if (!conversation?.late_conversation_id) {
+      console.error("No late_conversation_id found for conversation:", context.conversationId);
+      return cancelRun(supabase, sessionId);
+    }
+    lateConversationId = conversation.late_conversation_id;
+  }
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

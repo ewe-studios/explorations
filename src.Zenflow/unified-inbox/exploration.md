@@ -132,6 +132,96 @@ export async function proxy(opts: {
 ```
 
 
+## Diagnose an empty conversation page
+
+When the query includes accountId, the route passes the result through. Otherwise it loads the account selection from the cookie and filters the remote page. It preserves pagination and metadata. A page of accounts outside that selection can become empty while the remote cursor still points to more results.
+
+The message route forwards accountId, limit, cursor and sortOrder. It selects a multipart sender for file forms. Other writes follow the structured body path. The proxy uses ZERNIO_API_KEY from the server. A missing key produces a local 500 with code missing_api_key.
+
+
+`unified-inbox/src/app/api/conversations/route.ts:12`
+
+```ts
+export async function GET(req: Request) {
+  if (!hasApiKey()) return missingKeyResponse();
+
+  const qs = forwardQuery(req, ['platform', 'accountId', 'status', 'sortOrder', 'limit', 'cursor']);
+  const upstream = await zernioFetch(`/v1/inbox/conversations${qs}`);
+  if (!upstream.ok) return passthrough(upstream);
+
+  // With an explicit accountId the caller already scoped the result; otherwise
+  // apply the cookie-selected account set server-side.
+  if (new URL(req.url).searchParams.has('accountId')) return passthrough(upstream);
+
+  const result = await fetchMessageAccounts();
+  if (result instanceof Response) return result;
+  const { selectedAccountIds } = readSettings({
+    accounts: result.accounts,
+    cookieHeader: req.headers.get('cookie'),
+  });
+  const selected = new Set(selectedAccountIds);
+
+  const body = (await upstream.json()) as { data?: { accountId?: string }[] };
+  const data = (body.data ?? []).filter(
+    (c) => typeof c.accountId === 'string' && selected.has(c.accountId),
+  );
+  // Spread preserves pagination and meta (incl. meta.failedAccounts) as-is.
+  return jsonWithUpstreamHeaders({ ...body, data }, upstream);
+```
+
+
+
+`unified-inbox/src/app/api/conversations/[conversationId]/messages/route.ts:11`
+
+```ts
+export async function GET(req: Request, ctx: Ctx) {
+  if (!hasApiKey()) return missingKeyResponse();
+  const { conversationId } = await ctx.params;
+  return proxy({
+    req,
+    path: `/v1/inbox/conversations/${encodeURIComponent(conversationId)}/messages`,
+    query: ['accountId', 'limit', 'cursor', 'sortOrder'],
+  });
+}
+
+export async function POST(req: Request, ctx: Ctx) {
+  if (!hasApiKey()) return missingKeyResponse();
+  const { conversationId } = await ctx.params;
+  const path = `/v1/inbox/conversations/${encodeURIComponent(conversationId)}/messages`;
+
+  const contentType = req.headers.get('content-type') ?? '';
+  if (contentType.includes('multipart/form-data')) {
+    return passthrough(await forwardMultipart({ req, path }));
+  }
+  return proxy({ req, path, method: 'POST', jsonBody: true });
+}
+```
+
+
+
+`unified-inbox/src/lib/server/zernio.ts:20`
+
+```ts
+export function hasApiKey(): boolean {
+  return Boolean(process.env.ZERNIO_API_KEY);
+}
+
+export function missingKeyResponse(): Response {
+  return Response.json(
+    {
+      error: 'ZERNIO_API_KEY is not set. Add it to your environment and restart.',
+      code: 'missing_api_key',
+    },
+    { status: 500 },
+  );
+}
+
+export function zernioFetch(path: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${process.env.ZERNIO_API_KEY}`);
+  return fetch(`${BASE}${path}`, { ...init, headers, cache: 'no-store' });
+```
+
 ## Reading order
 
 - [Follow a manual inbox request](markdown/00-overview.md)

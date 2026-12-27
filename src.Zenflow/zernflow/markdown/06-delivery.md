@@ -276,6 +276,91 @@ flowchart TD
 ```
 
 
+## Reconcile the history response with the inbox display
+
+Consider a remote history item with id M5, direction outgoing and deliveryStatus failed. The bundled contract uses the platform identifier as id. The webhook calls the same value message.platformMessageId. The history response has no platformMessageId field.
+
+The local history handler uses messages first, then data, then an empty array. It compares direction with outbound. With the example input it produces the following result.
+
+| Field | Version 1 history item | Local history item |
+|---|---|---|
+| id | M5 | M5 |
+| direction | outgoing | inbound |
+| platform_message_id | Outside the history schema | null |
+| delivery state | deliveryStatus failed | status sent |
+
+The handler sets sent on every mapped item and does not forward deliveryStatus. This follows from the code and contract. It assumes the installed transport passes that payload through unchanged. A local inbox bubble is insufficient evidence of delivery. Compare the raw upstream history, the automation row and the preview separately.
+
+
+`zernio-python/openapi.yaml:83162`
+
+```yaml
+                        id:
+                          type: string
+                          description: |
+                            The platform's own message id: the `wamid` on WhatsApp, the `mid` on Instagram and Facebook Messenger.
+
+                            It is what `metadata.quotedMessageId` points at, the value to pass as `replyTo` on platforms that support quote-replies, and the `{messageId}` segment of the attachment-resolve URL.
+
+                            Webhooks deliver the same value as `message.platformMessageId`; this response has no field by that name.
+                        conversationId: { type: string }
+                        accountId: { type: string }
+                        platform: { type: string }
+                        message: { type: [string, "null"] }
+                        contentNotRetained: { type: boolean, description: 'True when this team does not retain content, so the content fields of this row are null. Identifiers and metadata stay.' }
+                        senderId: { type: string }
+                        senderName: { type: [string, "null"] }
+                        senderVerifiedType:
+                          type: [string, "null"]
+                          enum: [blue, government, business, none]
+                          description: X verified badge type. Only present for X messages.
+                        direction: { type: string, enum: [incoming, outgoing] }
+                        createdAt: { type: string, format: date-time }
+```
+
+
+
+`zernio-python/openapi.yaml:83272`
+
+```yaml
+                        deliveryStatus:
+                          type: [string, "null"]
+                          enum: [sent, delivered, read, played, failed, deleted]
+                          description: Lifecycle status for outgoing messages. Not all platforms emit every state (see webhook support matrix).
+                        deliveredAt:
+                          type: [string, "null"]
+```
+
+
+
+`zernflow/app/api/v1/messages/route.ts:57`
+
+```ts
+    // The Zernio endpoint returns { success, messages: [...] } — NOT { data }.
+    const zernioMessages =
+      (res.data as { messages?: unknown[] })?.messages ??
+      (res.data as { data?: unknown[] })?.data ??
+      [];
+
+    // Map Zernio messages to the shape the inbox UI expects
+    const messages = zernioMessages.map((m: any) => ({
+      id: m.id,
+      conversation_id: conversationId,
+      direction: m.direction === "outbound" ? "outbound" : "inbound",
+      text: m.text ?? m.message ?? null,
+      attachments: m.attachments?.length ? m.attachments : null,
+      quick_reply_payload: null,
+      postback_payload: null,
+      callback_data: null,
+      platform_message_id: m.platformMessageId ?? null,
+      sent_by_flow_id: null,
+      sent_by_node_id: null,
+      sent_by_user_id: null,
+      status: "sent",
+      created_at: m.sentAt ?? m.createdAt ?? new Date().toISOString(),
+    }));
+```
+
 ## Read back the result
 
 A manual reply uses the same external account and thread identifiers. It bypasses graph traversal. Compare the history read with the outgoing request for the same pair.
@@ -390,6 +475,60 @@ The manual route accepts L9 and text. It updates the conversation preview. It re
       },
       { status: 201 }
     );
+```
+
+## Why typing 2 can miss a button rule
+
+Numbering the buttons changes what the person can send back. The helper parseNumberedResponse trims text and reads a decimal integer. It returns the option payload at index number minus one. A number outside the list returns null. The parser also accepts a numeric prefix such as 2x.
+
+The engine exports this helper. The live webhook never calls it. A literal 2 arrives as text. For a text-only channel, test a keyword rule for 2 separately from a quick reply payload rule.
+
+
+`zernflow/lib/flow-engine/platform-adapter.ts:252`
+
+```ts
+export function parseNumberedResponse(
+  text: string,
+  options: QuickReply[]
+): string | null {
+  const num = parseInt(text.trim(), 10);
+  if (isNaN(num) || num < 1 || num > options.length) return null;
+  return options[num - 1].payload;
+}
+```
+
+
+
+`zernflow/lib/flow-engine/index.ts:1`
+
+```ts
+export { executeFlow } from "./engine";
+export { matchTrigger } from "./trigger-matcher";
+export { adaptMessage, parseNumberedResponse } from "./platform-adapter";
+export type * from "./types";
+```
+
+
+
+`zernflow/lib/flow-engine/trigger-matcher.ts:56`
+
+```ts
+  // 2. Check quick_reply triggers
+  if (message.quickReplyPayload) {
+    const match = triggers.find(
+      (t) =>
+        t.type === "quick_reply" &&
+        (t.config as { payload?: string })?.payload ===
+          message.quickReplyPayload
+    );
+    if (match) return match;
+  }
+
+  // 3. Check keyword triggers
+  if (message.text) {
+    const text = message.text.toLowerCase().trim();
+
+    for (const trigger of triggers.filter((t) => t.type === "keyword")) {
 ```
 
 ## Continue reading

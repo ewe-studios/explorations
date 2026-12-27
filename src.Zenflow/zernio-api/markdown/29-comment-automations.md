@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/user/comment-link-tracking
+Security  bearerAuth
 Get comment-to-DM link tracking
 Whether link buttons in comment automation DMs are sent through a tracked redirect so their clicks are counted. On unless turned off. In a workspace the setting is the workspace's.
 Source  zernio-python/openapi.yaml:55530
@@ -40,6 +41,7 @@ Source  zernio-python/openapi.yaml:55530
 
 ```text
 PATCH /v1/user/comment-link-tracking
+Security  bearerAuth
 Turn comment-to-DM link tracking on or off
 When off, link buttons in comment automation DMs are sent exactly as written and clicks are not counted. In a workspace this changes the workspace's setting, which only its owner or an admin may do.
 Source  zernio-python/openapi.yaml:55552
@@ -57,6 +59,7 @@ body  application/json {enabled: boolean}
 
 ```text
 GET /v1/comment-automations
+Security  bearerAuth
 List comment-to-DM automations
 List all comment-to-DM automations for a profile. Returns automations with their stats.
 Source  zernio-python/openapi.yaml:102672
@@ -74,6 +77,7 @@ query profileId?  string
 
 ```text
 POST /v1/comment-automations
+Security  bearerAuth
 Create comment-to-DM automation
 Create a keyword-triggered automation. On Instagram and Facebook, when someone comments a matching keyword (or, with `trigger: story_reply`, replies to your Instagram story with one), they automatically receive a DM.
 Source  zernio-python/openapi.yaml:102743
@@ -94,6 +98,7 @@ Treat this answer as "already exists": read or update that automation, or deacti
 
 ```text
 GET /v1/comment-automations/{automationId}
+Security  bearerAuth
 Get automation details
 Returns an automation with its configuration, stats, and recent trigger logs.
 Source  zernio-python/openapi.yaml:103003
@@ -111,6 +116,7 @@ path automationId  string
 
 ```text
 PATCH /v1/comment-automations/{automationId}
+Security  bearerAuth
 Update automation settings
 Update an automation's keywords, DM message, inline buttons, comment reply, post binding, or active status.
 Source  zernio-python/openapi.yaml:103076
@@ -130,6 +136,7 @@ body?  application/json {name?: string, trigger?: string enum=["comment", "live_
 
 ```text
 DELETE /v1/comment-automations/{automationId}
+Security  bearerAuth
 Delete automation
 Delete an automation. Its trigger logs are kept so tracked links already sent in DMs keep redirecting; they are removed with the account.
 Source  zernio-python/openapi.yaml:103216
@@ -147,6 +154,7 @@ path automationId  string
 
 ```text
 GET /v1/comment-automations/{automationId}/logs
+Security  bearerAuth
 List automation logs
 Paginated list of every comment that triggered this automation, with send status and commenter info.
 Source  zernio-python/openapi.yaml:103244

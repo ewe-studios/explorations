@@ -58,6 +58,57 @@ curl -X POST https://api.zernio.com/v2/messages \
   }'
 ```
 
+## Read the security field before constructing a request
+
+The version 1 reference resolves each operation against the default bearerAuth scheme. An explicit security list replaces the default. In this snapshot, 21 operations have an empty list. Five allow anonymous or bearer access. Twenty-six accept either bearerAuth or connectToken. One requires oauth2. The remaining 1,476 use bearerAuth alone.
+
+A connect token goes in X-Connect-Token. Its scope includes the profile and platform. Do not substitute it for a workspace key on an inbox send. Check the Deprecated marker before choosing an operation. The marker reflects this snapshot only.
+
+
+`zernio-python/openapi.yaml:1041`
+
+```yaml
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: "API key authentication: send your Zernio API key in the Authorization header, prefixed with Bearer. An OAuth access token (late_at_...) is sent the same way; see the oauth2 scheme."
+    oauth2:
+      type: oauth2
+```
+
+
+
+`zernio-python/openapi.yaml:1086`
+
+```yaml
+    connectToken:
+      type: apiKey
+      in: header
+      name: X-Connect-Token
+```
+
+
+
+`zernio-python/openapi.yaml:1092`
+
+```yaml
+        Automatically generated when initiating OAuth without a browser session.
+        Valid for 15 minutes. Connect tokens are scoped to the intended profile
+        and platform and are accepted only by connection-flow endpoints that
+        explicitly list this security scheme.
+```
+
+
+
+`zernio-python/openapi.yaml:41189`
+
+```yaml
+security:
+  - bearerAuth: []
+paths:
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernflow](../../zernflow/markdown/README.md) · [zernio-node](../../zernio-node/markdown/README.md)

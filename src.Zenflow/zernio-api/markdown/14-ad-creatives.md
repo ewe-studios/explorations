@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/ads/preview
+Security  bearerAuth
 Render pre-create ad previews
 Shows how a Meta creative will look in each placement before you create the ad, as embeddable previews.
 Source  zernio-python/openapi.yaml:113698
@@ -44,6 +45,7 @@ body  application/json {accountId: string, adAccountId: string, formats?: array 
 
 ```text
 GET /v1/ads/{adId}/preview
+Security  bearerAuth
 Render previews of an existing ad
 Shows how an existing Meta, LinkedIn, Pinterest or X ad looks, as embeddable previews.
 Source  zernio-python/openapi.yaml:113767
@@ -67,6 +69,7 @@ query productItemIds?  string
 
 ```text
 GET /v1/ads/{adId}/media
+Security  bearerAuth
 Direct video and image URLs for an ad
 Returns fresh, short-lived download links for every image and video a Meta ad uses, including the original media of a boosted Instagram post.
 Source  zernio-python/openapi.yaml:114063
@@ -88,6 +91,7 @@ query accountId?  string
 
 ```text
 GET /v1/ads/tiktok-identities
+Security  bearerAuth
 List TikTok ad identities
 Lists the identities an ad on this TikTok advertiser may run as (the profile shown on the ad):
 Source  zernio-python/openapi.yaml:115743
@@ -107,6 +111,7 @@ query adAccountId  string
 
 ```text
 GET /v1/ads/creatives
+Security  bearerAuth
 Creative library
 Lists the creatives saved in a Meta ad account so you can reuse one in a new ad.
 Source  zernio-python/openapi.yaml:116982
@@ -130,6 +135,7 @@ query after?  string
 
 ```text
 POST /v1/ads/creatives
+Security  bearerAuth
 Create a standalone creative
 Creates a reusable Meta creative from an image or carousel without creating an ad, ready to attach to ads later.
 Source  zernio-python/openapi.yaml:117029
@@ -153,6 +159,7 @@ body  application/json {stage?: boolean, validateOnly?: boolean, accountId: stri
 
 ```text
 GET /v1/ads/creatives/{creativeId}
+Security  bearerAuth
 Creative details
 Shows the details of one Meta creative, such as its content, status and thumbnail.
 Source  zernio-python/openapi.yaml:117181
@@ -176,6 +183,7 @@ query thumbnailHeight?  integer minimum=1 maximum=4096
 
 ```text
 PUT /v1/ads/creatives/{creativeId}
+Security  bearerAuth
 Rename a creative
 Renames a Meta creative (Meta does not allow other changes, so make a new creative to change its content).
 Source  zernio-python/openapi.yaml:117218
@@ -197,6 +205,7 @@ body  application/json {stage?: boolean, accountId: string, name: string maxLeng
 
 ```text
 DELETE /v1/ads/creatives/{creativeId}
+Security  bearerAuth
 Delete a creative
 Deletes a Meta creative from the library, which Meta only allows when no ad uses it.
 Source  zernio-python/openapi.yaml:117266
@@ -219,6 +228,7 @@ query accountId  string
 
 ```text
 POST /v1/ads/images
+Security  bearerAuth
 Upload an ad image from base64
 Uploads an image file to a Meta ad account's library, for creatives that are not hosted at a public URL.
 Source  zernio-python/openapi.yaml:128166
@@ -239,6 +249,7 @@ body  application/json {accountId: string, adAccountId: string, imageBase64: str
 
 ```text
 GET /v1/ads/images
+Security  bearerAuth
 Ad image library
 Lists the images in a Meta ad account's library so you can reuse one in a creative.
 Source  zernio-python/openapi.yaml:128217
@@ -262,6 +273,7 @@ query after?  string
 
 ```text
 POST /v1/ads/videos
+Security  bearerAuth
 Upload an ad video
 Uploads a video to a Meta ad account from a URL or file, so you can preview it or use it in ads before any ad exists.
 Source  zernio-python/openapi.yaml:128265
@@ -284,6 +296,7 @@ body  application/json {accountId: string, adAccountId: string, videoUrl?: strin
 
 ```text
 GET /v1/ads/videos
+Security  bearerAuth
 Ad video library
 Lists the videos in a Meta ad account's library, including ones uploaded elsewhere, so you can reuse one across ads.
 Source  zernio-python/openapi.yaml:128374
@@ -307,6 +320,7 @@ query after?  string
 
 ```text
 GET /v1/ads/videos/{videoId}
+Security  bearerAuth
 Get ad video processing status
 Checks whether an uploaded Meta ad video has finished processing and is ready to use in an ad.
 Source  zernio-python/openapi.yaml:128437
@@ -328,6 +342,7 @@ query adAccountId  string
 
 ```text
 DELETE /v1/ads/videos/{videoId}
+Security  bearerAuth
 Delete an ad video
 Removes a video from a Meta ad account's video library.
 Source  zernio-python/openapi.yaml:128488
@@ -351,6 +366,7 @@ query adAccountId  string
 
 ```text
 GET /v1/ads/partnership-content
+Security  bearerAuth
 List partnership ad content
 Lists a creator's Instagram posts you can run as Partnership Ads, looked up by creator or post link (private beta).
 Source  zernio-python/openapi.yaml:145685
@@ -373,6 +389,7 @@ query onlyAllowlisted?  boolean
 
 ```text
 GET /v1/ads/partnership-permissions
+Security  bearerAuth
 List partnership permissions
 Lists the creators who have granted, or have pending, permission for your Instagram account to run Partnership Ads with them (private beta).
 Source  zernio-python/openapi.yaml:145771
@@ -393,6 +410,7 @@ query creatorUsername?  string
 
 ```text
 POST /v1/ads/partnership-permissions
+Security  bearerAuth
 Set partnership permission
 Asks a creator for permission to run Partnership Ads with their content, or revokes it (private beta).
 Source  zernio-python/openapi.yaml:145826
@@ -414,6 +432,7 @@ body  application/json {stage?: boolean, accountId: string, creatorUsername: str
 
 ```text
 GET /v1/ads/partnership-approved-creators
+Security  bearerAuth
 Check approved creators
 Tells which of the given creators are on your Instagram account's approved creators list, the creators allowed to tag your brand in branded content (private beta).
 Source  zernio-python/openapi.yaml:145891
@@ -434,6 +453,7 @@ query creatorUsernames  string
 
 ```text
 POST /v1/ads/partnership-approved-creators
+Security  bearerAuth
 Approve a creator
 Adds a creator to your Instagram account's approved creators list, so they can tag your brand in branded content (private beta).
 Source  zernio-python/openapi.yaml:145951
@@ -453,6 +473,7 @@ body  application/json {accountId: string, creatorUsername: string minLength=1}
 
 ```text
 DELETE /v1/ads/partnership-approved-creators
+Security  bearerAuth
 Remove an approved creator
 Removes a creator from your Instagram account's approved creators list (private beta).
 Source  zernio-python/openapi.yaml:146009
@@ -473,6 +494,7 @@ query creatorUsername  string
 
 ```text
 GET /v1/ads/partnership-creator-posts
+Security  bearerAuth
 List creator posts
 Lists the latest posts of a creator's own Instagram account, to pick the one a brand may run as a Partnership Ad (private beta).
 Source  zernio-python/openapi.yaml:146059
@@ -492,6 +514,7 @@ query accountId  string
 
 ```text
 POST /v1/ads/partnership-ad-codes
+Security  bearerAuth
 Create a partnership ad code
 Creates a partnership ad code for one of the creator's Instagram posts (private beta).
 Source  zernio-python/openapi.yaml:146117
@@ -511,6 +534,7 @@ body  application/json {accountId: string, mediaId: string}
 
 ```text
 DELETE /v1/ads/partnership-ad-codes
+Security  bearerAuth
 Delete a partnership ad code
 Deletes the partnership ad code of one of the creator's Instagram posts, so brands can no longer use it for new ads (private beta).
 Source  zernio-python/openapi.yaml:146176
@@ -531,6 +555,7 @@ query mediaId  string
 
 ```text
 GET /v1/ads/partnership-boost-access
+Security  bearerAuth
 List brands allowed to boost a post
 Lists the brands a creator allows to boost one of their branded content posts (private beta).
 Source  zernio-python/openapi.yaml:146227
@@ -551,6 +576,7 @@ query mediaId  string
 
 ```text
 POST /v1/ads/partnership-boost-access
+Security  bearerAuth
 Allow or stop a brand boosting a post
 Lets a creator allow a brand to boost one of their branded content posts, or withdraw that (private beta).
 Source  zernio-python/openapi.yaml:146279

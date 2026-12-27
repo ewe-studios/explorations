@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/rcs/brands
+Security  bearerAuth
 List RCS brands
 The team's RCS brands (vetted companies), to reuse one for another agent with `brandId`.
 Source  zernio-python/openapi.yaml:91322
@@ -39,6 +40,7 @@ Source  zernio-python/openapi.yaml:91322
 
 ```text
 GET /v1/rcs/agents
+Security  bearerAuth
 List RCS agents
 Source  zernio-python/openapi.yaml:91346
 query includeClosed?  boolean
@@ -54,6 +56,7 @@ query includeClosed?  boolean
 
 ```text
 POST /v1/rcs/agents
+Security  bearerAuth
 Request an RCS agent
 Requests a new agent for a profile, with a new company (`brand`) or an existing one (`brandId`, skips vetting when it is already verified). A profile can hold several agents.
 Source  zernio-python/openapi.yaml:91370
@@ -74,6 +77,7 @@ body  application/json {profileId: string, brandId?: string, brand?: RcsBrandInp
 
 ```text
 GET /v1/rcs/agents/{agentId}
+Security  bearerAuth
 Get an RCS agent
 Source  zernio-python/openapi.yaml:91422
 path agentId  string
@@ -90,6 +94,7 @@ path agentId  string
 
 ```text
 PATCH /v1/rcs/agents/{agentId}
+Security  bearerAuth
 Update an RCS agent
 Edits the filing while the agent is `requested` or `changes_requested`; answering a change
 request puts it back in our review. The company can only change until it is filed.
@@ -111,6 +116,7 @@ body  application/json {displayName?: string maxLength=40, useCase?: string enum
 
 ```text
 DELETE /v1/rcs/agents/{agentId}
+Security  bearerAuth
 Deactivate an RCS agent
 Stops sending, disconnects its inbox account and stops monthly billing. Fees already charged are not refunded.
 Source  zernio-python/openapi.yaml:91490
@@ -129,6 +135,7 @@ path agentId  string
 
 ```text
 POST /v1/rcs/agents/{agentId}/launch-request
+Security  bearerAuth
 Send the launch filing
 Sends the launch details the carriers review (campaign, consent and a public test video).
 Source  zernio-python/openapi.yaml:91519
@@ -148,6 +155,7 @@ body  application/json RcsLaunchRequest
 
 ```text
 GET /v1/rcs/agents/{agentId}/test-devices
+Security  bearerAuth
 List RCS test phones
 Source  zernio-python/openapi.yaml:91559
 path agentId  string
@@ -164,6 +172,7 @@ path agentId  string
 
 ```text
 POST /v1/rcs/agents/{agentId}/test-devices
+Security  bearerAuth
 Invite an RCS test phone
 Invites a phone to try the agent before launch. It must accept the invite in its
 messaging app. Available once the agent exists with the carriers (after brand vetting).
@@ -185,6 +194,7 @@ body  application/json {phoneNumber: string}
 
 ```text
 DELETE /v1/rcs/agents/{agentId}/test-devices/{testDeviceId}
+Security  bearerAuth
 Remove an RCS test phone
 Source  zernio-python/openapi.yaml:91625
 path agentId  string
@@ -202,6 +212,7 @@ path testDeviceId  string format="uuid"
 
 ```text
 POST /v1/rcs/assets
+Security  bearerAuth
 Upload an RCS logo or banner
 Uploads an image and returns a public URL for `profile.logoUrl` or `profile.heroUrl`.
 The image is cropped and compressed to the carriers' exact rules (logo 224x224 under
@@ -221,6 +232,7 @@ body  multipart/form-data {file: string format="binary", kind: string enum=["log
 
 ```text
 POST /v1/rcs/messages
+Security  bearerAuth
 Send an RCS message
 Sends an RCS message from one of your agents.
 Source  zernio-python/openapi.yaml:91692
@@ -242,6 +254,7 @@ body  application/json {agentId: string, to: string, text?: string maxLength=307
 
 ```text
 GET /v1/rcs/capabilities
+Security  bearerAuth
 Check RCS capability
 Which recipients can receive RCS from the agent and which rich features their phones support. Up to 100 numbers.
 Source  zernio-python/openapi.yaml:91760

@@ -132,8 +132,9 @@
     </div>
   </nav>
   <article class="prose">
-<a class="nav-btn" href="index.html">zernflow guide</a><h1>Predict which state each action changes</h1>
+<a class="nav-btn" href="index.html">zernflow guide</a><h1>Predict which state each action changes</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Compare contact data with run variables</a></li><li><a href="#part-1">Hand off or stop</a></li><li><a href="#part-2">Start a sequence</a></li><li><a href="#part-3">Compare manual and automatic enrollment</a></li><li><a href="#part-4">Continue reading</a></li></ul></details>
 <p>A node can change the current run, a durable contact record or the entire conversation. The difference determines what the next incoming message sees.</p>
+<p>The diagram assumes a recognized node type. A saved <code>action</code> node bypasses the operation even when its preview looks correct. <a href="10-editor.html">Compare the editor and engine</a>.</p>
 <div class="mermaid">
 flowchart TD
     N0_0[&quot;Tag action&quot;] --&gt; N0_1[&quot;Workspace tag&quot;] --&gt; N0_2[&quot;Contact association&quot;]
@@ -141,7 +142,7 @@ flowchart TD
     N2_0[&quot;Subscription&quot;] --&gt; N2_1[&quot;Contact flag&quot;]
 
 </div>
-<h2>Compare contact data with run variables</h2>
+<h2 id="part-0">Compare contact data with run variables</h2>
 <p>For a returning customer, add a tag when the next run must see it. A tag action locates or creates the tag and changes the association. A custom field needs a definition before storing the value. An unknown field can leave no value. Subscription writes the contact flag. A broadcast audience query uses that flag.</p>
 <p><code>zernflow/lib/flow-engine/engine.ts:703</code></p>
 <pre><code class="language-ts">async function executeTag(
@@ -233,7 +234,7 @@ flowchart TD
     .eq(&quot;is_subscribed&quot;, true)
     .limit(10000);
 </code></pre>
-<h2>Hand off or stop</h2>
+<h2 id="part-1">Hand off or stop</h2>
 <p>A goToFlow action calls executeFlow for the target and returns pause. The returnAfter comment describes a possible continuation. The current implementation stops here. Human takeover sets a flag on the conversation and completes the session. New inbound messages can update the thread while the automation branch stays closed.</p>
 <p><code>zernflow/lib/flow-engine/engine.ts:794</code></p>
 <pre><code class="language-ts">async function executeGoToFlow(
@@ -296,7 +297,7 @@ flowchart TD
     N2_0[&quot;Enroll&quot;] --&gt; N2_1[&quot;Sequence cursor&quot;] --&gt; N2_2[&quot;Scheduled processor&quot;]
 
 </div>
-<h2>Start a sequence</h2>
+<h2 id="part-2">Start a sequence</h2>
 <p>Enrollment checks the sequence and computes when the first step becomes due. Later steps run in the sequence processor. The enrollment holds the contact and channel. It can outlive the graph run.</p>
 <p><strong>Key insight</strong> A completed flow does not cancel an enrollment. Inspect both records before concluding that a customer should receive no more scheduled messages.</p>
 <p><code>zernflow/lib/flow-engine/engine.ts:1016</code></p>
@@ -400,7 +401,151 @@ flowchart TD
       .eq(&quot;id&quot;, enrollment.id);
     return;
 </code></pre>
-<h2>Continue reading</h2>
+<h2 id="part-3">Compare manual and automatic enrollment</h2>
+<p>createSequence trims the name. updateSequence checks workspace ownership before saving changes. deleteSequence includes the workspace in its delete filter. enrollContact requires an active sequence with steps. A message first step becomes due immediately. The scheduled worker still has to run. A delay first step moves the due time forward.</p>
+<p>For a duplicate enrollment the manual action returns an error to the person. The engine ignores database error 23505. That difference explains how an enrollment action can appear to run without creating another schedule.</p>
+<p><code>zernflow/lib/actions/sequences.ts:7</code></p>
+<pre><code class="language-ts">export async function createSequence(name: string) {
+  const { workspace, supabase } = await getWorkspace();
+
+  const trimmed = name.trim();
+  if (!trimmed) return { error: &quot;Name is required&quot; };
+
+  const { data, error } = await supabase
+    .from(&quot;sequences&quot;)
+    .insert({ workspace_id: workspace.id, name: trimmed })
+    .select()
+    .single();
+
+  if (error) return { error: error.message };
+
+  revalidatePath(&quot;/dashboard/sequences&quot;);
+  return { ok: true, sequence: data };
+}
+</code></pre>
+<p><code>zernflow/lib/actions/sequences.ts:25</code></p>
+<pre><code class="language-ts">export async function updateSequence(
+  sequenceId: string,
+  updates: {
+    name?: string;
+    description?: string | null;
+    steps?: SequenceStep[];
+    status?: &quot;draft&quot; | &quot;active&quot; | &quot;paused&quot;;
+  }
+) {
+  const { workspace, supabase } = await getWorkspace();
+
+  // Verify ownership
+  const { data: existing } = await supabase
+    .from(&quot;sequences&quot;)
+    .select(&quot;id&quot;)
+    .eq(&quot;id&quot;, sequenceId)
+    .eq(&quot;workspace_id&quot;, workspace.id)
+    .single();
+
+  if (!existing) return { error: &quot;Sequence not found&quot; };
+
+  const { data, error } = await supabase
+    .from(&quot;sequences&quot;)
+    .update({
+      ...updates,
+      steps: updates.steps ? JSON.parse(JSON.stringify(updates.steps)) : undefined,
+      updated_at: new Date().toISOString(),
+    })
+    .eq(&quot;id&quot;, sequenceId)
+    .select()
+    .single();
+
+  if (error) return { error: error.message };
+</code></pre>
+<p><code>zernflow/lib/actions/sequences.ts:64</code></p>
+<pre><code class="language-ts">export async function deleteSequence(sequenceId: string) {
+  const { workspace, supabase } = await getWorkspace();
+
+  const { error } = await supabase
+    .from(&quot;sequences&quot;)
+    .delete()
+    .eq(&quot;id&quot;, sequenceId)
+    .eq(&quot;workspace_id&quot;, workspace.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath(&quot;/dashboard/sequences&quot;);
+  return { ok: true };
+}
+</code></pre>
+<p><code>zernflow/lib/actions/sequences.ts:79</code></p>
+<pre><code class="language-ts">export async function enrollContact(
+  sequenceId: string,
+  contactId: string,
+  channelId: string
+) {
+  const { workspace, supabase } = await getWorkspace();
+
+  // Verify sequence ownership
+  const { data: sequence } = await supabase
+    .from(&quot;sequences&quot;)
+    .select(&quot;id, steps, status&quot;)
+    .eq(&quot;id&quot;, sequenceId)
+    .eq(&quot;workspace_id&quot;, workspace.id)
+    .single();
+
+  if (!sequence) return { error: &quot;Sequence not found&quot; };
+  if (sequence.status !== &quot;active&quot;) return { error: &quot;Sequence is not active&quot; };
+
+  const steps = (sequence.steps as unknown as SequenceStep[]) || [];
+  if (steps.length === 0) return { error: &quot;Sequence has no steps&quot; };
+
+  // Calculate next_step_at based on first step
+  let nextStepAt: string;
+  const firstStep = steps[0];
+  if (firstStep.type === &quot;delay&quot; &amp;&amp; firstStep.delayMinutes) {
+    nextStepAt = new Date(
+      Date.now() + firstStep.delayMinutes * 60 * 1000
+    ).toISOString();
+  } else {
+    // Message step: execute now
+    nextStepAt = new Date().toISOString();
+  }
+
+  const { data, error } = await supabase
+    .from(&quot;sequence_enrollments&quot;)
+    .insert({
+      sequence_id: sequenceId,
+      contact_id: contactId,
+      channel_id: channelId,
+      next_step_at: nextStepAt,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === &quot;23505&quot;) {
+      return { error: &quot;Contact is already enrolled in this sequence&quot; };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath(`/dashboard/sequences/${sequenceId}`);
+  return { ok: true, enrollment: data };
+</code></pre>
+<p><code>zernflow/lib/flow-engine/engine.ts:1052</code></p>
+<pre><code class="language-ts">  // Create enrollment (ignore duplicate errors)
+  const { error } = await supabase
+    .from(&quot;sequence_enrollments&quot;)
+    .insert({
+      sequence_id: data.sequenceId,
+      contact_id: context.contactId,
+      channel_id: context.channelId,
+      next_step_at: nextStepAt,
+    });
+
+  if (error &amp;&amp; error.code !== &quot;23505&quot;) {
+    console.error(&quot;Failed to enroll contact in sequence:&quot;, error);
+  }
+}
+</code></pre>
+<h2 id="part-4">Continue reading</h2>
 <p><a href="index.html">Repository index</a> · <a href="../../html/index.html">All repositories</a> · <a href="../../zernio-node/html/index.html">zernio-node</a> · <a href="../../zernio-api/html/index.html">zernio-api</a></p>
 <p>Previous · <a href="11-workspaces.html">Trace membership from login to a service action</a></p>
 <p>Next · <a href="13-data-flow.html">Compare the two requests and diagnose missing replies</a></p>

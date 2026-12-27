@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/feedback
+Security  bearerAuth
 Submit feedback
 Report a bug, a missing feature or a documentation gap. Every submission
 is read by the Zernio team. Designed for AI agents: when a call fails in

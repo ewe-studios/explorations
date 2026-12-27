@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-attribute-metadata
+Security  bearerAuth
 Get attribute metadata
 Returns metadata about which Google Business Profile attributes are available for
 a location or business category. Use this endpoint to discover valid attribute names,
@@ -51,6 +52,7 @@ query pageToken?  string
 
 ```text
 GET /v1/accounts/{accountId}/gmb-attributes
+Security  bearerAuth
 Get attributes
 Returns Google Business Profile location attributes (amenities, services, accessibility, payment types). Available attributes vary by business category.
 Source  zernio-python/openapi.yaml:64704
@@ -69,6 +71,7 @@ query locationId?  string
 
 ```text
 PUT /v1/accounts/{accountId}/gmb-attributes
+Security  bearerAuth
 Update attributes
 Updates location attributes (amenities, services, etc.).
 Source  zernio-python/openapi.yaml:64776

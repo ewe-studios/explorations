@@ -1,6 +1,6 @@
 # Commands · blogs:list to business-agent:list-websites
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -26,7 +26,7 @@ zernio-cli/src/commands/operations.gen.ts:246
 --accountId  string in query The connected account whose blogs to list. A WordPress or Wix account has one blog.
 --limit?  number in query Rows per page, 1 to 50. Defaults to 20.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## blogs:list-articles
@@ -40,7 +40,7 @@ positional blogId
 --limit?  number in query Rows per page, 1 to 50. Defaults to 20.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --handle?  string in query Only the article with this handle (slug).
-Paged result
+Paged result  --all
 ```
 
 ## blogs:update
@@ -333,7 +333,7 @@ zernio-cli/src/commands/operations.gen.ts:269
 --send?  boolean in body Start sending now: answers 202 with the send job in job, and a Location to it.
 --scheduledAt?  string in body Schedule it instead of sending now.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## broadcasts:create-recipient-import
@@ -349,7 +349,7 @@ positional broadcastId
 --contactIds?  string-array in body
 --phones?  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## broadcasts:delete
@@ -384,7 +384,7 @@ zernio-cli/src/commands/operations.gen.ts:273
 --profileId?  string in query
 --status?  string in query
 --platform?  string in query Broadcasts sent from accounts of this platform, those of accounts disconnected since included.
-Paged result
+Paged result  --all
 ```
 
 ## broadcasts:list-recipients
@@ -398,7 +398,7 @@ positional broadcastId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --status?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## broadcasts:schedule
@@ -422,7 +422,7 @@ Start sending a broadcast
 zernio-cli/src/commands/operations.gen.ts:276
 positional broadcastId
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## broadcasts:update
@@ -547,7 +547,7 @@ positional accountId
 --idempotency-key?  string in header
 --evalCaseIds  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## business-agent:create-event
@@ -564,7 +564,7 @@ positional accountId
 --description  string in body
 --payload  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## business-agent:create-faq
@@ -1018,7 +1018,7 @@ zernio-cli/src/commands/operations.gen.ts:324
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## business-agent:list-websites

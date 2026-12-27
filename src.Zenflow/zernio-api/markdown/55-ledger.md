@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ledger/balances
+Security  bearerAuth
 Get ledger balances
 Returns the balance of each bucket (for example accruing, owed, payable) for one ledger scope.
 Source  zernio-python/openapi.yaml:46704
@@ -42,6 +43,7 @@ query currency?  string default="usd"
 
 ```text
 GET /v1/ledger/entries
+Security  bearerAuth
 List ledger entries
 Lists ledger entries for your team, newest first.
 Source  zernio-python/openapi.yaml:46753

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-services
+Security  bearerAuth
 Get services
 Gets the services offered by a Google Business Profile location.
 Returns an array of service items (structured or free-form with optional price).
@@ -44,6 +45,7 @@ query locationId?  string
 
 ```text
 PUT /v1/accounts/{accountId}/gmb-services
+Security  bearerAuth
 Replace services
 Replaces the entire service list for a location.
 Google's API requires full replacement; individual item updates are not supported.

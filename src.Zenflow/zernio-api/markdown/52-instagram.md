@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/instagram/stories
+Security  bearerAuth
 List active Instagram stories
 Returns the IG Business/Creator account's currently-active stories.
 Meta keeps stories live for 24h.
@@ -46,6 +47,7 @@ query limit?  integer default=100 minimum=1 maximum=500
 
 ```text
 GET /v1/accounts/{accountId}/instagram/publishing-limit
+Security  bearerAuth
 Get Instagram publishing limit
 Returns the account's remaining content-publishing quota for Instagram's rolling
 24-hour window, so you can pace publishing and warn before the cap is reached.
@@ -66,6 +68,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/instagram/audio
+Security  bearerAuth
 Search Instagram audio
 Search Instagram's audio catalog (licensed music or original sounds),
 or list what is currently trending by omitting `q`. Returns up to ~30
@@ -89,6 +92,7 @@ query q?  string minLength=1 maxLength=200
 
 ```text
 GET /v1/accounts/{accountId}/instagram/audio/{audioId}
+Security  bearerAuth
 Get Instagram audio metadata
 Fetch one audio asset's metadata by ID. Use it to re-validate a stored
 `audioId` before a scheduled Reel publishes, or to refresh the preview
@@ -111,6 +115,7 @@ path audioId  string
 
 ```text
 GET /v1/accounts/{accountId}/instagram/business-discovery
+Security  bearerAuth
 Look up a public Instagram Business account
 Returns the public profile and most recent media of any Instagram
 Business or Creator account, looked up by username through one of your
@@ -134,6 +139,7 @@ query limit?  integer default=12 minimum=1 maximum=25
 
 ```text
 GET /v1/accounts/{accountId}/instagram/hashtag-search
+Security  bearerAuth
 Search public Instagram media by hashtag
 Resolves a hashtag to its Instagram hashtag ID, then returns the top
 and the recent public media carrying it, read through one of your
@@ -157,6 +163,7 @@ query limit?  integer default=24 minimum=1 maximum=50
 
 ```text
 GET /v1/accounts/{accountId}/instagram/media/{mediaId}/collaborators
+Security  bearerAuth
 List the collaborators of an Instagram post
 Returns the accounts invited as collaborators on one of the connected
 account's own posts (feed image, Reel or carousel), with whether each
@@ -179,6 +186,7 @@ path mediaId  string
 
 ```text
 GET /v1/accounts/{accountId}/instagram/live-media
+Security  bearerAuth
 List the live broadcasts of an Instagram account
 Returns the live videos the connected Instagram account is broadcasting right now.
 Source  zernio-python/openapi.yaml:71968
@@ -197,6 +205,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/instagram/tags
+Security  bearerAuth
 List the posts an Instagram account is tagged in
 Returns the media where other Instagram users photo-tagged the connected
 account, newest first. Private media is never returned.
@@ -218,6 +227,7 @@ query cursor?  string minLength=1 maxLength=1000
 
 ```text
 GET /v1/accounts/{accountId}/instagram/collaboration-invites
+Security  bearerAuth
 List the collaboration invites an Instagram account received
 Returns the pending invites to co-author other accounts' feed posts, Reels and carousels. Stories are not supported.
 Source  zernio-python/openapi.yaml:72113
@@ -238,6 +248,7 @@ query cursor?  string minLength=1 maxLength=1000
 
 ```text
 POST /v1/accounts/{accountId}/instagram/collaboration-invites/{mediaId}
+Security  bearerAuth
 Accept or decline an Instagram collaboration invite
 Accepts or declines a pending collaboration invite. Accepting shows the post on the account's profile as a co-author.
 Source  zernio-python/openapi.yaml:72184
@@ -259,6 +270,7 @@ body  application/json {action: string enum=["accept", "decline"]}
 
 ```text
 GET /v1/accounts/{accountId}/instagram/mentions/media/{mediaId}
+Security  bearerAuth
 Get a post that mentions an Instagram account in its caption
 Returns a post in which another Instagram user @mentioned the
 connected account in the caption. Meta sends the media ID in its
@@ -281,6 +293,7 @@ path mediaId  string maxLength=32
 
 ```text
 GET /v1/accounts/{accountId}/instagram/mentions/comments/{commentId}
+Security  bearerAuth
 Get a comment that mentions an Instagram account
 Returns a comment in which another Instagram user @mentioned the connected account, with the post it was left on.
 Source  zernio-python/openapi.yaml:72328
@@ -300,6 +313,7 @@ path commentId  string maxLength=32
 
 ```text
 GET /v1/accounts/{accountId}/instagram/stories/{storyId}/insights
+Security  bearerAuth
 Get Instagram story insights
 Returns metrics for a single story. The `source` field discriminates between four states:
 Source  zernio-python/openapi.yaml:72389

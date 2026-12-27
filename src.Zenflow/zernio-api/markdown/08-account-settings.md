@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/facebook-page-info
+Security  bearerAuth
 Get a Facebook Page's public info
 Returns the public info of the Page selected on a `facebook` account: about,
 description, website, phone, emails and opening hours, as Meta returns them
@@ -46,6 +47,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/facebook-page-info
+Security  bearerAuth
 Update a Facebook Page's public info
 Updates the public info of the Page selected on a `facebook` account. Only the
 fields in the body are sent to Meta, every other field keeps its value. Send an
@@ -68,6 +70,7 @@ body  application/json {about?: string maxLength=100, description?: string, webs
 
 ```text
 GET /v1/accounts/{accountId}/facebook-page-images
+Security  bearerAuth
 Get a Facebook Page's profile picture and cover
 Returns the profile picture and cover photo of the Page selected on a `facebook`
 account, as Meta returns them from the Page node. Image URLs are temporary
@@ -89,6 +92,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/facebook-page-images
+Security  bearerAuth
 Set a Facebook Page's profile picture or cover
 Sets the profile picture, the cover photo, or both, of the Page selected on a
 `facebook` account from public image URLs that Meta downloads. The cover is
@@ -112,6 +116,7 @@ body  application/json {pictureUrl?: string maxLength=2048 format="uri", coverUr
 
 ```text
 GET /v1/accounts/{accountId}/facebook-albums
+Security  bearerAuth
 List a Facebook Page's photo albums
 Returns the photo albums of the Page selected on a `facebook` account, as Meta
 returns them from the Page's `albums` edge.
@@ -134,6 +139,7 @@ query cursor?  string minLength=1 maxLength=1000
 
 ```text
 GET /v1/accounts/{accountId}/facebook-blocked-users
+Security  bearerAuth
 List the people blocked on a Facebook Page
 Returns the people blocked on the Page selected on a `facebook` account, as Meta
 returns them from the Page's `blocked` edge.
@@ -156,6 +162,7 @@ query cursor?  string minLength=1 maxLength=1000
 
 ```text
 POST /v1/accounts/{accountId}/facebook-blocked-users
+Security  bearerAuth
 Block a person on a Facebook Page
 Blocks one person on the Page selected on a `facebook` account. Send `psid` for a
 Messenger contact (the participant id of a Facebook inbox conversation) or `userId`
@@ -178,6 +185,7 @@ body  application/json FacebookBlockedUserRef
 
 ```text
 DELETE /v1/accounts/{accountId}/facebook-blocked-users
+Security  bearerAuth
 Unblock a person on a Facebook Page
 Unblocks one person on the Page selected on a `facebook` account. Pass `psid` for a
 Messenger contact or `userId` for a page-scoped user id or a Page id, never both.
@@ -200,6 +208,7 @@ query userId?  string
 
 ```text
 GET /v1/accounts/{accountId}/messenger-menu
+Security  bearerAuth
 Get persistent menu
 Get the persistent menu configuration for a Facebook Messenger or Instagram account. Instagram accounts connected through Facebook Login are read through their linked Page (Meta's `platform=instagram`), Instagram Login accounts through the Instagram API.
 Source  zernio-python/openapi.yaml:85276
@@ -217,6 +226,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/messenger-menu
+Security  bearerAuth
 Set persistent menu
 Set the persistent menu for a Facebook Messenger or Instagram account. Max 3 top-level items, max 5 nested items.
 Source  zernio-python/openapi.yaml:85305
@@ -235,6 +245,7 @@ body  application/json {persistent_menu: array of object}
 
 ```text
 DELETE /v1/accounts/{accountId}/messenger-menu
+Security  bearerAuth
 Delete persistent menu
 Removes the persistent menu from this Facebook Messenger or Instagram account.
 Source  zernio-python/openapi.yaml:85349
@@ -252,6 +263,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/messenger-get-started
+Security  bearerAuth
 Get FB Get Started button
 Get the Get Started button payload for a Facebook Messenger account. `data` is null when the page has none.
 Source  zernio-python/openapi.yaml:85373
@@ -270,6 +282,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/messenger-get-started
+Security  bearerAuth
 Set FB Get Started button
 Set the Get Started button shown on a Facebook page's Messenger welcome screen. Meta requires it before a persistent menu can be set.
 Source  zernio-python/openapi.yaml:85405
@@ -289,6 +302,7 @@ body  application/json {payload: string minLength=1 maxLength=1000}
 
 ```text
 DELETE /v1/accounts/{accountId}/messenger-get-started
+Security  bearerAuth
 Delete FB Get Started button
 Remove the Get Started button. Meta refuses while a persistent menu is set, so delete the menu first.
 Source  zernio-python/openapi.yaml:85454
@@ -307,6 +321,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/messenger-greeting
+Security  bearerAuth
 Get FB greeting text
 Get the greeting text a Facebook page shows on its Messenger welcome screen, one entry per locale. `data` is empty when the page has none.
 Source  zernio-python/openapi.yaml:85490
@@ -325,6 +340,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/messenger-greeting
+Security  bearerAuth
 Set FB greeting text
 Set the greeting text on a Facebook page's Messenger welcome screen (Meta's `greeting` Messenger Profile field). One entry must use locale `default`; add more for other locales. Meta personalises `{{user_first_name}}`, `{{user_last_name}}` and `{{user_full_name}}`. Replaces every locale already set.
 Source  zernio-python/openapi.yaml:85521
@@ -344,6 +360,7 @@ body  application/json {greeting: array of MessengerGreeting minItems=1}
 
 ```text
 DELETE /v1/accounts/{accountId}/messenger-greeting
+Security  bearerAuth
 Delete FB greeting text
 Remove the greeting text from every locale.
 Source  zernio-python/openapi.yaml:85567
@@ -362,6 +379,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/messenger-ice-breakers
+Security  bearerAuth
 Get FB ice breakers
 Get the ice breakers (FAQ questions shown when a person opens a new Messenger thread) for a Facebook page, one entry per locale. Instagram ice breakers live at /v1/accounts/{accountId}/instagram-ice-breakers.
 Source  zernio-python/openapi.yaml:85598
@@ -380,6 +398,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/messenger-ice-breakers
+Security  bearerAuth
 Set FB ice breakers
 Set up to 4 ice breakers per locale for a Facebook page (Meta's `ice_breakers` Messenger Profile field). Replaces every locale already set.
 Source  zernio-python/openapi.yaml:85629
@@ -399,6 +418,7 @@ body  application/json {ice_breakers: array of MessengerIceBreakerLocale minItem
 
 ```text
 DELETE /v1/accounts/{accountId}/messenger-ice-breakers
+Security  bearerAuth
 Delete FB ice breakers
 Remove the ice breakers from every locale.
 Source  zernio-python/openapi.yaml:85682
@@ -417,6 +437,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/instagram-ice-breakers
+Security  bearerAuth
 Get IG ice breakers
 Get the ice breaker configuration for an Instagram account.
 Source  zernio-python/openapi.yaml:85713
@@ -434,6 +455,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/instagram-ice-breakers
+Security  bearerAuth
 Set IG ice breakers
 Set ice breakers for an Instagram account. Max 4 ice breakers, question max 80 chars.
 Source  zernio-python/openapi.yaml:85742
@@ -452,6 +474,7 @@ body  application/json {ice_breakers: array of {question: string minLength=1 max
 
 ```text
 DELETE /v1/accounts/{accountId}/instagram-ice-breakers
+Security  bearerAuth
 Delete IG ice breakers
 Removes the ice breaker questions from an Instagram account's Messenger experience.
 Source  zernio-python/openapi.yaml:85783
@@ -469,6 +492,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/telegram-commands
+Security  bearerAuth
 Get TG bot commands
 Get the bot commands configuration for a Telegram account.
 Source  zernio-python/openapi.yaml:85807
@@ -486,6 +510,7 @@ path accountId  string
 
 ```text
 PUT /v1/accounts/{accountId}/telegram-commands
+Security  bearerAuth
 Set TG bot commands
 Set bot commands for a Telegram account.
 Source  zernio-python/openapi.yaml:85842
@@ -504,6 +529,7 @@ body  application/json {commands: array of {command: string minLength=1 maxLengt
 
 ```text
 DELETE /v1/accounts/{accountId}/telegram-commands
+Security  bearerAuth
 Delete TG bot commands
 Clears all bot commands configured for a Telegram bot account.
 Source  zernio-python/openapi.yaml:85882
@@ -521,6 +547,7 @@ path accountId  string
 
 ```text
 GET /v1/accounts/{accountId}/wechat-server-config
+Security  bearerAuth
 Get WeChat server config
 Returns the Server URL, Token and EncodingAESKey of a connected WeChat Official Account: the same values the connect response carries, for pasting into Server Configuration in the Official Accounts Platform (Safe mode). The AppSecret is never returned.
 Source  zernio-python/openapi.yaml:85906

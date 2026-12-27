@@ -460,6 +460,74 @@ The sequence processor selects up to 50 active due enrollments. A delay step spe
 }
 ```
 
+## Separate queue insertion from enrollment
+
+The generic scheduleJob helper returns an inserted identifier or throws a reported database error. The delay path inserts directly. It can proceed to mark the session waiting without checking the insert result. If a flow appears frozen, compare waiting_until with an actual resume_flow job for that node.
+
+The sequence worker reads due rows and calls processEnrollment. It does not use the jobs route's conditional claim. Two overlapping invocations can read the same step before either updates its index. This is a possible duplicate, not an observed delivery.
+
+
+`zernflow/lib/scheduler.ts:7`
+
+```ts
+export async function scheduleJob(
+  supabase: SupabaseClient<Database>,
+  type: string,
+  payload: Record<string, unknown>,
+  runAt: Date
+) {
+  const { data, error } = await supabase
+    .from("scheduled_jobs")
+    .insert({
+      type,
+      payload: payload as unknown as Json,
+      run_at: runAt.toISOString(),
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+```
+
+
+
+`zernflow/lib/sequence-processor.ts:9`
+
+```ts
+export async function processSequenceSteps() {
+  const supabase = await createServiceClient();
+
+  // Fetch enrollments that are due
+  const { data: enrollments, error } = await supabase
+    .from("sequence_enrollments")
+    .select("*, sequences(*)")
+    .eq("status", "active")
+    .lte("next_step_at", new Date().toISOString())
+    .limit(50);
+
+  if (error || !enrollments) {
+    console.error("Failed to fetch sequence enrollments:", error);
+    return { processed: 0, failed: 0 };
+  }
+
+  let processed = 0;
+  let failed = 0;
+
+  for (const enrollment of enrollments) {
+    try {
+      await processEnrollment(supabase, enrollment);
+      processed++;
+    } catch (err) {
+      console.error(
+        `Failed to process enrollment ${enrollment.id}:`,
+        err instanceof Error ? err.message : err
+      );
+      failed++;
+    }
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

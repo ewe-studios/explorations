@@ -3,7 +3,7 @@ location: /Volumes/MacSSD/GitSources/src.Zernio/everything-web-scraping
 repository: git@github.com:davidteather/everything-web-scraping.git
 explored_at: 2026-12-26T15:56:32+00:00
 revision: 6afdda03e1b84d64a8e460f6e7265a60a87bdbdc
-language: Markdown
+language: Python and Markdown
 ---
 
 # everything-web-scraping · Recognize a local teaching environment
@@ -72,6 +72,6 @@ import pytest
 
 ## Source snapshot
 
-`6afdda03e1b84d64a8e460f6e7265a60a87bdbdc` · Markdown · GNU GENERAL PUBLIC LICENSE
+`6afdda03e1b84d64a8e460f6e7265a60a87bdbdc` · Python and Markdown · GNU GENERAL PUBLIC LICENSE
 
 The source contains 147 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/everything-web-scraping`.

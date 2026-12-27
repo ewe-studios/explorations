@@ -7,9 +7,9 @@ The Rust client models an inbox send as an asynchronous function. Its configurat
 - Location · `/Volumes/MacSSD/GitSources/src.Zernio/zernio-rust`
 - Maintainer namespace · zernio-dev
 - Revision · `fc30db022f7a5af5be32aa75e1bd928ec30430c8`
-- Version or commit · fc30db022f7a
+- Version · 0.0.1538
 - Language · Rust
-- License · MIT License
+- License · The root LICENSE says MIT. Cargo.toml declares Unlicense. The snapshot does not resolve the conflict.
 
 ## Reader outcomes
 

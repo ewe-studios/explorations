@@ -45,6 +45,7 @@ markdown/11-commands.md  →  html/11-commands.html
 markdown/12-commands.md  →  html/12-commands.html
 markdown/13-commands.md  →  html/13-commands.html
 markdown/20-legacy.md  →  html/20-legacy.html
+markdown/21-dispatch.md  →  html/21-dispatch.html
 ```
 
 ## Quality and review scope

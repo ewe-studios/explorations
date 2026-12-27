@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/users
+Security  bearerAuth
 List users
 Returns all users in the team including roles and profile access. Also returns the currentUserId of the caller.
 Source  zernio-python/openapi.yaml:55594
@@ -39,6 +40,7 @@ Source  zernio-python/openapi.yaml:55594
 
 ```text
 GET /v1/users/me
+Security  bearerAuth
 Get the current user
 Returns the user the credential belongs to, in the same shape as one element of `users` in GET /v1/users, plus the workspace the credential acts in. Use it to check who an API key belongs to without listing every user.
 Source  zernio-python/openapi.yaml:55654
@@ -54,6 +56,7 @@ Source  zernio-python/openapi.yaml:55654
 
 ```text
 GET /v1/users/{userId}
+Security  bearerAuth
 Get user
 Returns a single user's details by ID, including name, email, and role.
 Source  zernio-python/openapi.yaml:55706
@@ -70,6 +73,7 @@ path userId  string
 
 ```text
 DELETE /v1/users/{userId}
+Security  bearerAuth
 Remove member
 Removes a member from your team. The member keeps their own login and what they had before joining.
 What they added as a member passes to the team owner.

@@ -1,6 +1,6 @@
 # Commands · creators:list-campaigns to email:update-signature
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -29,7 +29,7 @@ zernio-cli/src/commands/operations.gen.ts:566
 --profileId?  string in query
 --search?  string in query Matches the campaign name.
 --include?  string in query Comma-separated. counts adds participant, submission, draft and sample counters; payable sums what every participant can be paid now. total counts the list on the first page, up to 1,000.
-Paged result
+Paged result  --all
 ```
 
 ## creators:move-campaign-participant
@@ -310,7 +310,7 @@ positional accountId
 --phone?  string in query
 --limit?  number in query
 --cursor?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## crm-records:list-deals
@@ -327,7 +327,7 @@ positional accountId
 --updatedSince?  string in query
 --limit?  number in query
 --cursor?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## crm-records:list-owners
@@ -341,7 +341,7 @@ positional accountId
 --limit?  number in query
 --cursor?  string in query
 --includeRaw?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## crm-records:update-contact
@@ -531,7 +531,7 @@ zernio-cli/src/commands/operations.gen.ts:601
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## discord:list-pins
@@ -910,7 +910,7 @@ zernio-cli/src/commands/operations.gen.ts:628
 --accountId  string in query A connected Gmail, Outlook or IMAP mailbox.
 --limit?  number in query Drafts per page, 1 to 100. Defaults to 25.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## email:list-folders
@@ -957,7 +957,7 @@ zernio-cli/src/commands/operations.gen.ts:631
 --before?  string in query
 --searchQueryNative?  string in query A search in the provider's own syntax (Gmail search, Microsoft KQL, IMAP SEARCH text).
 --sortOrder?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## email:list-scheduled-messages
@@ -971,7 +971,7 @@ zernio-cli/src/commands/operations.gen.ts:632
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --accountId  string in query A connected Gmail, Outlook or IMAP mailbox.
 --status?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## email:list-send-as
@@ -1028,7 +1028,7 @@ zernio-cli/src/commands/operations.gen.ts:636
 --before?  string in query
 --searchQueryNative?  string in query A search in the provider's own syntax (Gmail search, Microsoft KQL, IMAP SEARCH text).
 --sortOrder?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## email:remove-send-as

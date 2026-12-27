@@ -3,7 +3,7 @@ location: /Volumes/MacSSD/GitSources/src.Zernio/zernio-blog
 repository: git@github.com:zernio-dev/zernio-blog.git
 explored_at: 2026-12-26T15:56:32+00:00
 revision: ec4d22cb382ac5dadcb275b98a84ee7603bcab54
-language: Markdown
+language: JavaScript and Markdown
 ---
 
 # zernio-blog · Compare two WhatsApp delivery paths
@@ -121,6 +121,6 @@ console.log("---- Call any function within this file ----");
 
 ## Source snapshot
 
-`ec4d22cb382ac5dadcb275b98a84ee7603bcab54` · Markdown · No root license file located
+`ec4d22cb382ac5dadcb275b98a84ee7603bcab54` · JavaScript and Markdown · No root license file located
 
 The source contains 7 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/zernio-blog`.

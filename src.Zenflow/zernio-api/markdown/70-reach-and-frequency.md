@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/ads/rf-predictions
+Security  bearerAuth
 Create reach-frequency prediction
 Quotes the reach or budget for a Meta reach and frequency campaign over a date range, without buying anything.
 Source  zernio-python/openapi.yaml:115507
@@ -45,6 +46,7 @@ body  application/json {accountId: string, adAccountId: string, budgetAmount?: n
 
 ```text
 GET /v1/ads/rf-predictions/{predictionId}
+Security  bearerAuth
 Get reach-frequency prediction
 Shows a Meta reach and frequency prediction, with its estimate and status.
 Source  zernio-python/openapi.yaml:115581
@@ -66,6 +68,7 @@ query adAccountId  string
 
 ```text
 DELETE /v1/ads/rf-predictions/{predictionId}
+Security  bearerAuth
 Cancel reach-frequency booking
 Cancels a Meta reach and frequency reservation, releasing its locked price and inventory.
 Source  zernio-python/openapi.yaml:115615
@@ -87,6 +90,7 @@ query adAccountId  string
 
 ```text
 POST /v1/ads/rf-predictions/{predictionId}/reserve
+Security  bearerAuth
 Reserve reach-frequency inventory
 Locks the quoted price and inventory of a Meta reach and frequency prediction so you can launch a campaign on it.
 Source  zernio-python/openapi.yaml:115645

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/gmb-place-actions
+Security  bearerAuth
 List action links
 Lists place action links for a Google Business Profile location.
 Source  zernio-python/openapi.yaml:64869
@@ -45,6 +46,7 @@ query pageToken?  string
 
 ```text
 POST /v1/accounts/{accountId}/gmb-place-actions
+Security  bearerAuth
 Create action link
 Creates a place action link for a location.
 Source  zernio-python/openapi.yaml:64941
@@ -64,6 +66,7 @@ body  application/json {uri: string format="uri", placeActionType: string enum=[
 
 ```text
 DELETE /v1/accounts/{accountId}/gmb-place-actions
+Security  bearerAuth
 Delete action link
 Deletes a place action link (e.g. booking or ordering URL) from a Google Business Profile location.
 Source  zernio-python/openapi.yaml:65004
@@ -83,6 +86,7 @@ query name  string
 
 ```text
 PATCH /v1/accounts/{accountId}/gmb-place-actions
+Security  bearerAuth
 Update action link
 Updates a place action link (change URL or action type).
 Only the fields included in the request body will be updated.

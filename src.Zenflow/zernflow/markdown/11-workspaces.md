@@ -254,6 +254,251 @@ DROP POLICY IF EXISTS "Authenticated users can update jobs" ON scheduled_jobs;
         getAll() {
 ```
 
+## Separate sign-in, selection and permissions
+
+The middleware calls updateSession to refresh cookies. It lets application routes handle their own permissions. A dashboard request without a user redirects to login. switchWorkspace checks membership before writing the selection cookie. createWorkspace creates the workspace first. It inserts owner membership separately and does not inspect the result before selecting the workspace.
+
+inviteTeamMember creates an invitation. acceptInvite checks the recipient. revokeInvite deletes the invitation after checking the owner's role in its workspace. removeTeamMember deletes an existing membership and refuses self-removal. If someone already accepted an invitation, revoking the invitation alone cannot remove access.
+
+
+`zernflow/middleware.ts:1`
+
+```ts
+import { type NextRequest } from "next/server";
+import { updateSession } from "@/lib/supabase/middleware";
+
+export async function middleware(request: NextRequest) {
+  return await updateSession(request);
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+```
+
+
+
+`zernflow/lib/supabase/middleware.ts:4`
+
+```ts
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+```
+
+
+
+`zernflow/lib/supabase/middleware.ts:32`
+
+```ts
+  const pathname = request.nextUrl.pathname;
+
+  const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isAuthCallback = pathname === "/auth/callback";
+  const isDashboard = pathname.startsWith("/dashboard");
+  const isApiRoute = pathname.startsWith("/api/");
+
+  // Auth callback and API routes (including webhooks) always pass through
+  if (isAuthCallback || isApiRoute) {
+    return supabaseResponse;
+  }
+```
+
+
+
+`zernflow/lib/actions/workspace.ts:7`
+
+```ts
+export async function switchWorkspace(workspaceId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Not authenticated" };
+
+  // Validate user has access to this workspace
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", user.id)
+    .eq("workspace_id", workspaceId)
+    .single();
+
+  if (!membership) return { error: "No access to this workspace" };
+
+  const cookieStore = await cookies();
+  cookieStore.set(WORKSPACE_COOKIE, workspaceId, {
+    path: "/",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+
+  return { ok: true };
+}
+```
+
+
+
+`zernflow/lib/actions/workspace.ts:37`
+
+```ts
+export async function createWorkspace(name: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Not authenticated" };
+
+  const trimmed = name.trim();
+  if (!trimmed) return { error: "Name is required" };
+
+  const slug = trimmed
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  const { data: workspace, error } = await supabase
+    .from("workspaces")
+    .insert({ name: trimmed, slug })
+    .select("id")
+    .single();
+
+  if (error || !workspace) {
+    return { error: error?.message || "Failed to create workspace" };
+  }
+
+  // Add user as owner
+  await supabase.from("workspace_members").insert({
+    workspace_id: workspace.id,
+    user_id: user.id,
+    role: "owner",
+  });
+
+  // Switch to new workspace
+  const cookieStore = await cookies();
+```
+
+
+
+`zernflow/lib/actions/team.ts:6`
+
+```ts
+export async function inviteTeamMember(
+  workspaceId: string,
+  email: string,
+  role: string
+) {
+  const { workspace, user, supabase } = await getWorkspace();
+
+  if (workspace.id !== workspaceId) {
+    return { error: "Workspace mismatch" };
+  }
+```
+
+
+
+`zernflow/lib/actions/team.ts:120`
+
+```ts
+export async function acceptInvite(inviteId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Not authenticated" };
+
+  // Use service client to bypass RLS (the user is not a workspace member yet)
+  const serviceClient = await createServiceClient();
+
+  // Fetch the invite
+```
+
+
+
+`zernflow/lib/actions/team.ts:195`
+
+```ts
+export async function revokeInvite(inviteId: string) {
+  const { user, supabase } = await getWorkspace();
+
+  // Fetch the invite to get workspace_id
+  const { data: invite, error: fetchError } = await supabase
+    .from("workspace_invites")
+    .select("workspace_id")
+    .eq("id", inviteId)
+    .single();
+
+  if (fetchError || !invite) {
+    return { error: "Invite not found" };
+  }
+
+  // Validate caller is owner
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", invite.workspace_id)
+    .eq("user_id", user.id)
+    .single();
+
+  if (membership?.role !== "owner") {
+    return { error: "Only workspace owners can revoke invites" };
+  }
+
+  const { error: deleteError } = await supabase
+    .from("workspace_invites")
+    .delete()
+    .eq("id", inviteId);
+```
+
+
+
+`zernflow/lib/actions/team.ts:80`
+
+```ts
+export async function removeTeamMember(
+  workspaceId: string,
+  userId: string
+) {
+  const { workspace, user, supabase } = await getWorkspace();
+
+  if (workspace.id !== workspaceId) {
+    return { error: "Workspace mismatch" };
+  }
+
+  // Validate caller is owner
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (membership?.role !== "owner") {
+    return { error: "Only workspace owners can remove members" };
+  }
+
+  // Can't remove yourself
+  if (userId === user.id) {
+    return { error: "You cannot remove yourself from the workspace" };
+  }
+
+  const { error: deleteError } = await supabase
+    .from("workspace_members")
+    .delete()
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId);
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

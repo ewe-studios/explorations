@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/webhooks/settings
+Security  bearerAuth
 List webhooks
 Retrieve all configured webhooks for the authenticated user. Supports up to 50 webhooks per user. A profile-scoped API key, or a team member limited to specific profiles, gets 403.
 Source  zernio-python/openapi.yaml:77705
@@ -40,6 +41,7 @@ Source  zernio-python/openapi.yaml:77705
 
 ```text
 POST /v1/webhooks/settings
+Security  bearerAuth
 Create webhook
 Create a new webhook configuration. Maximum 50 webhooks per user.
 Source  zernio-python/openapi.yaml:77751
@@ -57,6 +59,7 @@ body  application/json {name: string minLength=1 maxLength=50, url: string forma
 
 ```text
 PUT /v1/webhooks/settings
+Security  bearerAuth
 Update webhook
 Update an existing webhook configuration. All fields except `webhookId` are optional; only provided fields will be updated.
 Source  zernio-python/openapi.yaml:77904
@@ -74,6 +77,7 @@ body  application/json {webhookId?: string, _id?: string, name?: string minLengt
 
 ```text
 DELETE /v1/webhooks/settings
+Security  bearerAuth
 Delete webhook
 Permanently delete a webhook configuration.
 Source  zernio-python/openapi.yaml:78064
@@ -91,6 +95,7 @@ query id?  string
 
 ```text
 GET /v1/webhooks/logs
+Security  bearerAuth
 List webhook delivery logs
 Retrieve recorded webhook delivery attempts for the authenticated user, most recent first.
 Source  zernio-python/openapi.yaml:78108
@@ -112,6 +117,7 @@ query eventId?  string minLength=1 maxLength=200
 
 ```text
 POST /v1/webhooks/logs/redeliver
+Security  bearerAuth
 Redeliver a webhook event
 Replay a past delivery: the original payload is re-sent, byte for byte, to the
 subscription's current URL. The original event ID is preserved so your endpoint can
@@ -135,6 +141,7 @@ logged; `message` describes the failure.
 
 ```text
 POST /v1/webhooks/test
+Security  bearerAuth
 Send test webhook
 Send a test webhook to verify your endpoint is configured correctly. The test payload includes event: "webhook.test" to distinguish it from real events.
 Source  zernio-python/openapi.yaml:78295
@@ -153,6 +160,7 @@ body  application/json {webhookId: string, event?: string enum=["post.scheduled"
 
 ```text
 GET /v1/webhooks/logs/facets
+Security  bearerAuth
 Count webhook deliveries by status and event
 Counts the recorded webhook deliveries of the last `days` days per delivery status and per event type, plus the average and 95th-percentile response time of your endpoints. Pass `webhookId` to count one subscription's deliveries.
 Source  zernio-python/openapi.yaml:78578
@@ -170,6 +178,7 @@ query days?  integer default=7 minimum=1 maximum=90
 
 ```text
 GET /v1/webhooks/logs/histogram
+Security  bearerAuth
 Count webhook deliveries over time
 Recorded webhook deliveries of the last `days` days in time buckets of `bucketSeconds`, oldest first, with how many failed. Buckets with no deliveries are included with zero counts.
 Source  zernio-python/openapi.yaml:78654
@@ -190,6 +199,7 @@ query bucketSeconds?  integer default=3600 minimum=60 maximum=86400
 
 ```text
 GET /v1/webhooks/logs/stats
+Security  bearerAuth
 Get delivery stats per webhook
 For each webhook subscription with deliveries in the last `days` days: how many deliveries were attempted, how many failed, and when the last one was. Use it to spot a subscription whose endpoint keeps failing.
 Source  zernio-python/openapi.yaml:78729
@@ -201,6 +211,10 @@ query days?  integer default=7 minimum=1 maximum=90
 403    The caller cannot manage webhooks (a profile-scoped or handed-over API key, or a team member who is not the owner or full-access), or a restricted key without the `webhooks` resource group.
 429  ApiKeyRateLimited  Every request authenticated with an API key or OAuth token counts against its per-minute limit (shared by the team, or by the workspace for a workspace key). Over it, the request is refused before anything runs and can be sent again unchanged.
 ```
+
+## Follow incoming deliveries
+
+The management endpoints above configure subscriptions. Use the [incoming event reference](126-events.md) to find the corresponding payload and the ZernFlow dispatch rules.
 
 ## Continue reading
 

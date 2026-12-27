@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/verify/verifications
+Security  bearerAuth
 Send a verification code
 Generate a one-time code, deliver it to the recipient, and store only its hash. Check the user-typed code with POST /v1/verify/verifications/{verificationId}/check.
 Source  zernio-python/openapi.yaml:145433
@@ -45,6 +46,7 @@ body  application/json {channel: string enum=["sms", "whatsapp"], to: string, fr
 
 ```text
 GET /v1/verify/verifications/{verificationId}
+Security  bearerAuth
 Get a verification
 Current state of a verification. `status` is effective (a pending code
 past its expiry reads as `expired`). Verification records are deleted
@@ -64,6 +66,7 @@ path verificationId  string
 
 ```text
 POST /v1/verify/verifications/{verificationId}/check
+Security  bearerAuth
 Check a verification code
 Verify the code the user typed. Wrong, expired, and exhausted codes
 answer 200 with `valid: false` and the settled `status`. Only an

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/phone-numbers
+Security  bearerAuth
 List phone numbers
 List all phone numbers purchased by the authenticated user.
 By default, released numbers are excluded. Connected (bring-your-own)
@@ -44,6 +45,7 @@ query profileId?  string
 
 ```text
 GET /v1/phone-numbers/{id}
+Security  bearerAuth
 Get phone number
 Retrieve the current status of a purchased phone number. Poll this to track:
 Source  zernio-python/openapi.yaml:94929
@@ -60,6 +62,7 @@ path id  string
 
 ```text
 DELETE /v1/phone-numbers/{id}
+Security  bearerAuth
 Release phone number
 Release a purchased phone number. This will:
 1. Disconnect any linked WhatsApp account
@@ -83,6 +86,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/purchase
+Security  bearerAuth
 Purchase phone number
 Buys a phone number, payment-first. The system provisions a number and auto-assigns it, unless you pass `phoneNumber` to buy one exact number from `GET /v1/phone-numbers/available`.
 Source  zernio-python/openapi.yaml:95029
@@ -103,6 +107,7 @@ body  application/json {profileId: string, country?: string default="US", number
 
 ```text
 GET /v1/phone-numbers/claims/{claimId}
+Security  bearerAuth
 Resolve a number claim
 Resolves a `claimId` from a keyless search or purchase into the
 selection it carries (country, number type, area and exact number)
@@ -124,6 +129,7 @@ path claimId  string
 
 ```text
 GET /v1/phone-numbers/countries
+Security  no scheme declared
 List offerable number countries
 The phone number countries available to purchase. Drives the country picker.
 Source  zernio-python/openapi.yaml:95310
@@ -134,6 +140,7 @@ Source  zernio-python/openapi.yaml:95310
 
 ```text
 GET /v1/phone-numbers/available
+Security  anonymous or bearerAuth
 Search available numbers
 Search the provider's inventory for numbers available to purchase in a country (default US). Optional filters narrow the results.
 Source  zernio-python/openapi.yaml:95376
@@ -159,6 +166,7 @@ query masked?  boolean
 
 ```text
 GET /v1/phone-numbers/availability
+Security  anonymous or bearerAuth
 Check country availability
 Pre-purchase check, so you can warn BEFORE a customer invests in KYC (regulated review is async, 1-3 days). Call this before starting the KYC form for regulated countries.
 Source  zernio-python/openapi.yaml:95446
@@ -178,6 +186,7 @@ query sms?  boolean
 
 ```text
 GET /v1/phone-numbers/kyc
+Security  bearerAuth
 Get KYC form spec
 For a Tier 3/4 country, the fields the end customer must provide (Telnyx
 regulatory requirements) before a number can be ordered: text, date,
@@ -199,6 +208,7 @@ query profileId?  string
 
 ```text
 POST /v1/phone-numbers/kyc
+Security  bearerAuth
 Submit KYC
 Submit the end customer's KYC (textual values, uploaded documents, address) for a Tier 3/4 country. Documents are streamed straight to the number provider and are not stored by Zernio.
 Source  zernio-python/openapi.yaml:96113
@@ -216,6 +226,7 @@ body  application/json {profileId: string, country: string, submissionId?: strin
 
 ```text
 GET /v1/phone-numbers/kyc/document/{documentId}
+Security  bearerAuth
 View a KYC document on file
 Stream a document backing a reusable verification, so the account holder can see what's on file before reusing it. The ids are the `documentId` values from GET /v1/phone-numbers/kyc `reusable.options[].details[]`.
 Source  zernio-python/openapi.yaml:96227
@@ -233,6 +244,7 @@ path documentId  string
 
 ```text
 POST /v1/phone-numbers/kyc/upload-document
+Security  bearerAuth
 Upload a KYC document
 Upload ONE document and get back its provider document id, to reference from POST /v1/phone-numbers/kyc via `documents[].documentId`.
 Source  zernio-python/openapi.yaml:96259
@@ -250,6 +262,7 @@ body  application/octet-stream string format="binary"
 
 ```text
 POST /v1/phone-numbers/kyc/validate-address
+Security  bearerAuth
 Pre-validate KYC address
 Optional early check for the address step of a Tier 4 (end-user identity) registration. It validates a postal address for deliverability BEFORE the full KYC submit, so it can be corrected before any documents are uploaded.
 Source  zernio-python/openapi.yaml:96298
@@ -270,6 +283,7 @@ top-level siblings.)
 
 ```text
 POST /v1/phone-numbers/kyc/share
+Security  bearerAuth
 Create a hosted KYC link
 Create a single-use, 7-day hosted KYC link that your end customer completes WITHOUT a Zernio login. Useful when the person who holds the ID and address is not your team.
 Source  zernio-python/openapi.yaml:96373
@@ -286,6 +300,7 @@ body  application/json {profileId: string, country: string minLength=2 maxLength
 
 ```text
 POST /v1/phone-numbers/port-in
+Security  bearerAuth
 Port numbers in
 Submit a port-in for one or more existing numbers from another carrier.
 Source  zernio-python/openapi.yaml:96448
@@ -304,6 +319,7 @@ body  application/json {phoneNumbers: array of string minItems=1 maxItems=50, en
 
 ```text
 GET /v1/phone-numbers/port-in
+Security  bearerAuth
 List port-in orders
 Your porting orders, newest first (max 50). Poll this for port progress:
 pending, confirmed FOC date, exception reason, or ported.
@@ -319,6 +335,7 @@ Source  zernio-python/openapi.yaml:96567
 
 ```text
 POST /v1/phone-numbers/port-in/check
+Security  anonymous or bearerAuth
 Check portability
 Pre-flight portability check, BEFORE the user commits to a port order (LOA, invoice, service address). For each number it returns:
 Source  zernio-python/openapi.yaml:96608
@@ -335,6 +352,7 @@ body  application/json {phoneNumbers: array of string minItems=1 maxItems=50, cl
 
 ```text
 GET /v1/phone-numbers/port-in/claims/{claimId}
+Security  bearerAuth
 Resolve a port claim
 Resolves a `claimId` from a keyless portability check into the number
 it carries. The dashboard calls it when a person lands from a port
@@ -355,6 +373,7 @@ path claimId  string
 
 ```text
 POST /v1/phone-numbers/port-in/documents
+Security  bearerAuth
 Upload a porting document
 Upload ONE porting document and get back its `documentId`.
 Source  zernio-python/openapi.yaml:96729
@@ -371,6 +390,7 @@ body  multipart/form-data {file: string format="binary", kind?: string}
 
 ```text
 GET /v1/phone-numbers/port-in/requirements
+Security  bearerAuth
 Country porting requirements
 The country-specific information a port-in needs BEYOND the LOA, invoice, and account/address details, such as an ID copy, proof of address, a tax id, or a porting code.
 Source  zernio-python/openapi.yaml:96775
@@ -389,6 +409,7 @@ query numberType?  string enum=["local", "mobile", "national", "toll_free"] defa
 
 ```text
 GET /v1/phone-numbers/port-in/{id}/requirements
+Security  bearerAuth
 A port-in order's pending requirements
 The live requirements on an EXISTING porting order: which are filled,
 which are still pending, and which bounced on review
@@ -410,6 +431,7 @@ path id  string
 
 ```text
 DELETE /v1/phone-numbers/port-in/{id}
+Security  bearerAuth
 Cancel a port-in
 Cancel an in-flight port (wrong number, staying with the old carrier).
 Only orders that haven't ported can be cancelled; a completed port is a
@@ -431,6 +453,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/kyc/review-packet
+Security  bearerAuth
 Pre-review a KYC packet
 Advisory dry-run of a regulated-KYC packet before submitting.
 Source  zernio-python/openapi.yaml:96906
@@ -446,6 +469,7 @@ body  application/json {country: string minLength=2 maxLength=2, numberType: str
 
 ```text
 GET /v1/phone-numbers/{id}/remediate
+Security  bearerAuth
 Get declined requirements
 For a number in `regulatory_declined`, returns ONLY the requirements the reviewer flagged declined, as a form spec (same shape as the KYC form GET).
 Source  zernio-python/openapi.yaml:96964
@@ -463,6 +487,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/{id}/remediate
+Security  bearerAuth
 Resubmit a declined number
 Submit corrected values/documents for the declined requirement(s). We
 PATCH them onto the SAME requirement group and re-submit it for approval;
@@ -485,6 +510,7 @@ body  application/json {values?: object, documents?: array of oneOf({requirement
 
 ```text
 POST /v1/phone-numbers/{id}/remediate/reply
+Security  bearerAuth
 Reply to the regulatory reviewer
 Post a free-text reply (with optional file attachments) to the reviewer on a number awaiting remediation. Use it for asks the structured form can't express (e.g. "is this personal or business?").
 Source  zernio-python/openapi.yaml:97047
@@ -504,6 +530,7 @@ body  application/json {text?: string maxLength=2000, attachments?: array of {fi
 
 ```text
 POST /v1/phone-numbers/{id}/remediate/respond
+Security  bearerAuth
 Respond to the regulatory reviewer (message + corrections)
 Send a single response to the reviewer on a number awaiting remediation: a free-text message and/or corrected requirement documents, in one call.
 Source  zernio-python/openapi.yaml:97104
@@ -524,6 +551,7 @@ body  application/json {message?: string maxLength=2000, documents?: array of {r
 
 ```text
 POST /v1/phone-numbers/stock-watches
+Security  bearerAuth
 Watch an out-of-stock country
 Get notified the first time an out-of-stock country has deliverable numbers again: an email to the account holder plus the `phone_number.stock_available` webhook.
 Source  zernio-python/openapi.yaml:97873
@@ -542,6 +570,7 @@ body  application/json {country: string minLength=2 maxLength=2, numberType?: st
 
 ```text
 GET /v1/phone-numbers/stock-watches
+Security  bearerAuth
 List stock watches
 Source  zernio-python/openapi.yaml:97935
 200  application/json {watches?: array of PhoneNumberStockWatch}  The caller's active watches, oldest first.
@@ -555,6 +584,7 @@ Source  zernio-python/openapi.yaml:97935
 
 ```text
 DELETE /v1/phone-numbers/stock-watches/{id}
+Security  bearerAuth
 Stop watching a country
 Source  zernio-python/openapi.yaml:97960
 path id  string
@@ -571,6 +601,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/{id}/whatsapp/request-code
+Security  bearerAuth
 Request the WhatsApp verification code for a number
 Starts (or restarts) WhatsApp verification of a Zernio-hosted number. Used to connect WhatsApp on a number bought for calls or SMS.
 Source  zernio-python/openapi.yaml:98409

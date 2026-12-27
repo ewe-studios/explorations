@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/email/threads
+Security  bearerAuth
 List email threads
 Threads of a connected Google, Microsoft or IMAP mailbox, newest first. Every filter that the provider cannot apply server-side is applied to the fetched page instead and named in `meta.filteredClientSide`, so a filtered page can hold fewer than `limit` items while `pagination.hasMore` stays true.
 Source  zernio-python/openapi.yaml:79313
@@ -59,6 +60,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 GET /v1/email/threads/{threadId}
+Security  bearerAuth
 Get an email thread with its messages
 Source  zernio-python/openapi.yaml:79363
 path threadId  string
@@ -79,6 +81,7 @@ query clean?  boolean default=false
 
 ```text
 PATCH /v1/email/threads/{threadId}
+Security  bearerAuth
 Update every message in a thread
 Applies `unread`, `starred`, `addLabels`, `removeLabels` or a `folder` move to each message of the thread.
 Source  zernio-python/openapi.yaml:79396
@@ -99,6 +102,7 @@ body  application/json EmailMessagePatch
 
 ```text
 GET /v1/email/messages
+Security  bearerAuth
 List email messages
 Same filters and envelope as `GET /v1/email/threads`, one row per message. Bodies are omitted; fetch a message to read `text` and `html`.
 Source  zernio-python/openapi.yaml:79429
@@ -133,6 +137,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 POST /v1/email/messages
+Security  bearerAuth
 Send an email
 Sends from the connected mailbox and returns the stored sent copy.
 Source  zernio-python/openapi.yaml:79480
@@ -153,6 +158,7 @@ body  application/json SendEmailRequest
 
 ```text
 GET /v1/email/messages/scheduled
+Security  bearerAuth
 List scheduled emails
 Sends made with `scheduledFor` on this mailbox, in send order. Sent, failed and cancelled ones stay listed; filter with `status`.
 Source  zernio-python/openapi.yaml:79560
@@ -172,6 +178,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 GET /v1/email/messages/scheduled/{scheduleId}
+Security  bearerAuth
 Get a scheduled email
 Source  zernio-python/openapi.yaml:79589
 path scheduleId  string
@@ -189,6 +196,7 @@ query accountId  string
 
 ```text
 DELETE /v1/email/messages/scheduled/{scheduleId}
+Security  bearerAuth
 Cancel a scheduled email
 Cancels a send still waiting for its time and returns it with `status: cancelled`. One that is sending, sent or failed answers 409.
 Source  zernio-python/openapi.yaml:79614
@@ -208,6 +216,7 @@ query accountId  string
 
 ```text
 GET /v1/email/messages/{messageId}
+Security  bearerAuth
 Get an email message
 Source  zernio-python/openapi.yaml:79642
 path messageId  string
@@ -230,6 +239,7 @@ query clean?  boolean default=false
 
 ```text
 PATCH /v1/email/messages/{messageId}
+Security  bearerAuth
 Mark read or starred, label, or move a message
 `addLabels` and `removeLabels` tag the message without moving it. `folder` moves it: on Google a move files the mail in one place, so it drops the inbox, trash, spam and user labels it held; `archive` removes the inbox label.
 Source  zernio-python/openapi.yaml:79672
@@ -250,6 +260,7 @@ body  application/json EmailMessagePatch
 
 ```text
 DELETE /v1/email/messages/{messageId}
+Security  bearerAuth
 Move a message to trash
 Source  zernio-python/openapi.yaml:79705
 path messageId  string
@@ -269,6 +280,7 @@ query accountId  string
 
 ```text
 POST /v1/email/messages/{messageId}/reply
+Security  bearerAuth
 Reply to a message
 Replies inside the provider's thread: the provider builds the quoted original and threading headers, your `html` or `text` goes above the quote. `to`, `cc`, `bcc`, `replyTo`, `subject`, `headers` and `attachments` are honoured.
 Source  zernio-python/openapi.yaml:79737
@@ -291,6 +303,7 @@ body  application/json allOf(SendEmailRequest, {mode?: string enum=["reply", "re
 
 ```text
 POST /v1/email/messages/{messageId}/forward
+Security  bearerAuth
 Forward a message
 Forwards the message with its attachments. Your `text` or `html` goes above the forwarded mail, and the subject defaults to "Fwd: " plus the original's. On Google the forward stays in the original thread; on Microsoft it goes through Outlook's own forward.
 Source  zernio-python/openapi.yaml:79788
@@ -313,6 +326,7 @@ body  application/json ForwardEmailRequest
 
 ```text
 GET /v1/email/drafts
+Security  bearerAuth
 List drafts
 The mailbox's drafts, newest first, including drafts the user wrote in their mail app. Drafts in the trash are left out. Rows carry no bodies on Google; get a draft to read them.
 Source  zernio-python/openapi.yaml:79828
@@ -334,6 +348,7 @@ query cursor?  string
 
 ```text
 POST /v1/email/drafts
+Security  bearerAuth
 Create a draft
 Saves a draft in the user's mailbox, where they see it in their mail app. Recipients and subject can come later. `inReplyTo` makes a reply draft in that thread and `forwardOf` a forward draft with the original's attachments; the `kind` is fixed for the life of the draft.
 Source  zernio-python/openapi.yaml:79859
@@ -354,6 +369,7 @@ body  application/json CreateEmailDraftRequest
 
 ```text
 GET /v1/email/drafts/{draftId}
+Security  bearerAuth
 Get a draft
 The draft as it stands in the mailbox now, with its bodies. A draft deleted in the mail client answers 404.
 Source  zernio-python/openapi.yaml:79895
@@ -374,6 +390,7 @@ query accountId  string
 
 ```text
 PATCH /v1/email/drafts/{draftId}
+Security  bearerAuth
 Update a draft
 Changes the fields you send and keeps the rest. A reply draft stays in its thread, and a new body on a reply or forward draft goes above the quoted original. With `If-Match`, a draft someone edited since answers 412 `draft_conflict` with the current draft.
 Source  zernio-python/openapi.yaml:79923
@@ -395,6 +412,7 @@ body  application/json UpdateEmailDraftRequest
 
 ```text
 DELETE /v1/email/drafts/{draftId}
+Security  bearerAuth
 Delete a draft
 Source  zernio-python/openapi.yaml:79961
 path draftId  string
@@ -414,6 +432,7 @@ query accountId  string
 
 ```text
 POST /v1/email/drafts/{draftId}/send
+Security  bearerAuth
 Send a draft
 Sends the draft as it stands in the mailbox now, edits made in their mail app included, and returns the sent message with `draftId`. The draft needs at least one recipient. A draft the user deleted or already sent answers 404 `draft_not_found`.
 Source  zernio-python/openapi.yaml:79993
@@ -437,6 +456,7 @@ body  application/json {accountId: string, sendAt?: string format="date-time"}
 
 ```text
 GET /v1/email/folders
+Security  bearerAuth
 List mailbox folders
 On Google, folders are Gmail labels (system labels carry `wellKnown`; `unreadCount` and `totalCount` are present only where Gmail reports them). There is no archive folder on Google; archived mail is listed with `folder=archive`.
 Source  zernio-python/openapi.yaml:80053
@@ -455,6 +475,7 @@ query accountId  string
 
 ```text
 POST /v1/email/imap/discover
+Security  bearerAuth
 Find the mail settings for an address
 The routing decision the hosted page makes, for your own connect form: Google or Microsoft OAuth, IMAP with the servers and the provider's app-password steps, or unsupported. Sources run in parallel inside 15 seconds: presets, MX, autoconfig, Thunderbird's ISPDB (sent the domain only), SRV records, then a probe.
 Source  zernio-python/openapi.yaml:80087
@@ -471,6 +492,7 @@ body  application/json {email: string format="email"}
 
 ```text
 POST /v1/email/imap/accounts
+Security  bearerAuth
 Connect an IMAP mailbox
 Connects any IMAP/SMTP mailbox without the hosted page. Email and password are enough when discovery finds the servers. Every check runs before anything is stored; a failure answers 422 with the failing stage's code. An address already on the profile is updated in place and keeps its accountId.
 Source  zernio-python/openapi.yaml:80119
@@ -489,6 +511,7 @@ body  application/json {profileId: string, email: string format="email", name?: 
 
 ```text
 GET /v1/email/labels
+Security  bearerAuth
 List labels
 Gmail labels, system and user, or the Outlook category list. If an organization blocks reading the Outlook list, it comes back empty and categories still apply to messages by name.
 Source  zernio-python/openapi.yaml:80204
@@ -507,6 +530,7 @@ query accountId  string
 
 ```text
 POST /v1/email/labels
+Security  bearerAuth
 Create a label
 Creates a Gmail label or an Outlook category. Safe to repeat: when the name already exists (case-insensitive) the existing label comes back with 200.
 Source  zernio-python/openapi.yaml:80230
@@ -526,6 +550,7 @@ body  application/json {accountId: string, name: string maxLength=225, color?: {
 
 ```text
 GET /v1/email/send-as
+Security  bearerAuth
 List send-as addresses
 The addresses a mailbox can send from, for `from`, each with the signature `appendSignature` would add. Gmail lists every alias itself. Outlook lists the mailbox address and its aliases, plus any address declared with `POST /v1/email/send-as`.
 Source  zernio-python/openapi.yaml:80280
@@ -544,6 +569,7 @@ query accountId  string
 
 ```text
 POST /v1/email/send-as
+Security  bearerAuth
 Declare a send-as address
 Adds an address the provider cannot list, such as an Outlook shared mailbox, so `from` accepts it. It starts `unverified` and becomes `accepted` after its first send. Gmail answers 400: add aliases in Gmail settings instead. An address already listed comes back with 200.
 Source  zernio-python/openapi.yaml:80311
@@ -563,6 +589,7 @@ body  application/json {accountId: string, email: string format="email", name?: 
 
 ```text
 DELETE /v1/email/send-as/{email}
+Security  bearerAuth
 Remove a declared send-as address
 Removes an address declared with `POST /v1/email/send-as`. Addresses the provider lists cannot be removed here. URL-encode the `@`.
 Source  zernio-python/openapi.yaml:80355
@@ -583,6 +610,7 @@ query accountId  string
 
 ```text
 GET /v1/email/shared-mailboxes
+Security  bearerAuth
 List shared mailboxes
 The Outlook shared mailboxes added under this Microsoft account. Each one is an account: pass its `accountId` to any `/v1/email` endpoint.
 Source  zernio-python/openapi.yaml:80388
@@ -601,6 +629,7 @@ query accountId  string
 
 ```text
 POST /v1/email/shared-mailboxes
+Security  bearerAuth
 Add a shared mailbox
 Adds an Outlook shared mailbox the connected user can open (Full Access in Exchange) as an account of its own on the same profile. It counts as a connected account.
 Source  zernio-python/openapi.yaml:80414
@@ -620,6 +649,7 @@ body  application/json {accountId: string, address: string format="email", displ
 
 ```text
 GET /v1/email/signatures
+Security  bearerAuth
 List signatures
 Zernio-stored signatures: workspace-wide ones plus those of the accounts you can see. With `accountId`, only workspace-wide ones and that account's.
 Source  zernio-python/openapi.yaml:80472
@@ -636,6 +666,7 @@ query accountId?  string
 
 ```text
 POST /v1/email/signatures
+Security  bearerAuth
 Create a signature
 Stores a signature Zernio appends on any provider. Without `accountId` it is workspace-wide. `defaultFor` makes it what `appendSignature` uses for those sending addresses. Up to 50 per workspace, 100 KB of html, no scripts.
 Source  zernio-python/openapi.yaml:80496
@@ -652,6 +683,7 @@ body  application/json {accountId?: string, name: string maxLength=100, html: st
 
 ```text
 POST /v1/email/signatures/import
+Security  bearerAuth
 Import Gmail signatures
 Copies each Gmail send-as signature into a Zernio signature on that account, the default for its address. Repeating it refreshes the copies. Outlook answers 400: Microsoft Graph does not expose signatures.
 Source  zernio-python/openapi.yaml:80532
@@ -670,6 +702,7 @@ query accountId  string
 
 ```text
 GET /v1/email/signatures/{signatureId}
+Security  bearerAuth
 Get a signature
 Source  zernio-python/openapi.yaml:80559
 path signatureId  string
@@ -685,6 +718,7 @@ path signatureId  string
 
 ```text
 PATCH /v1/email/signatures/{signatureId}
+Security  bearerAuth
 Update a signature
 Changes the name, html, text or `defaultFor`. Taking an address in `defaultFor` removes it from the other signatures of the same scope.
 Source  zernio-python/openapi.yaml:80582
@@ -703,6 +737,7 @@ body  application/json {name?: string maxLength=100, html?: string, text?: ['str
 
 ```text
 DELETE /v1/email/signatures/{signatureId}
+Security  bearerAuth
 Delete a signature
 Source  zernio-python/openapi.yaml:80618
 path signatureId  string
@@ -718,6 +753,7 @@ path signatureId  string
 
 ```text
 DELETE /v1/email/labels/{labelId}
+Security  bearerAuth
 Delete a label
 Deletes a Gmail user label or an Outlook category, by id or name (URL-encode a slash). Gmail removes the label from every message. Outlook keeps a deleted category on messages that already carry it; 412 when the organization blocks the category list.
 Source  zernio-python/openapi.yaml:80646
@@ -738,6 +774,7 @@ query accountId  string
 
 ```text
 GET /v1/email/attachments/{attachmentId}
+Security  bearerAuth
 Download an attachment
 Streams the attachment bytes with its `Content-Type` and a `Content-Disposition` carrying the filename.
 Source  zernio-python/openapi.yaml:80679

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/accounts/{accountId}/whatsapp/register
+Security  bearerAuth
 Register a connected WhatsApp number on the Cloud API
 Re-runs Meta's Cloud API registration for a WhatsApp account that is already connected.
 Source  zernio-python/openapi.yaml:56873
@@ -45,6 +46,7 @@ body?  application/json {pin?: string}
 
 ```text
 POST /v1/accounts/{accountId}/whatsapp/request-code
+Security  bearerAuth
 Request a Meta re-verification code for a BYO WhatsApp number
 Requests a new OTP from Meta for a bring-your-own WhatsApp number (its own WABA, migrated off another BSP) that Meta demoted to re-verification.
 Source  zernio-python/openapi.yaml:56934
@@ -66,6 +68,7 @@ body?  application/json {method?: string enum=["SMS", "VOICE"] default="SMS", la
 
 ```text
 POST /v1/accounts/{accountId}/whatsapp/verify-code
+Security  bearerAuth
 Verify the Meta re-verification code for a BYO WhatsApp number
 Submits the OTP Meta sent in response to POST /v1/accounts/{accountId}/whatsapp/request-code.
 This only verifies the number with Meta; it does not register it on the Cloud API.
@@ -88,6 +91,7 @@ body  application/json {code: string}
 
 ```text
 GET /v1/whatsapp/media/{mediaId}
+Security  bearerAuth
 Download WhatsApp media
 Streams the binary for a WhatsApp attachment. This is the endpoint the `url` on a WhatsApp `attachments[]` entry points at, in both the `message.received` webhook and the List messages response.
 Source  zernio-python/openapi.yaml:84180
@@ -108,6 +112,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/templates
+Security  bearerAuth
 List templates
 List message templates for the WhatsApp Business Account (WABA) associated with the given account.
 Templates are fetched directly from the WhatsApp Cloud API. One entry per **name + language**:
@@ -131,6 +136,7 @@ query status?  string enum=["APPROVED", "REJECTED", "PENDING", "PAUSED", "DISABL
 
 ```text
 POST /v1/whatsapp/templates
+Security  bearerAuth
 Create template
 Create a new message template. Supports two modes:
 Source  zernio-python/openapi.yaml:88671
@@ -150,6 +156,7 @@ body  application/json {accountId: string, name: string, category: string enum=[
 
 ```text
 GET /v1/whatsapp/templates/{templateName}
+Security  bearerAuth
 Get template
 Retrieve one message template variant by name.
 Source  zernio-python/openapi.yaml:88828
@@ -171,6 +178,7 @@ query language?  string
 
 ```text
 PATCH /v1/whatsapp/templates/{templateName}
+Security  bearerAuth
 Update template
 Update one variant's components and/or its message_send_ttl_seconds. Name, language and category cannot change after creation.
 Source  zernio-python/openapi.yaml:88918
@@ -191,6 +199,7 @@ body  application/json {accountId: string, language?: string, components?: array
 
 ```text
 DELETE /v1/whatsapp/templates/{templateName}
+Security  bearerAuth
 Delete template
 Permanently delete a message template.
 Source  zernio-python/openapi.yaml:89044
@@ -212,6 +221,7 @@ query language?  string
 
 ```text
 GET /v1/whatsapp/templates/id/{templateId}
+Security  bearerAuth
 Get template by id
 Retrieve one template variant by its Meta id, the id every variant of a family has on its own
 and the one the `whatsapp.template.status_updated` webhook carries.
@@ -233,6 +243,7 @@ query accountId  string
 
 ```text
 PATCH /v1/whatsapp/templates/id/{templateId}
+Security  bearerAuth
 Update template by id
 Update one variant's components and/or its message_send_ttl_seconds by its Meta id. Name, language and category cannot change.
 Source  zernio-python/openapi.yaml:89173
@@ -253,6 +264,7 @@ body  application/json {accountId: string, components?: array of WhatsAppTemplat
 
 ```text
 DELETE /v1/whatsapp/templates/id/{templateId}
+Security  bearerAuth
 Delete template by id
 Delete one language variant by its Meta id. Other languages of the same name are untouched.
 The name cannot be reused for 30 days once its last variant is deleted.
@@ -274,6 +286,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/catalogs
+Security  bearerAuth
 List the catalogs linked to a WhatsApp number
 Lists the Meta Commerce catalogs connected to the number's WhatsApp Business Account.
 Source  zernio-python/openapi.yaml:93485
@@ -293,6 +306,7 @@ query catalogAccountId?  string
 
 ```text
 POST /v1/whatsapp/catalogs
+Security  bearerAuth
 Link a catalog to a WhatsApp number
 Connects a Meta Commerce catalog (owned by the same business portfolio as the WhatsApp Business Account) to the number's WABA. The WhatsApp connection's own token cannot do this, so it needs `catalogAccountId` naming a facebook, instagram or metaads account whose Meta login carries catalog_management.
 Source  zernio-python/openapi.yaml:93523
@@ -311,6 +325,7 @@ body  application/json {accountId: string, catalogAccountId?: string, catalogId:
 
 ```text
 DELETE /v1/whatsapp/catalogs
+Security  bearerAuth
 Unlink a catalog from a WhatsApp number
 Source  zernio-python/openapi.yaml:93562
 query accountId  string
@@ -330,6 +345,7 @@ query catalogId  string
 
 ```text
 GET /v1/whatsapp/commerce-settings
+Security  bearerAuth
 Get a number's commerce settings
 Whether the linked catalog is shown on the business profile (`isCatalogVisible`) and whether customers can build a cart (`isCartEnabled`).
 Source  zernio-python/openapi.yaml:93588
@@ -349,6 +365,7 @@ query catalogAccountId?  string
 
 ```text
 PUT /v1/whatsapp/commerce-settings
+Security  bearerAuth
 Update a number's commerce settings
 Source  zernio-python/openapi.yaml:93616
 body  application/json {accountId: string, catalogAccountId?: string, isCartEnabled?: boolean, isCatalogVisible?: boolean}
@@ -366,6 +383,7 @@ body  application/json {accountId: string, catalogAccountId?: string, isCartEnab
 
 ```text
 GET /v1/whatsapp/conversational-automation
+Security  bearerAuth
 Get ice breakers and commands
 Read the number's conversational automation (Meta's `conversational_automation`): ice breaker prompts, slash commands and the welcome-message flag. A number with none set returns the empty configuration.
 Source  zernio-python/openapi.yaml:93653
@@ -384,6 +402,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/conversational-automation
+Security  bearerAuth
 Set ice breakers and commands
 Set ice breaker prompts (up to 3, 80 characters each), slash commands (up to 30) and the welcome-message flag on the number. Only the fields you send are changed. A tapped prompt arrives as a normal `message.received` carrying its text.
 Source  zernio-python/openapi.yaml:93683
@@ -402,6 +421,7 @@ body  application/json allOf({accountId: string}, WhatsAppConversationalAutomati
 
 ```text
 DELETE /v1/whatsapp/conversational-automation
+Security  bearerAuth
 Clear ice breakers and commands
 Remove every prompt and command and turn the welcome message off.
 Source  zernio-python/openapi.yaml:93724
@@ -420,6 +440,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/business-profile
+Security  bearerAuth
 Get business profile
 Retrieve the WhatsApp Business profile for the account (about, address, description, email, websites, etc.).
 Source  zernio-python/openapi.yaml:93756
@@ -438,6 +459,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/business-profile
+Security  bearerAuth
 Update business profile
 Update the WhatsApp Business profile. All fields are optional; only provided fields will be updated.
 Constraints: about max 139 chars, description max 512 chars, max 2 websites.
@@ -457,6 +479,7 @@ body  application/json {accountId: string, about?: string maxLength=139, address
 
 ```text
 POST /v1/whatsapp/business-profile/photo
+Security  bearerAuth
 Upload profile picture
 Upload a new profile picture for the WhatsApp Business Profile.
 Uses Meta's resumable upload API under the hood: creates an upload session,
@@ -478,6 +501,7 @@ body  multipart/form-data {accountId: string, file: string format="binary"} or a
 
 ```text
 GET /v1/whatsapp/business-profile/display-name
+Security  bearerAuth
 Get display name status
 Fetch the current display name and its Meta review status for a WhatsApp Business account.
 Display name changes require Meta approval and can take 1-3 business days.
@@ -497,6 +521,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/business-profile/display-name
+Security  bearerAuth
 Request display name change
 Submit a display name change request for the WhatsApp Business account.
 The new name must follow WhatsApp naming guidelines (3-512 characters, must represent your business).
@@ -517,6 +542,7 @@ body  application/json {accountId: string, displayName: string minLength=3 maxLe
 
 ```text
 GET /v1/whatsapp/business-profile/username
+Security  bearerAuth
 Get business username
 Fetch the current WhatsApp Business username and its approval status.
 Username status can be `approved` (active), `reserved` (pending activation), or `none` (no username set).
@@ -537,6 +563,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/business-profile/username
+Security  bearerAuth
 Set business username
 Claim or transfer a WhatsApp Business username for the account.
 Source  zernio-python/openapi.yaml:94083
@@ -555,6 +582,7 @@ body  application/json {accountId: string, username: string minLength=3 maxLengt
 
 ```text
 DELETE /v1/whatsapp/business-profile/username
+Security  bearerAuth
 Delete business username
 Release the currently claimed WhatsApp Business username from the account.
 After deletion the username becomes available for other accounts to claim.
@@ -573,6 +601,7 @@ body  application/json {accountId: string}
 
 ```text
 GET /v1/whatsapp/business-profile/username/suggestions
+Security  bearerAuth
 Get username suggestions
 Retrieve a list of available WhatsApp Business username suggestions based on the account's
 business profile name. Use these to help users discover valid, unclaimed usernames.
@@ -591,6 +620,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/block-users/status
+Security  bearerAuth
 Check if a user is blocked
 Definitive blocked-state lookup for a single contact. Meta exposes no
 membership endpoint, so this reads Zernio's blocklist mirror (kept in
@@ -614,6 +644,7 @@ query user  string
 
 ```text
 GET /v1/whatsapp/block-users
+Security  bearerAuth
 List blocked users
 List the WhatsApp users blocked on this number. Cursor-paginated; pass
 `nextCursor` back as `after` to fetch the next page. The blocklist holds
@@ -635,6 +666,7 @@ query after?  string
 
 ```text
 POST /v1/whatsapp/block-users
+Security  bearerAuth
 Block users
 Block one or more WhatsApp users on this number. Blocked users cannot message your number or see that you are online, and your sends to them return an error.
 Source  zernio-python/openapi.yaml:94514
@@ -652,6 +684,7 @@ body  application/json {accountId: string, users: array of string minItems=1 max
 
 ```text
 DELETE /v1/whatsapp/block-users
+Security  bearerAuth
 Unblock users
 Unblock one or more previously blocked WhatsApp users on this number.
 Up to 1,000 users per request; per-user failures are reported in
@@ -671,6 +704,7 @@ body  application/json {accountId: string, users: array of string minItems=1 max
 
 ```text
 GET /v1/whatsapp/account-events
+Security  bearerAuth
 List account notifications
 Returns Meta-originated events recorded for a WhatsApp account, newest first:
 Source  zernio-python/openapi.yaml:94636
@@ -690,6 +724,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 GET /v1/whatsapp/dataset
+Security  bearerAuth
 Get CTWA conversions dataset
 Returns the Meta Click-to-WhatsApp conversions dataset currently linked
 to the WhatsApp account, if one has been provisioned. Reads only from
@@ -711,6 +746,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/dataset
+Security  bearerAuth
 Provision CTWA dataset
 Creates (or fetches, if one already exists) the Meta dataset that
 Click-to-WhatsApp ad events are reported against via the Conversions
@@ -732,6 +768,7 @@ body  application/json {accountId: string}
 
 ```text
 GET /v1/whatsapp/wa-groups
+Security  bearerAuth
 List active groups
 List active WhatsApp group chats for a business phone number.
 These are actual WhatsApp group conversations on the platform.
@@ -752,6 +789,7 @@ query after?  string
 
 ```text
 POST /v1/whatsapp/wa-groups
+Security  bearerAuth
 Create group
 Create a new WhatsApp group chat. Returns the group ID and optionally an invite link.
 Source  zernio-python/openapi.yaml:99033
@@ -769,6 +807,7 @@ body  application/json {accountId: string, subject: string maxLength=128, descri
 
 ```text
 GET /v1/whatsapp/wa-groups/{groupId}
+Security  bearerAuth
 Get group info
 Retrieve metadata about a WhatsApp group including subject, description,
 participants, and settings.
@@ -789,6 +828,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/wa-groups/{groupId}
+Security  bearerAuth
 Update group settings
 Update the subject, description, or join approval mode of a WhatsApp group.
 Source  zernio-python/openapi.yaml:99131
@@ -809,6 +849,7 @@ body  application/json {subject?: string maxLength=128, description?: string max
 
 ```text
 DELETE /v1/whatsapp/wa-groups/{groupId}
+Security  bearerAuth
 Delete group
 Delete a WhatsApp group and remove all participants.
 Source  zernio-python/openapi.yaml:99173
@@ -828,6 +869,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/wa-groups/{groupId}/participants
+Security  bearerAuth
 Add participants
 Add participants to a WhatsApp group. Maximum 8 participants per request. A group holds at most 8 participants in total (a Meta limit), so later requests cannot grow a group past 8. Meta documents groups as invite-only, so people normally join through the group's invite link.
 Source  zernio-python/openapi.yaml:99207
@@ -847,6 +889,7 @@ body  application/json {phoneNumbers: array of string maxItems=8}
 
 ```text
 DELETE /v1/whatsapp/wa-groups/{groupId}/participants
+Security  bearerAuth
 Remove participants
 Remove participants from a WhatsApp group.
 Source  zernio-python/openapi.yaml:99251
@@ -866,6 +909,7 @@ body  application/json {phoneNumbers: array of string}
 
 ```text
 POST /v1/whatsapp/wa-groups/{groupId}/invite-link
+Security  bearerAuth
 Create invite link
 Create a new invite link for a WhatsApp group. The previous link is revoked.
 Source  zernio-python/openapi.yaml:99296
@@ -884,6 +928,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/wa-groups/{groupId}/join-requests
+Security  bearerAuth
 List join requests
 List pending join requests for a WhatsApp group (only for groups with approval_required mode).
 Source  zernio-python/openapi.yaml:99329
@@ -902,6 +947,7 @@ query accountId  string
 
 ```text
 POST /v1/whatsapp/wa-groups/{groupId}/join-requests
+Security  bearerAuth
 Approve join requests
 Approve pending join requests for a WhatsApp group.
 Source  zernio-python/openapi.yaml:99366
@@ -921,6 +967,7 @@ body  application/json {phoneNumbers: array of string}
 
 ```text
 DELETE /v1/whatsapp/wa-groups/{groupId}/join-requests
+Security  bearerAuth
 Reject join requests
 Reject pending join requests for a WhatsApp group.
 Source  zernio-python/openapi.yaml:99409
@@ -940,6 +987,7 @@ body  application/json {phoneNumbers: array of string}
 
 ```text
 GET /v1/whatsapp/conversions
+Security  bearerAuth
 List conversion events
 Returns the most recent conversion events sent through `POST /v1/whatsapp/conversions` for the given WhatsApp account.
 Source  zernio-python/openapi.yaml:136608
@@ -958,6 +1006,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 POST /v1/whatsapp/conversions
+Security  bearerAuth
 Send WhatsApp conversion event
 Forward a WhatsApp Business Messaging conversion event to Meta's Conversions API with `action_source = business_messaging` and `messaging_channel = whatsapp`.
 Source  zernio-python/openapi.yaml:136690

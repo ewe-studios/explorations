@@ -141,6 +141,7 @@ markdown/122-models.md  →  html/122-models.html
 markdown/123-models.md  →  html/123-models.html
 markdown/124-models.md  →  html/124-models.html
 markdown/125-models.md  →  html/125-models.html
+markdown/126-events.md  →  html/126-events.html
 ```
 
 ## Quality and review scope

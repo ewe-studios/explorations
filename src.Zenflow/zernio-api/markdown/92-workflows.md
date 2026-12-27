@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/workflows
+Security  bearerAuth
 List workflows
 Returns workflows with run stats. Filter by status or profile.
 Source  zernio-python/openapi.yaml:101505
@@ -43,6 +44,7 @@ query skip?  integer default=0
 
 ```text
 POST /v1/workflows
+Security  bearerAuth
 Create workflow
 Create a branching conversation workflow (draft) from a node/edge graph. Created in `draft` status; activate it to start matching inbound messages. The graph is validated structurally; completeness (a trigger node + reachable entry) is required at activation.
 Source  zernio-python/openapi.yaml:101554
@@ -59,6 +61,7 @@ body  application/json {profileId: string, accountId: string, platform?: string 
 
 ```text
 GET /v1/workflows/{workflowId}
+Security  bearerAuth
 Get workflow with graph
 Returns a workflow including its full node/edge graph and run stats.
 Source  zernio-python/openapi.yaml:101608
@@ -76,6 +79,7 @@ path workflowId  string
 
 ```text
 PATCH /v1/workflows/{workflowId}
+Security  bearerAuth
 Update workflow
 Update name, description, the graph, or reassign to a different account.
 Source  zernio-python/openapi.yaml:101650
@@ -94,6 +98,7 @@ body?  application/json {name?: string, description?: string, nodes?: array of W
 
 ```text
 DELETE /v1/workflows/{workflowId}
+Security  bearerAuth
 Delete workflow
 Permanently delete a workflow and all of its executions.
 Source  zernio-python/openapi.yaml:101718
@@ -110,6 +115,7 @@ path workflowId  string
 
 ```text
 POST /v1/workflows/{workflowId}/activate
+Security  bearerAuth
 Activate workflow
 Validate the graph is runnable and set the workflow live. Once active, matching inbound messages start executions. Idempotent.
 Source  zernio-python/openapi.yaml:101736
@@ -127,6 +133,7 @@ path workflowId  string
 
 ```text
 POST /v1/workflows/{workflowId}/pause
+Security  bearerAuth
 Pause workflow
 Stop matching new inbound messages. In-flight executions continue to completion. Idempotent.
 Source  zernio-python/openapi.yaml:101768
@@ -144,6 +151,7 @@ path workflowId  string
 
 ```text
 POST /v1/workflows/{workflowId}/take-over
+Security  bearerAuth
 Take over a workflow
 Makes the caller the workflow's owner, so its AI steps use the caller's own AI key. Only the owner or an admin of the active workspace can take over, from the dashboard.
 Source  zernio-python/openapi.yaml:101799
@@ -161,6 +169,7 @@ path workflowId  string
 
 ```text
 GET /v1/workflows/{workflowId}/executions
+Security  bearerAuth
 List workflow runs
 Returns recent executions (runs) with their status, current node, and accumulated variables.
 Source  zernio-python/openapi.yaml:101833
@@ -182,6 +191,7 @@ query cursor?  string
 
 ```text
 POST /v1/workflows/{workflowId}/executions
+Security  bearerAuth
 Manually start a workflow run
 Kick off a run without waiting for an inbound message (useful for testing). Target an existing conversation by `conversationId`, or (WhatsApp only) a phone number via `to` (a conversation is found or created). `text` seeds the run's `lastMessage` variable. The graph must be runnable.
 Source  zernio-python/openapi.yaml:101891
@@ -200,6 +210,7 @@ body  application/json {to?: string, conversationId?: string, text?: string}
 
 ```text
 POST /v1/workflows/{workflowId}/trigger
+Security  bearerAuth
 Start an API-triggered workflow
 Starts a run of an active workflow whose trigger type is `api_call`.
 Source  zernio-python/openapi.yaml:101940
@@ -218,6 +229,7 @@ body  application/json {conversationId?: string, contactId?: string, to?: string
 
 ```text
 GET /v1/workflows/{workflowId}/executions/{executionId}/events
+Security  bearerAuth
 Get an execution's timeline
 Returns the per-step run-log for a single workflow execution: trigger fired, each node visited, edge handles taken, errors, and durations. Backed by Tinybird (90-day retention). Used by the Runs UI drawer to render the timeline.
 Source  zernio-python/openapi.yaml:102003
@@ -236,6 +248,7 @@ path executionId  string
 
 ```text
 POST /v1/workflows/{workflowId}/duplicate
+Security  bearerAuth
 Duplicate a workflow
 Create an independent copy of a workflow's graph, name, description, and account binding. The copy is created in `draft` status with fresh execution counters and a new id. Execution history is NOT copied. Useful for branching off a known-good workflow before making experimental edits.
 Source  zernio-python/openapi.yaml:102044
@@ -253,6 +266,7 @@ path workflowId  string
 
 ```text
 GET /v1/workflows/{workflowId}/versions
+Security  bearerAuth
 List a workflow's version history
 Returns the snapshot history. A new version is recorded automatically before every PATCH to `nodes` / `edges` / `entryNodeId`, and explicitly when a previous version is restored. Lightweight list. Call `getWorkflowVersion` for the full snapshot graph.
 Source  zernio-python/openapi.yaml:102087
@@ -270,6 +284,7 @@ path workflowId  string
 
 ```text
 GET /v1/workflows/{workflowId}/versions/{version}
+Security  bearerAuth
 Get a specific workflow version
 Returns the full snapshot for a single historical version, including the graph.
 Source  zernio-python/openapi.yaml:102129
@@ -288,6 +303,7 @@ path version  integer
 
 ```text
 POST /v1/workflows/{workflowId}/versions/{version}/restore
+Security  bearerAuth
 Restore a workflow version
 Replace the current graph with the named version's snapshot.
 Source  zernio-python/openapi.yaml:102172

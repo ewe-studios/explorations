@@ -22,6 +22,10 @@ The command-line interface (CLI) registers generated version 2 operations alongs
 - [Commands · whatsapp:get-library-template to x:unfollow-user](13-commands.md)
 - [Compare older commands with current operations](20-legacy.md)
 
+## Parser behavior and older commands
+
+- [Resolve command versions, flags and credentials](21-dispatch.md)
+
 ## Source snapshot
 
 `e1e55c644548fd5092ee30c6e0db54d1815119dd` · TypeScript · MIT License

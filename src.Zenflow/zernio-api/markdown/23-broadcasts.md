@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/broadcasts
+Security  bearerAuth
 List broadcasts
 Returns broadcasts with delivery stats. Filter by status, platform, or profile.
 Source  zernio-python/openapi.yaml:100853
@@ -45,6 +46,7 @@ query skip?  integer default=0
 
 ```text
 POST /v1/broadcasts
+Security  bearerAuth
 Create broadcast draft
 Create a broadcast in draft status. Add recipients and then send or schedule it.
 Source  zernio-python/openapi.yaml:100910
@@ -61,6 +63,7 @@ body  application/json {profileId: string, accountId: string, platform: string e
 
 ```text
 GET /v1/broadcasts/{broadcastId}
+Security  bearerAuth
 Get broadcast details
 Returns a broadcast with its full configuration and delivery stats.
 Source  zernio-python/openapi.yaml:100997
@@ -77,6 +80,7 @@ path broadcastId  string
 
 ```text
 PATCH /v1/broadcasts/{broadcastId}
+Security  bearerAuth
 Update broadcast
 Update a broadcast's name, message, template, or segment filters. Only draft broadcasts can be updated.
 Source  zernio-python/openapi.yaml:101043
@@ -94,6 +98,7 @@ body?  application/json {name?: string, description?: string, message?: {text?: 
 
 ```text
 DELETE /v1/broadcasts/{broadcastId}
+Security  bearerAuth
 Delete broadcast
 Permanently delete a broadcast. Only drafts can be deleted.
 Source  zernio-python/openapi.yaml:101107
@@ -110,6 +115,7 @@ path broadcastId  string
 
 ```text
 POST /v1/broadcasts/{broadcastId}/send
+Security  bearerAuth
 Send broadcast now
 Immediately start sending a draft broadcast to its recipients.
 Source  zernio-python/openapi.yaml:101126
@@ -127,6 +133,7 @@ path broadcastId  string
 
 ```text
 POST /v1/broadcasts/{broadcastId}/schedule
+Security  bearerAuth
 Schedule broadcast for later
 Schedule a draft broadcast, or move the date of an already scheduled one, to a future date and time.
 Source  zernio-python/openapi.yaml:101157
@@ -145,6 +152,7 @@ body  application/json {scheduledAt: string format="date-time"}
 
 ```text
 POST /v1/broadcasts/{broadcastId}/cancel
+Security  bearerAuth
 Cancel broadcast
 Cancel a scheduled or in-progress broadcast. Already-sent messages are not affected.
 Source  zernio-python/openapi.yaml:101199
@@ -162,6 +170,7 @@ path broadcastId  string
 
 ```text
 GET /v1/broadcasts/{broadcastId}/recipients
+Security  bearerAuth
 List broadcast recipients
 Returns recipients for a broadcast with individual delivery status. Filter by status.
 Source  zernio-python/openapi.yaml:101231
@@ -182,6 +191,7 @@ query skip?  integer default=0
 
 ```text
 POST /v1/broadcasts/{broadcastId}/recipients
+Security  bearerAuth
 Add recipients to a broadcast
 Add recipients by contact IDs, raw phone numbers, or from the broadcast's segment filters.
 Source  zernio-python/openapi.yaml:101295

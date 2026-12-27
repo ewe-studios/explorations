@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/calendar/calendars
+Security  bearerAuth
 List calendars
 The account must have been connected with `scopes=calendar` (412 `account_scope_missing` otherwise).
 Source  zernio-python/openapi.yaml:80706
@@ -42,6 +43,7 @@ query accountId  string
 
 ```text
 GET /v1/calendar/events
+Security  bearerAuth
 List events in a window
 Recurring series are expanded into their occurrences inside the window by default. `expandRecurring=false` lists the masters instead, including series that started before `from` and still recur in the window.
 Source  zernio-python/openapi.yaml:80732
@@ -71,6 +73,7 @@ query timezone?  string
 
 ```text
 POST /v1/calendar/events
+Security  bearerAuth
 Create an event
 Creates a calendar event. Conferencing and recurrence behave differently on Microsoft and Google accounts.
 Source  zernio-python/openapi.yaml:80788
@@ -88,6 +91,7 @@ body  application/json CreateCalendarEventRequest
 
 ```text
 GET /v1/calendar/events/{eventId}
+Security  bearerAuth
 Get an event
 Source  zernio-python/openapi.yaml:80859
 path eventId  string
@@ -108,6 +112,7 @@ query timezone?  string
 
 ```text
 PATCH /v1/calendar/events/{eventId}
+Security  bearerAuth
 Update an event
 Source  zernio-python/openapi.yaml:80887
 path eventId  string
@@ -126,6 +131,7 @@ body  application/json allOf({accountId: string, calendarId?: string}, CalendarE
 
 ```text
 DELETE /v1/calendar/events/{eventId}
+Security  bearerAuth
 Delete an event
 Source  zernio-python/openapi.yaml:80924
 path eventId  string
@@ -146,6 +152,7 @@ query notifyParticipants?  string enum=["all", "external", "none"] default="all"
 
 ```text
 GET /v1/calendar/events/{eventId}/instances
+Security  bearerAuth
 List the occurrences of a recurring event
 Lists the occurrences and exceptions of a series between `from` and `to`. Each one has its own `id` to read, update or delete just that occurrence, and `originalStart` for its place in the pattern.
 Source  zernio-python/openapi.yaml:80957
@@ -171,6 +178,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 POST /v1/calendar/events/{eventId}/rsvp
+Security  bearerAuth
 Respond to an invitation
 Accepts, declines or tentatively accepts on behalf of the mailbox and notifies the organizer, unless `sendResponse` is false.
 Source  zernio-python/openapi.yaml:80996
@@ -190,6 +198,7 @@ body  application/json {accountId: string, calendarId?: string, status: string e
 
 ```text
 POST /v1/calendar/free-busy
+Security  bearerAuth
 Busy blocks for one or more accounts
 Reads busy time for up to 10 connected accounts, Google and Microsoft mixed, in parallel.
 Source  zernio-python/openapi.yaml:81036
@@ -207,6 +216,7 @@ body  application/json {accountIds?: array of string minItems=1 maxItems=10, acc
 
 ```text
 POST /v1/calendar/availability
+Security  bearerAuth
 Find meeting slots across accounts
 Slots of `durationMinutes` every `intervalMinutes` between `from` and `to` that are free for every participant (`collective`) or for at least one (`max_availability`). Buffers pad the participants' existing meetings. Open hours are evaluated in each participant's own timezone; `defaultOpenHours` applies to participants without their own.
 Source  zernio-python/openapi.yaml:81115

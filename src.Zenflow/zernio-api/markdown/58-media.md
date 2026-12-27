@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/media/presign
+Security  bearerAuth
 Get upload URL
 Get a presigned URL to upload files directly to cloud storage (up to 5GB). Returns an uploadUrl and publicUrl. PUT your file to the uploadUrl, then use the publicUrl in your posts. An empty or corrupt file is refused with 400 `media_empty_or_corrupt`.
 Source  zernio-python/openapi.yaml:51259
@@ -41,6 +42,7 @@ body  application/json {filename: string, contentType: MediaContentType, size?: 
 
 ```text
 POST /v1/media/prepare
+Security  bearerAuth
 Prepare media for a platform
 Turn any image or video into a version the target platform accepts, using the same per-platform processing Zernio runs before publishing.
 Source  zernio-python/openapi.yaml:146353

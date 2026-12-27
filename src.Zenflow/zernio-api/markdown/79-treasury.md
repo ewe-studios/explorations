@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/balance
+Security  bearerAuth
 Get balance
 Returns your team's balance:
 Source  zernio-python/openapi.yaml:46831
@@ -38,6 +39,7 @@ Source  zernio-python/openapi.yaml:46831
 
 ```text
 GET /v1/balance/auto-recharge
+Security  bearerAuth
 Get auto top-up settings
 Your balance's auto top-up rule: when your balance drops below `belowCents`, we bring it back to `toCents` from the billing owner's saved card, tax added on top as for any top-up.
 Source  zernio-python/openapi.yaml:46920
@@ -52,6 +54,7 @@ Source  zernio-python/openapi.yaml:46920
 
 ```text
 PATCH /v1/balance/auto-recharge
+Security  bearerAuth
 Update auto top-up settings
 Changes the auto top-up rule. Omitted fields keep their value.
 Source  zernio-python/openapi.yaml:46951
@@ -68,6 +71,7 @@ body  application/json {enabled?: boolean, belowCents?: integer minimum=100 maxi
 
 ```text
 POST /v1/balance/top-ups
+Security  bearerAuth
 Add funds
 Charges the billing owner's saved card (the default one, or `paymentMethodId`) `amountCents` plus tax, while the payer is present, and credits your balance `amountCents`. There is no card fee.
 Source  zernio-python/openapi.yaml:47009
@@ -87,6 +91,7 @@ body  application/json {amountCents: integer minimum=500 maximum=10000000, metho
 
 ```text
 GET /v1/balance/top-ups
+Security  bearerAuth
 List top-ups
 Source  zernio-python/openapi.yaml:47090
 query limit?  integer default=50 minimum=1 maximum=200
@@ -102,6 +107,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 POST /v1/balance/top-ups/preview
+Security  bearerAuth
 Preview a top-up's tax
 The tax a top-up of `amountCents` will carry and the total the card is charged, calculated by Stripe Tax from the billing owner's billing address and tax ids, as the top-up's invoice will be. Charges nothing.
 Source  zernio-python/openapi.yaml:47121
@@ -117,6 +123,7 @@ body  application/json {amountCents: integer minimum=500 maximum=10000000}
 
 ```text
 POST /v1/balance/top-ups/hosted
+Security  bearerAuth
 Add funds on a hosted payment page
 Opens a Stripe hosted invoice page for a top-up of your balance (which also funds ad accounts by Zernio), for a workspace with no saved card or when the bank asks for 3D Secure. A person pays on `pageUrl`. Charges nothing itself.
 Source  zernio-python/openapi.yaml:47164
@@ -135,6 +142,7 @@ body  application/json {fundingKey: string, amountCents: integer minimum=500 max
 
 ```text
 GET /v1/balance/top-ups/{topupId}/receipt
+Security  bearerAuth
 Get a top-up receipt
 The receipt for a paid top-up or creator payout payment (`purpose: payout_batch`). `url` is the payment's invoice PDF when it has one (`format: pdf`), else Stripe's card receipt page (`format: page`); `invoiceUrl` and `receiptUrl` give each on its own.
 Source  zernio-python/openapi.yaml:47245
@@ -152,6 +160,7 @@ query download?  boolean
 
 ```text
 GET /v1/balance/top-ups/{topupId}/invoice
+Security  bearerAuth
 Get a top-up invoice
 The invoice for funds added to the balance, once paid: the PDF of the Stripe invoice it was paid through.
 Source  zernio-python/openapi.yaml:47290
@@ -168,6 +177,8 @@ path topupId  string
 
 ```text
 GET /v1/balance/top-ups/{topupId}/statement
+Security  bearerAuth
+Deprecated  true
 Get a top-up invoice (alias)
 Alias of getTopupInvoice, kept for clients written against its first name.
 Source  zernio-python/openapi.yaml:47335
@@ -184,6 +195,7 @@ path topupId  string
 
 ```text
 POST /v1/balance/top-ups/{topupId}/confirm
+Security  bearerAuth
 Confirm a top-up
 Call after 3D Secure. Reads the payment from Stripe, then:
 Source  zernio-python/openapi.yaml:47383
@@ -200,6 +212,7 @@ path topupId  string
 
 ```text
 POST /v1/balance/top-ups/{topupId}/cancel
+Security  bearerAuth
 Cancel a top-up
 Ends the payment of a pending top-up (3D Secure left unfinished), so it stops counting toward `pendingTopupCents`, and returns it as `expired`.
 Source  zernio-python/openapi.yaml:47417
@@ -217,6 +230,7 @@ path topupId  string
 
 ```text
 GET /v1/payees
+Security  bearerAuth
 List payees
 Payees you can transfer to. A payee can receive transfers once `payoutsEnabled` is true. A profile-scoped key answers 403.
 Source  zernio-python/openapi.yaml:47456
@@ -230,6 +244,7 @@ Source  zernio-python/openapi.yaml:47456
 
 ```text
 POST /v1/payees/{payeeId}/onboarding-link
+Security  bearerAuth
 Create a payee onboarding link
 Returns a Stripe-hosted link where the payee completes identity and bank details so they can receive payouts.
 Source  zernio-python/openapi.yaml:47479
@@ -247,6 +262,8 @@ path payeeId  string
 
 ```text
 POST /v1/transfers
+Security  bearerAuth
+Deprecated  true
 Create a transfer (removed)
 Removed on 2026-11-06: the balance no longer pays creators. Every call answers 410.
 Source  zernio-python/openapi.yaml:47520
@@ -263,6 +280,7 @@ body  application/json {payeeId: string minLength=24 maxLength=24, amountCents: 
 
 ```text
 GET /v1/transfers
+Security  bearerAuth
 List transfers
 Source  zernio-python/openapi.yaml:47560
 query limit?  integer default=50 minimum=1 maximum=200
@@ -278,6 +296,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 GET /v1/transfers/{transferId}
+Security  bearerAuth
 Get a transfer
 Source  zernio-python/openapi.yaml:47591
 path transferId  string
@@ -293,6 +312,7 @@ path transferId  string
 
 ```text
 GET /v1/payout-batches/{batchId}
+Security  bearerAuth
 Get a payout batch
 One payout batch with its status and each creator's item. Poll it after the card payment to see when every creator is paid.
 Source  zernio-python/openapi.yaml:48491
@@ -310,6 +330,7 @@ path batchId  string
 
 ```text
 POST /v1/payout-batches/{batchId}/confirm
+Security  bearerAuth
 Confirm a payout batch payment
 Call after 3D Secure. Reads the batch's payment from Stripe, then:
 Source  zernio-python/openapi.yaml:48526
@@ -327,6 +348,7 @@ path batchId  string
 
 ```text
 POST /v1/payout-batches/{batchId}/cancel
+Security  bearerAuth
 Cancel an unpaid payout batch
 Ends the payment of a batch that is still `awaiting_payment` (3D Secure left unfinished) and makes every amount payable again right away.
 Source  zernio-python/openapi.yaml:48565
@@ -344,6 +366,7 @@ path batchId  string
 
 ```text
 GET /v1/billing/payment-methods
+Security  bearerAuth
 List saved cards
 The billing owner's saved cards (and Stripe Link wallets), the default first: the cards top-ups, auto top-ups and bills are charged to. The same list as the dashboard's Billing page.
 Source  zernio-python/openapi.yaml:51641
@@ -358,6 +381,7 @@ Source  zernio-python/openapi.yaml:51641
 
 ```text
 POST /v1/billing/payment-methods/setup-link
+Security  bearerAuth
 Get a link to add a card
 Opens a Stripe-hosted page where a person saves a card on the billing owner's account. Charges nothing. Hand `url` to the person: an agent or script must never fill in a card form itself, and Stripe may ask a person on that page to prove they are human.
 Source  zernio-python/openapi.yaml:51684
@@ -375,6 +399,7 @@ body?  application/json {makeDefault?: boolean default=true, successUrl?: string
 
 ```text
 GET /v1/billing/payment-methods/setup-link/{sessionId}
+Security  bearerAuth
 Get where a card link stands
 Where a link from `POST /v1/billing/payment-methods/setup-link` stands.
 Source  zernio-python/openapi.yaml:51750

@@ -132,7 +132,7 @@
     </div>
   </nav>
   <article class="prose">
-<a class="nav-btn" href="index.html">zernflow guide</a><h1>Recover a delayed job without repeating a broadcast</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Calculate the next attempt</a></li><li><a href="#part-1">Recover a run that moved past the delay</a></li><li><a href="#part-2">Separate a recipient from its job</a></li><li><a href="#part-3">Trace a sequence independently</a></li><li><a href="#part-4">Continue reading</a></li></ul></details>
+<a class="nav-btn" href="index.html">zernflow guide</a><h1>Recover a delayed job without repeating a broadcast</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Calculate the next attempt</a></li><li><a href="#part-1">Recover a run that moved past the delay</a></li><li><a href="#part-2">Separate a recipient from its job</a></li><li><a href="#part-3">Trace a sequence independently</a></li><li><a href="#part-4">Separate queue insertion from enrollment</a></li><li><a href="#part-5">Continue reading</a></li></ul></details>
 <p>The scheduled job queue handles delayed flows and broadcasts. Sequences use a separate enrollment cursor. Both routes run every minute in vercel.json.</p>
 <div class="mermaid">
 flowchart TD
@@ -522,7 +522,63 @@ flowchart TD
   }
 }
 </code></pre>
-<h2 id="part-4">Continue reading</h2>
+<h2 id="part-4">Separate queue insertion from enrollment</h2>
+<p>The generic scheduleJob helper returns an inserted identifier or throws a reported database error. The delay path inserts directly. It can proceed to mark the session waiting without checking the insert result. If a flow appears frozen, compare waiting_until with an actual resume_flow job for that node.</p>
+<p>The sequence worker reads due rows and calls processEnrollment. It does not use the jobs route's conditional claim. Two overlapping invocations can read the same step before either updates its index. This is a possible duplicate, not an observed delivery.</p>
+<p><code>zernflow/lib/scheduler.ts:7</code></p>
+<pre><code class="language-ts">export async function scheduleJob(
+  supabase: SupabaseClient&lt;Database&gt;,
+  type: string,
+  payload: Record&lt;string, unknown&gt;,
+  runAt: Date
+) {
+  const { data, error } = await supabase
+    .from(&quot;scheduled_jobs&quot;)
+    .insert({
+      type,
+      payload: payload as unknown as Json,
+      run_at: runAt.toISOString(),
+    })
+    .select(&quot;id&quot;)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+</code></pre>
+<p><code>zernflow/lib/sequence-processor.ts:9</code></p>
+<pre><code class="language-ts">export async function processSequenceSteps() {
+  const supabase = await createServiceClient();
+
+  // Fetch enrollments that are due
+  const { data: enrollments, error } = await supabase
+    .from(&quot;sequence_enrollments&quot;)
+    .select(&quot;*, sequences(*)&quot;)
+    .eq(&quot;status&quot;, &quot;active&quot;)
+    .lte(&quot;next_step_at&quot;, new Date().toISOString())
+    .limit(50);
+
+  if (error || !enrollments) {
+    console.error(&quot;Failed to fetch sequence enrollments:&quot;, error);
+    return { processed: 0, failed: 0 };
+  }
+
+  let processed = 0;
+  let failed = 0;
+
+  for (const enrollment of enrollments) {
+    try {
+      await processEnrollment(supabase, enrollment);
+      processed++;
+    } catch (err) {
+      console.error(
+        `Failed to process enrollment ${enrollment.id}:`,
+        err instanceof Error ? err.message : err
+      );
+      failed++;
+    }
+</code></pre>
+<h2 id="part-5">Continue reading</h2>
 <p><a href="index.html">Repository index</a> · <a href="../../html/index.html">All repositories</a> · <a href="../../zernio-node/html/index.html">zernio-node</a> · <a href="../../zernio-api/html/index.html">zernio-api</a></p>
 <p>Previous · <a href="08-outputs.html">Use a service response in the next node</a></p>
 <p>Next · <a href="10-editor.html">Explain why a successful simulation can fail in production</a></p>

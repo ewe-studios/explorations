@@ -103,6 +103,8 @@ export const operations: OperationSpec[] = [
 - [Commands · whatsapp:get-library-template to x:unfollow-user](markdown/13-commands.md)
 - [Compare older commands with current operations](markdown/20-legacy.md)
 
+- [Resolve command versions, flags and credentials](markdown/21-dispatch.md)
+
 [Repository index](markdown/README.md) · [All repositories](../README.md)
 
 ## Source snapshot

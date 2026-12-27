@@ -1,6 +1,6 @@
 # Commands · whatsapp:get-library-template to x:unfollow-user
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -62,7 +62,7 @@ zernio-cli/src/commands/operations.gen.ts:969
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## whatsapp:list-blocked-users
@@ -75,7 +75,7 @@ zernio-cli/src/commands/operations.gen.ts:970
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## whatsapp:list-catalogs
@@ -113,7 +113,7 @@ positional accountId
 --flowId?  string in query Only the responses to this flow, when it was sent with a Zernio flow token.
 --fromDate?  string in query Only the responses received at or after this time. With sort=received-asc, the time of the last response you saw: dedupe by id.
 --sort?  string in query received-desc (default): newest first. received-asc: oldest first, to read what arrived since fromDate.
-Paged result
+Paged result  --all
 ```
 
 ## whatsapp:list-flow-versions
@@ -137,7 +137,7 @@ zernio-cli/src/commands/operations.gen.ts:975
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## whatsapp:list-group-join-requests
@@ -161,7 +161,7 @@ zernio-cli/src/commands/operations.gen.ts:977
 positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## whatsapp:list-sandbox-sessions
@@ -186,7 +186,7 @@ positional accountId
 --name?  string in query Exact template name: every language variant of it.
 --status?  string in query
 --language?  string in query Meta language code, such as en_US.
-Paged result
+Paged result  --all
 ```
 
 ## whatsapp:list-username-suggestions
@@ -521,7 +521,7 @@ positional accountId
 --startTime?  string in query Only tweets from this time (ISO 8601), within the last 7 days.
 --endTime?  string in query Only tweets before this time (ISO 8601).
 --sortOrder?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## x:undo-retweet

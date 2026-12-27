@@ -7,7 +7,7 @@ The public zernio package re-exports the late package. Zernio constructs resourc
 - Location · `/Volumes/MacSSD/GitSources/src.Zernio/zernio-python`
 - Maintainer namespace · zernio-dev
 - Revision · `fee01ac3947c3e72e999693df7fa820b488e607d`
-- Version or commit · fee01ac3947c
+- Version · 1.6.457
 - Language · Python
 - License · Apache License
 

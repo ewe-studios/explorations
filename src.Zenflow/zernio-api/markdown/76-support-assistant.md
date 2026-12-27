@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/support/runs
+Security  bearerAuth
 List a thread's support answers
 Lists the runs of one thread that your team started, with each question and its answer, oldest first.
 Source  zernio-python/openapi.yaml:101334
@@ -44,6 +45,7 @@ query cursor?  string
 
 ```text
 POST /v1/support/runs
+Security  bearerAuth
 Ask a support question
 Asks the Zernio Support Assistant a question about your workspace. Each question starts a run that answers asynchronously.
 Source  zernio-python/openapi.yaml:101369
@@ -65,6 +67,7 @@ body  application/json {message: string minLength=1 maxLength=10000, threadId?: 
 
 ```text
 GET /v1/support/runs/{runId}
+Security  bearerAuth
 Get a support answer
 Returns a run started by your team, with the answer once it is ready.
 Source  zernio-python/openapi.yaml:101475

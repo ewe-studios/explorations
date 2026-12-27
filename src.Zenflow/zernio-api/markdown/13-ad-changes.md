@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/changes
+Security  bearerAuth
 List staged ad changes
 Lists the ad changes waiting to be confirmed or discarded, newest first. With `status=failed` it lists the changes a confirm could not apply, each with its error, until they are deleted (7 days, 30 for a failed create). A confirmed change is not listed; read it by id.
 Source  zernio-python/openapi.yaml:106657
@@ -47,6 +48,7 @@ query cursor?  string
 
 ```text
 GET /v1/ads/changes/{changeId}
+Security  bearerAuth
 Get a staged ad change
 Returns one ad change with its before/after diff. A change is created by sending a supported ad write with `stage: true`.
 Source  zernio-python/openapi.yaml:106748
@@ -64,6 +66,7 @@ path changeId  string
 
 ```text
 PATCH /v1/ads/changes/{changeId}
+Security  bearerAuth
 Edit or refresh a staged ad change
 Replaces the request body of a staged change, or reads its object again when no body is sent. The change keeps its id. Nothing is written to the ad network.
 Source  zernio-python/openapi.yaml:106795
@@ -84,6 +87,7 @@ body?  application/json object
 
 ```text
 DELETE /v1/ads/changes/{changeId}
+Security  bearerAuth
 Discard a staged ad change
 Deletes a change that is still staged. Nothing was written to the ad network, so there is nothing to undo.
 Source  zernio-python/openapi.yaml:106878
@@ -102,6 +106,7 @@ path changeId  string
 
 ```text
 POST /v1/ads/changes/{changeId}/restage
+Security  bearerAuth
 Stage a failed ad change again
 Makes a new staged change from a change that failed at confirm. Nothing is written to the ad network.
 Source  zernio-python/openapi.yaml:106920
@@ -122,6 +127,7 @@ body?  application/json {acknowledge?: boolean}
 
 ```text
 POST /v1/ads/changes/{changeId}/confirm
+Security  bearerAuth
 Confirm a staged ad change
 Applies a staged change and returns what the direct write returns: the response body of the route the change was staged on.
 Source  zernio-python/openapi.yaml:107005

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/sms/messages
+Security  bearerAuth
 Send an SMS/MMS
 Sends an SMS (or MMS when `mediaUrls` is set) from one of your
 SMS-enabled numbers. At least one of `text` / `mediaUrls` is required.
@@ -49,6 +50,7 @@ body  application/json {from: string, to: string, text?: string, mediaUrls?: arr
 
 ```text
 GET /v1/sms/lookup
+Security  bearerAuth
 Look up carrier + line type
 Carrier name and line type (mobile / landline / voip / toll-free) for a
 number, plus `smsReachable`. Use it to
@@ -69,6 +71,7 @@ query number  string minLength=8
 
 ```text
 GET /v1/sms/opt-outs
+Security  bearerAuth
 List SMS opt-outs
 The recipients who opted out of SMS across your numbers, most recent
 first: those who replied STOP and those you recorded with
@@ -89,6 +92,7 @@ query limit?  integer default=500 minimum=1 maximum=5000
 
 ```text
 POST /v1/sms/opt-outs
+Security  bearerAuth
 Record an SMS opt-out
 Marks a recipient as opted out on one of your SMS numbers. Use it for
 opt-outs you collect yourself (for example keywords like UNSUB or
@@ -109,6 +113,7 @@ body  application/json SmsOptOutRequest
 
 ```text
 DELETE /v1/sms/opt-outs
+Security  bearerAuth
 Remove an SMS opt-out
 Re-subscribes a recipient you opted out with `POST /v1/sms/opt-outs`.
 Succeeds as a no-op when the recipient is not opted out.
@@ -128,6 +133,7 @@ body  application/json SmsOptOutRequest
 
 ```text
 POST /v1/sms/sender-ids
+Security  bearerAuth
 Create an alphanumeric sender ID
 Registers an alphanumeric sender ID (e.g. `ZERNIO`), a branded `from` for one-way international SMS.
 Source  zernio-python/openapi.yaml:91955
@@ -146,6 +152,7 @@ body  application/json {senderId: string minLength=3 maxLength=11}
 
 ```text
 GET /v1/sms/sender-ids
+Security  bearerAuth
 List alphanumeric sender IDs
 Source  zernio-python/openapi.yaml:92009
 200  application/json {senderIds?: array of {id?: string, senderId?: string, isActive?: boolean, createdAt?: ['string', 'null'] format="date-time"}, budget?: {cap?: integer, usedToday?: integer, level?: integer, pendingRequest?: {requestedCap?: integer, level?: integer, requestedAt?: ['string', 'null'] format="date-time"}}}  The team's sender IDs, newest first.
@@ -159,6 +166,7 @@ Source  zernio-python/openapi.yaml:92009
 
 ```text
 POST /v1/sms/sender-ids/limit-request
+Security  bearerAuth
 Request a higher sender ID daily limit
 Asks support to raise the team's daily sender-ID message cap.
 There is no self-serve raise: the request (desired cap + use case) is
@@ -179,6 +187,7 @@ body  application/json {requestedCap: integer, reason: string minLength=10 maxLe
 
 ```text
 DELETE /v1/sms/sender-ids/{id}
+Security  bearerAuth
 Delete an alphanumeric sender ID
 Deactivates the sender ID so it can no longer send. Re-creating the
 same sender ID via `POST /v1/sms/sender-ids` re-activates it.
@@ -197,6 +206,7 @@ path id  string
 
 ```text
 POST /v1/sms/registrations
+Security  bearerAuth
 Start a carrier registration
 Starts the US carrier registration that a number needs before SMS delivers: 10DLC (standard company or sole-proprietor) or toll-free verification.
 Source  zernio-python/openapi.yaml:92760
@@ -215,6 +225,7 @@ body  application/json {registrationType: string enum=["standard_10dlc", "sole_p
 
 ```text
 GET /v1/sms/registrations
+Security  bearerAuth
 List carrier registrations
 Source  zernio-python/openapi.yaml:92910
 query includeDeactivated?  boolean
@@ -230,6 +241,7 @@ query includeDeactivated?  boolean
 
 ```text
 POST /v1/sms/registrations/preflight
+Security  bearerAuth
 Pre-check a carrier registration
 Dry-run of `POST /v1/sms/registrations` for 10DLC. It returns the findings WITHOUT creating anything.
 Source  zernio-python/openapi.yaml:92975
@@ -246,6 +258,7 @@ body  application/json {registrationType: string enum=["standard_10dlc", "sole_p
 
 ```text
 DELETE /v1/sms/registrations/{id}
+Security  bearerAuth
 Deactivate a brand/campaign registration
 Terminates the campaign with the carrier registry so the recurring monthly campaign fee stops (carriers bill the first 3 months of a campaign regardless). Idempotent.
 Source  zernio-python/openapi.yaml:93037
@@ -263,6 +276,7 @@ path id  string
 
 ```text
 GET /v1/sms/registrations/{id}
+Security  bearerAuth
 Get a carrier registration
 Poll this for approval progress after starting a registration.
 Source  zernio-python/openapi.yaml:93067
@@ -280,6 +294,7 @@ path id  string
 
 ```text
 POST /v1/sms/registrations/{id}/verify-otp
+Security  bearerAuth
 Submit the sole-prop OTP
 Completes sole-proprietor 10DLC brand verification by submitting the
 one-time PIN texted to the brand's mobile number. On success the
@@ -300,6 +315,7 @@ body  application/json {otpPin: string minLength=4 maxLength=10}
 
 ```text
 POST /v1/sms/registrations/{id}/resend-otp
+Security  bearerAuth
 Re-send the sole-prop OTP
 Re-sends the sole-proprietor verification PIN to the brand's mobile
 number. Use it when the original code expired or never arrived. Only
@@ -320,6 +336,7 @@ path id  string
 
 ```text
 POST /v1/sms/registrations/{id}/appeal
+Security  bearerAuth
 Appeal a rejected campaign
 Appeals a rejected 10DLC campaign with the carrier registry. On success the registration returns to `pending`.
 Source  zernio-python/openapi.yaml:93190
@@ -339,6 +356,7 @@ body  application/json {appealReason: string minLength=10 maxLength=2000, messag
 
 ```text
 POST /v1/sms/registrations/{id}/respond
+Security  bearerAuth
 Reply to a change request
 Replies to a reviewer change request on a registration in `changes_requested` state. Send a note, hosted document URLs (from `POST /v1/sms/opt-in-proof`), or both, sent together.
 Source  zernio-python/openapi.yaml:93242
@@ -358,6 +376,7 @@ body  application/json {note?: string maxLength=2000, files?: array of string ma
 
 ```text
 POST /v1/sms/opt-in-proof
+Security  bearerAuth
 Upload opt-in form proof
 Hosts a screenshot (or PDF) of your SMS opt-in form and returns its public URL.
 Source  zernio-python/openapi.yaml:93311
@@ -374,6 +393,7 @@ body  multipart/form-data {file: string format="binary"}
 
 ```text
 POST /v1/sms/registrations/{id}/opt-in-proof
+Security  bearerAuth
 Upload opt-in form proof for an appeal
 Hosts a screenshot (or PDF) of your SMS opt-in form and returns its public URL.
 Source  zernio-python/openapi.yaml:93350
@@ -392,6 +412,7 @@ body  multipart/form-data {file: string format="binary"}
 
 ```text
 POST /v1/sms/registrations/share
+Security  bearerAuth
 Create a registration share link
 Creates a single-use, expiring link (valid 7 days) that lets someone
 else (whoever has the legal business details) fill in the carrier
@@ -412,6 +433,7 @@ body  application/json {numberId: string}
 
 ```text
 POST /v1/phone-numbers/{id}/sms
+Security  bearerAuth
 Enable SMS on a number
 Turns on SMS for one of your numbers. Idempotent: re-running re-attempts any carrier-side setup that failed.
 Source  zernio-python/openapi.yaml:98279
@@ -430,6 +452,7 @@ path id  string
 
 ```text
 DELETE /v1/phone-numbers/{id}/sms
+Security  bearerAuth
 Disable SMS on a number
 Turns off SMS for the number (deactivates its SMS account). The carrier
 registration is untouched, so re-enabling later reactivates it,
@@ -448,6 +471,7 @@ path id  string
 
 ```text
 POST /v1/phone-numbers/{id}/sms/reuse-registration
+Security  bearerAuth
 Add number to SMS registration
 Attaches this number to your existing approved 10DLC campaign instead
 of running a fresh registration: the number inherits the campaign's

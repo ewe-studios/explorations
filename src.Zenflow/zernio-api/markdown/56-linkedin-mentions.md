@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/linkedin-mentions
+Security  bearerAuth
 Resolve LinkedIn mention
 Converts a LinkedIn profile or company URL to a URN for @mentions in posts.
 Source  zernio-python/openapi.yaml:71332

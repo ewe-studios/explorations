@@ -1,6 +1,6 @@
 # Commands · email:update-thread to metrics:get-tracking
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -44,7 +44,7 @@ positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## external-posts:sync
@@ -59,7 +59,7 @@ positional accountId
 --url?  string in body
 --postId?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## feedback:create
@@ -166,7 +166,7 @@ zernio-cli/src/commands/operations.gen.ts:656
 --q?  string in query
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## files:update
@@ -351,7 +351,7 @@ positional accountId
 positional locationId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## google-business:list-categories
@@ -367,7 +367,7 @@ positional accountId
 --regionCode  string in query
 --languageCode  string in query A BCP 47 language code such as es or en-GB.
 --search?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## google-business:list-category-attribute-metadata
@@ -383,7 +383,7 @@ positional categoryId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --regionCode  string in query
 --languageCode?  string in query A BCP 47 language code such as es or en-GB.
-Paged result
+Paged result  --all
 ```
 
 ## google-business:list-media
@@ -397,7 +397,7 @@ positional accountId
 positional locationId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## google-business:list-place-actions
@@ -411,7 +411,7 @@ positional accountId
 positional locationId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## google-business:start-verification
@@ -551,7 +551,7 @@ zernio-cli/src/commands/operations.gen.ts:684
 --name?  string in body
 --channel?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## imessage:create-opt-in-link
@@ -601,7 +601,7 @@ zernio-cli/src/commands/operations.gen.ts:688
 --accountId?  string in query One sender. Without it, every sender of the team.
 --status?  string in query
 --search?  string in query Part of the contact's phone, email or name.
-Paged result
+Paged result  --all
 ```
 
 ## imessage:list-available-numbers
@@ -651,7 +651,7 @@ zernio-cli/src/commands/operations.gen.ts:692
 --displayName?  string in body
 --contact?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## imessage:register-sender
@@ -759,7 +759,7 @@ zernio-cli/src/commands/operations.gen.ts:700
 --requestId?  string in query
 --includeReadReceipts?  boolean in query
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## logs:list-post
@@ -773,7 +773,7 @@ positional postId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## media:complete-upload
@@ -797,7 +797,7 @@ zernio-cli/src/commands/operations.gen.ts:703
 --url  string in body
 --target  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## media:upload
@@ -837,7 +837,7 @@ zernio-cli/src/commands/operations.gen.ts:706
 --accountId?  string in query One LinkedIn organization, Instagram or Facebook account.
 --profileId?  string in query
 --order?  string in query desc (default): newest first. asc: oldest first.
-Paged result
+Paged result  --all
 ```
 
 ## mentions:reply
@@ -863,7 +863,7 @@ zernio-cli/src/commands/operations.gen.ts:708
 --accountId?  string in body One LinkedIn organization, Instagram or Facebook account.
 --profileId?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## metrics:create-campaign-results-upload
@@ -876,7 +876,7 @@ zernio-cli/src/commands/operations.gen.ts:709
 --idempotency-key?  string in header
 --rows  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## metrics:create-report
@@ -902,7 +902,7 @@ zernio-cli/src/commands/operations.gen.ts:710
 --timeIncrement?  json in body Days per row, 1 to 90, or monthly or all_days.
 --source  string in body Where the report runs. Meta async insights reports only.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## metrics:get-account
@@ -923,7 +923,7 @@ zernio-cli/src/commands/operations.gen.ts:711
 --attribution?  string in query publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days.
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-ad
@@ -973,7 +973,7 @@ zernio-cli/src/commands/operations.gen.ts:714
 --campaignId?  string in query One platform campaign id: answers its ad sets, paged with cursor. Send adSetId or campaignId.
 --metrics  string in query Comma-separated delivery metrics (spend, impressions, clicks...) summed over every ad of each ad set.
 --granularity?  string in query day adds one point per day to each ad set.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-campaign
@@ -992,7 +992,7 @@ zernio-cli/src/commands/operations.gen.ts:715
 --granularity?  string in query day adds one point per day to each campaign. Needs metrics.
 --breakdowns?  string in query Comma-separated breakdowns, read live from the platform. One campaignId with metrics.
 --model?  string in query The attribution model the uploaded results are counted under. Defaults to last_click. Not with metrics, which read delivery.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-catalog
@@ -1021,7 +1021,7 @@ zernio-cli/src/commands/operations.gen.ts:717
 --fromDate?  string in query First day of the ad results, YYYY-MM-DD, inclusive. Only with include=ads and with toDate, at most 92 days before it. Without both, ad results cover the last 92 days up to yesterday (UTC); every other figure covers the whole campaign.
 --toDate?  string in query Last day of the ad results, YYYY-MM-DD, inclusive. Only with include=ads and with fromDate.
 --rankBy?  string in query What ads.rank of each participant ranks the creators whose posts ran as ads by: spend (default), roas or purchases; ties keep the bigger spender first. Only with groupBy=participant and include=ads.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-events-daily
@@ -1080,7 +1080,7 @@ zernio-cli/src/commands/operations.gen.ts:721
 --include?  string in query Comma-separated includes from the catalog.
 --limit?  number in query Rows returned with groupBy=account (10 by default, 100 at most) or groupBy=conversation (50 by default, 1,000 at most).
 --cursor?  string in query With groupBy=conversation: pagination.nextCursor of the previous page.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-insights
@@ -1101,7 +1101,7 @@ zernio-cli/src/commands/operations.gen.ts:722
 --limit?  number in query Search Console accounts: rows per page. Defaults to 1,000.
 --fromDate?  string in query First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window).
 --toDate?  string in query Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platfor…
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-job-result
@@ -1114,7 +1114,7 @@ zernio-cli/src/commands/operations.gen.ts:723
 positional jobId
 --limit?  number in query Rows per page, up to 500. Defaults to 500.
 --cursor?  string in query The pagination.nextCursor of the previous page, unchanged.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-post
@@ -1140,7 +1140,7 @@ zernio-cli/src/commands/operations.gen.ts:724
 --changedSince?  string in query now (no rows, the starting cursor) or the previous pagination.nextCursor: one row per post whose metrics changed since, oldest first, across every account the key reads. Narrow with profileId and platform. Changes are kept 7 days; cursors …
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## metrics:get-tracking

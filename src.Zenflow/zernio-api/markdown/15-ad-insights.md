@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/search-terms
+Security  bearerAuth
 Search terms report
 Shows the actual searches that triggered your Google Ads or Apple Ads ads, with spend and results, so you can spot wasted spend and add negative keywords.
 Source  zernio-python/openapi.yaml:103391
@@ -52,6 +53,7 @@ query pageToken?  string
 
 ```text
 GET /v1/ads/local-services/leads
+Security  bearerAuth
 Google Local Services Ads leads
 Lists the calls, messages and bookings your Google Local Services Ads generated, newest first.
 Source  zernio-python/openapi.yaml:103930
@@ -79,6 +81,7 @@ query pageToken?  string
 
 ```text
 GET /v1/ads/local-services/leads/{leadId}/conversations
+Security  bearerAuth
 List lead conversations
 Shows the calls (with recordings) and messages exchanged with one Google Local Services lead, oldest first.
 Source  zernio-python/openapi.yaml:104003
@@ -102,6 +105,7 @@ query pageToken?  string
 
 ```text
 GET /v1/ads/campaigns/{campaignId}/analytics
+Security  bearerAuth
 Get campaign analytics
 Returns a campaign's performance summary and daily timeline, with optional breakdowns by age, gender and other audience dimensions.
 Source  zernio-python/openapi.yaml:113574
@@ -124,6 +128,7 @@ query breakdowns?  string
 
 ```text
 POST /v1/ads/keywords/ideas
+Security  bearerAuth
 Generate keyword ideas
 Suggests new keywords from seed keywords or a website using Google Keyword Planner, with search volume, competition and bid estimates.
 Source  zernio-python/openapi.yaml:114133
@@ -144,6 +149,7 @@ body  application/json {accountId: string, adAccountId?: string, customerId?: st
 
 ```text
 POST /v1/ads/keywords/historical-metrics
+Security  bearerAuth
 Get historical keyword metrics
 Gets historical search volume, competition and bid ranges for up to 1,000 keywords from Google Keyword Planner.
 Source  zernio-python/openapi.yaml:114196
@@ -164,6 +170,7 @@ body  application/json {accountId: string, adAccountId?: string, customerId?: st
 
 ```text
 GET /v1/ads/insights
+Security  bearerAuth
 Flexible live insights query
 Runs a custom performance query against Meta, Google Ads or TikTok and returns the platform's rows as is, for reports the fixed endpoints don't cover. The account's platform picks the contract.
 Source  zernio-python/openapi.yaml:114253
@@ -211,6 +218,7 @@ query after?  string
 
 ```text
 POST /v1/ads/insights/reports
+Security  bearerAuth
 Submit async insights report
 Starts a background Meta insights report for long date ranges or large accounts where a live query would be too slow.
 Source  zernio-python/openapi.yaml:114408
@@ -230,6 +238,7 @@ body  application/json {accountId: string, objectId: string, level?: string enum
 
 ```text
 GET /v1/ads/insights/reports/{reportRunId}
+Security  bearerAuth
 Poll an async insights report run
 Checks progress of a background Meta insights report and returns its results once it has finished.
 Source  zernio-python/openapi.yaml:114479
@@ -252,6 +261,7 @@ query after?  string
 
 ```text
 GET /v1/ads/{adId}/analytics
+Security  bearerAuth
 Get ad analytics
 Returns one ad's performance summary and daily timeline, with optional audience breakdowns on Meta, TikTok and LinkedIn.
 Source  zernio-python/openapi.yaml:114530
@@ -274,6 +284,7 @@ query breakdowns?  string
 
 ```text
 GET /v1/ads/tiktok-smart-plus-materials
+Security  bearerAuth
 Per-creative performance inside TikTok Smart+ ads
 Breaks a Smart+ ad (or ad group) down by creative material, one row per Spark post, video or image, from TikTok's Smart+ material report. For a Spark post `tiktokItemId` is the TikTok post id.
 Source  zernio-python/openapi.yaml:115791

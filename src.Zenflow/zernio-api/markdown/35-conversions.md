@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 POST /v1/accounts/{accountId}/custom-endpoint/test
+Security  bearerAuth
 Send a test event to a custom endpoint
 Posts one test event (`test: true`, `testCode: ZERNIO_TEST`) to a custom endpoint connection, signed like every delivery, and returns what the endpoint answered. Nothing is stored.
 Source  zernio-python/openapi.yaml:67681
@@ -43,6 +44,7 @@ path accountId  string
 
 ```text
 POST /v1/facebook/dataset
+Security  bearerAuth
 Get the Page dataset for Messenger events
 Returns the dataset of a connected Facebook Page (Meta creates it the first time, a Page has one). Messenger
 conversion events count only on this dataset: send them with `POST /v1/ads/conversions` using the Facebook Page
@@ -66,6 +68,7 @@ body  application/json {accountId: string}
 
 ```text
 GET /v1/ads/conversions/quality
+Security  bearerAuth
 Get Event Match Quality
 Shows how well your server-side conversion events match users, with event match quality and coverage for Meta or Pinterest.
 Source  zernio-python/openapi.yaml:131007
@@ -86,6 +89,8 @@ query destinationId  string
 
 ```text
 POST /v1/ads/conversions
+Security  bearerAuth
+Deprecated  true
 Send conversion events to one destination (legacy)
 Deprecated: use [`POST /v1/events`](https://docs.zernio.com/conversions/send-events) instead. It sends each event once to every saved destination or to the `destinations` you name, retries failures, stores the event and reports what each platform answered. [Move from the old Conversions API](https://docs.zernio.com/products/conversions-api/migrate-to-events) maps every field.
 Source  zernio-python/openapi.yaml:131065
@@ -107,6 +112,7 @@ body  application/json {accountId: string, destinationId: string, events: array 
 
 ```text
 POST /v1/ads/conversions/adjustments
+Security  bearerAuth
 Adjust uploaded conversions
 Retracts, restates the value of, or enhances conversions you already sent to Google Ads, Impact or a Microsoft Ads offline conversion goal, for refunds or late customer data. To change Zernio's stored event too, and every platform at once, use `PATCH` or `DELETE /v1/events/{eventId}`.
 Source  zernio-python/openapi.yaml:131427
@@ -128,6 +134,7 @@ partial failure (Google reports per-row errors via partial failure).
 
 ```text
 GET /v1/ads/conversions/actions
+Security  bearerAuth
 List conversion actions
 Lists the conversion actions in a Google Ads account, with the website tag snippets to install where available.
 Source  zernio-python/openapi.yaml:131608
@@ -151,6 +158,7 @@ query type?  string
 
 ```text
 POST /v1/ads/conversions/actions
+Security  bearerAuth
 Create conversion action
 Creates a Google Ads conversion action: a website one counted by a tag on your site, or one counted from the conversions you send to Zernio.
 Source  zernio-python/openapi.yaml:131691
@@ -172,6 +180,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 GET /v1/ads/conversions/goals
+Security  bearerAuth
 List account conversion goals
 Lists a Google Ads account's default conversion goals, which ones are used for bidding, and the conversion actions in each.
 Source  zernio-python/openapi.yaml:131801
@@ -194,6 +203,7 @@ query customerId?  string
 
 ```text
 PATCH /v1/ads/conversions/goals
+Security  bearerAuth
 Update account conversion goals
 Turns bidding on or off for a Google Ads account's default conversion goals, which campaigns using account goals follow.
 Source  zernio-python/openapi.yaml:131846
@@ -215,6 +225,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 PATCH /v1/ads/conversions/actions/{actionId}
+Security  bearerAuth
 Update a conversion action's settings
 Changes a Google Ads conversion action's settings, such as primary or secondary, counting, value and lookback windows, or removes or restores it.
 Source  zernio-python/openapi.yaml:131903
@@ -237,6 +248,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 GET /v1/ads/conversions/custom-goals
+Security  bearerAuth
 List custom conversion goals
 Lists the custom conversion goals in a Google Ads account, each a named set of conversion actions a campaign can bid on.
 Source  zernio-python/openapi.yaml:131990
@@ -259,6 +271,7 @@ query customerId?  string
 
 ```text
 POST /v1/ads/conversions/custom-goals
+Security  bearerAuth
 Create a custom conversion goal
 Creates a Google Ads custom conversion goal from a set of conversion actions, so a campaign can bid on just those.
 Source  zernio-python/openapi.yaml:132028
@@ -280,6 +293,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 PATCH /v1/ads/conversions/custom-goals/{goalId}
+Security  bearerAuth
 Update a custom conversion goal
 Renames a Google Ads custom conversion goal or replaces the conversion actions in it.
 Source  zernio-python/openapi.yaml:132079
@@ -302,6 +316,7 @@ body  application/json {stage?: boolean, accountId: string, adAccountId?: string
 
 ```text
 DELETE /v1/ads/conversions/custom-goals/{goalId}
+Security  bearerAuth
 Remove a custom conversion goal
 Deletes a Google Ads custom conversion goal; switch any campaigns using it to another goal first.
 Source  zernio-python/openapi.yaml:132130
@@ -327,6 +342,7 @@ query customerId?  string
 
 ```text
 GET /v1/events
+Security  bearerAuth
 List stored events
 Lists the conversion events stored by `POST /v1/events`, newest first: for one profile, or for every profile you can
 access when `profileId` is omitted.
@@ -355,6 +371,7 @@ query cursor?  string
 
 ```text
 POST /v1/events
+Security  bearerAuth
 Send events to every destination
 The recommended way to send conversions. Sends conversion events once and forwards them to every destination saved for the profile, ad platforms, CRMs and email, affiliate or custom endpoints alike (see `POST /v1/events/forwarding-rules`), or to the `destinations` given in the request.
 Source  zernio-python/openapi.yaml:132277
@@ -379,6 +396,7 @@ body  application/json {profileId: string, events: array of ConversionEvent minI
 
 ```text
 GET /v1/events/paths
+Security  bearerAuth
 List the touch paths that lead to conversions
 The most frequent sequences of touches people made before a conversion (sale, lead or another counted event) whose time falls in the range: ad clicks, tagged visits, search, referrals and earlier lead forms, oldest first.
 Source  zernio-python/openapi.yaml:132493
@@ -399,6 +417,7 @@ query limit?  integer default=10 minimum=1 maximum=50
 
 ```text
 GET /v1/events/survey
+Security  bearerAuth
 Get post-purchase survey answers
 How buyers said they heard about the store, from the "How did you hear about us?" block on the Shopify thank-you page. Each answer comes with its orders and their revenue.
 Source  zernio-python/openapi.yaml:132540
@@ -419,6 +438,7 @@ query limit?  integer minimum=1 maximum=1000
 
 ```text
 GET /v1/events/ltv
+Security  bearerAuth
 Get buyer cohorts by first purchase month and first channel
 Buyers grouped by the month of their first purchase and the platform that first brought them, with their purchases added up over the year after (months 0, 1, 3, 6 and 12).
 Source  zernio-python/openapi.yaml:132612
@@ -438,6 +458,7 @@ query toMonth  string
 
 ```text
 GET /v1/events/accuracy
+Security  bearerAuth
 Get delivery accuracy per destination
 For each forwarding rule of a profile: what its destination received over a period, and how many of the profile's real sales reached it.
 Source  zernio-python/openapi.yaml:132666
@@ -456,6 +477,7 @@ query period?  string enum=["today", "7d", "30d", "90d"] default="7d"
 
 ```text
 GET /v1/events/overview
+Security  bearerAuth
 Get today's tracking overview
 How a profile's conversion tracking is doing today (UTC day): events stored, how many reached the ad platforms,
 each forwarding rule's destination, each event source and, when the profile has a tracking site, the site's funnel.
@@ -474,6 +496,7 @@ query profileId?  string
 
 ```text
 GET /v1/events/overview/daily
+Security  bearerAuth
 Get daily tracking figures
 The tracking figures of a period, day by day (UTC): events stored per event name, events sent to each ad platform and how many it accepted, the period's totals in the same shape as the overview's `today`, and how many website conversions each platform's browser pixel missed.
 Source  zernio-python/openapi.yaml:132908
@@ -495,6 +518,7 @@ query platform?  string maxLength=40
 
 ```text
 GET /v1/events/names
+Security  bearerAuth
 List stored event names
 The event names stored for a profile in the last 30 days, with how many events carry each, most used first.
 It includes custom names, such as a site's own events, so you can filter `GET /v1/events` by `eventName`.
@@ -513,6 +537,7 @@ query profileId?  string
 
 ```text
 GET /v1/events/{eventId}
+Security  bearerAuth
 Get one stored event and its deliveries
 Returns one stored event of a profile (the latest copy of it) and, for each destination it was forwarded to, the newest send: `sent`, `retrying` (failed for now and queued again), `failed` (final) or `dropped` (left out on purpose, `errorCode` says why).
 Source  zernio-python/openapi.yaml:133128
@@ -531,6 +556,7 @@ query profileId  string
 
 ```text
 PATCH /v1/events/{eventId}
+Security  bearerAuth
 Change a stored event's value
 Changes the value of an event you already sent, for a partial refund or an upgrade. Send the corrected total, not a difference.
 Source  zernio-python/openapi.yaml:133220
@@ -550,6 +576,7 @@ body  application/json {profileId: string, value: number minimum=0, currency?: s
 
 ```text
 DELETE /v1/events/{eventId}
+Security  bearerAuth
 Retract a stored event
 Retracts an event you already sent, for a refund, a cancelled order or a lost deal. It stops counting in campaign results and ad rules.
 Source  zernio-python/openapi.yaml:133270
@@ -569,6 +596,8 @@ query profileId  string
 
 ```text
 GET /v1/events/destinations
+Security  bearerAuth
+Deprecated  true
 List event destinations
 The first name of `GET /v1/events/forwarding-rules`, which lists the same rules. It keeps working and answers under `destinations`.
 Source  zernio-python/openapi.yaml:133314
@@ -586,6 +615,8 @@ query profileId?  string
 
 ```text
 POST /v1/events/destinations
+Security  bearerAuth
+Deprecated  true
 Add an event destination
 The first name of `POST /v1/events/forwarding-rules`, which saves the same rule. It keeps working and answers under `destination`.
 Source  zernio-python/openapi.yaml:133346
@@ -605,6 +636,8 @@ that rule and `details.patchPath` the call that changes it, `PATCH /v1/events/fo
 
 ```text
 DELETE /v1/events/destinations/{destinationId}
+Security  bearerAuth
+Deprecated  true
 Remove an event destination
 The first name of `DELETE /v1/events/forwarding-rules/{ruleId}`. `destinationId` here is the rule `id`, not the platform destination.
 Source  zernio-python/openapi.yaml:133398
@@ -622,6 +655,7 @@ path destinationId  string
 
 ```text
 GET /v1/events/forwarding-rules
+Security  bearerAuth
 List forwarding rules
 Lists the forwarding rules of one profile, or of every profile you can access. A rule sends a profile's events to one ad platform destination.
 Source  zernio-python/openapi.yaml:133429
@@ -639,6 +673,7 @@ query profileId?  string
 
 ```text
 POST /v1/events/forwarding-rules
+Security  bearerAuth
 Add a forwarding rule
 Saves where a profile's events go: every event sent to `POST /v1/events` for that profile is then forwarded to this destination.
 Source  zernio-python/openapi.yaml:133460
@@ -659,6 +694,7 @@ that rule and `details.patchPath` the call that changes it, such as `PATCH /v1/e
 
 ```text
 PATCH /v1/events/forwarding-rules/{ruleId}
+Security  bearerAuth
 Update a forwarding rule
 Changes the fields you send and keeps the others. Send `eventNameMap: null` to stop renaming, `valueOverride: { "mode": "original" }` to send the event's own value again, and `valueCondition: null` to forward whatever the value. `eventValues` replaces the whole map; `null` or `{}` clears it.
 Source  zernio-python/openapi.yaml:133536
@@ -678,6 +714,7 @@ body  application/json {apiSecret?: string maxLength=200, eventNameMap?: oneOf(F
 
 ```text
 DELETE /v1/events/forwarding-rules/{ruleId}
+Security  bearerAuth
 Remove a forwarding rule
 Stops forwarding events to this rule's destination. Events already sent are not affected.
 Source  zernio-python/openapi.yaml:133602
@@ -695,6 +732,7 @@ path ruleId  string
 
 ```text
 GET /v1/tracking-sites
+Security  bearerAuth
 List tracking sites
 The websites whose visits and conversions Zernio collects, newest first. Pass `profileId` to list one profile's sites.
 Source  zernio-python/openapi.yaml:133633
@@ -714,6 +752,7 @@ query cursor?  string
 
 ```text
 POST /v1/tracking-sites
+Security  bearerAuth
 Turn on server-side tracking for a website
 Creates a tracking site. With `storeAccountId`, Zernio installs its tag on the connected Shopify, WordPress, Wix or Webflow site. A WordPress site needs no WooCommerce.
 Source  zernio-python/openapi.yaml:133677
@@ -738,6 +777,7 @@ body  application/json oneOf({profileId: string, storeAccountId: string, url?: s
 
 ```text
 GET /v1/tracking-sites/{siteId}
+Security  bearerAuth
 Get a tracking site
 One site, with its snippet, its custom subdomain and the latest result of each setup check.
 Source  zernio-python/openapi.yaml:133789
@@ -755,6 +795,7 @@ path siteId  string
 
 ```text
 PATCH /v1/tracking-sites/{siteId}
+Security  bearerAuth
 Update a tracking site
 Changes the site's name, domains, consent mode, custom subdomain or own-domain path. Send at least one field.
 Source  zernio-python/openapi.yaml:133822
@@ -775,6 +816,7 @@ body  application/json {name?: string minLength=1 maxLength=200, pixels?: array 
 
 ```text
 DELETE /v1/tracking-sites/{siteId}
+Security  bearerAuth
 Delete a tracking site
 Stops collecting at once, removes the tag from the connected store and releases the custom subdomain. Events already stored are kept.
 Source  zernio-python/openapi.yaml:133933
@@ -792,6 +834,7 @@ path siteId  string
 
 ```text
 POST /v1/tracking-sites/{siteId}/rotate-key
+Security  bearerAuth
 Rotate a tracking site's key
 Issues a new `siteKey`. The old key keeps working for 7 days, so update the snippet on your site within that time.
 Source  zernio-python/openapi.yaml:133952
@@ -811,6 +854,7 @@ header Idempotency-Key  string maxLength=255
 
 ```text
 POST /v1/tracking-sites/{siteId}/proxy-check
+Security  bearerAuth
 Check a tracking site's own-domain path
 Loads `https://<first domain><proxyPath>/z.js` from Zernio's servers and records whether your proxy serves the tag, signed, in `proxy.status`. Once `verified`, cookies come from your own domain and Safari keeps them; a connected Tag Manager container moves to the path. Also runs after `proxyPath` changes.
 Source  zernio-python/openapi.yaml:133988
@@ -828,6 +872,7 @@ path siteId  string
 
 ```text
 POST /v1/tracking-sites/{siteId}/tag-check
+Security  bearerAuth
 Check the tag on a tracking site's homepage
 Loads `https://<first domain>/` from Zernio's servers and says whether the site's tag is on it, before any visit arrives.
 Source  zernio-python/openapi.yaml:134018
@@ -845,6 +890,7 @@ path siteId  string
 
 ```text
 GET /v1/tracking-sites/{siteId}/dns-setup
+Security  bearerAuth
 Get a one-click DNS setup link for a tracking site
 Where the site's owner approves the `customHostname` DNS record at their DNS provider in one click (Domain Connect), instead of adding it by hand.
 Source  zernio-python/openapi.yaml:134094
@@ -862,6 +908,7 @@ path siteId  string
 
 ```text
 POST /v1/tracking-sites/{siteId}/hostname-check
+Security  bearerAuth
 Check a tracking site's custom subdomain now
 Runs the hourly check of the site's `customHostname` at once, so a DNS record just added shows without the wait. When the hostname is pending and its record is now in place, it becomes `active`. Otherwise the site is returned as it is.
 Source  zernio-python/openapi.yaml:134141
@@ -879,6 +926,7 @@ path siteId  string
 
 ```text
 POST /v1/tracking-sites/{siteId}/tag-manager
+Security  bearerAuth
 Install a tracking site's tag through Google Tag Manager
 Moves a site whose line is pasted by hand onto a Google Tag Manager container, which then publishes the site's tag. The site keeps its `siteKey`, its forwarding rules and its settings.
 Source  zernio-python/openapi.yaml:134175
@@ -899,6 +947,7 @@ body  application/json {storeAccountId: string, tagManagerContainer: string}
 
 ```text
 POST /v1/tracking-sites/{siteId}/retry-install
+Security  bearerAuth
 Retry a tracking site's tag install
 Runs again the install of a store's or a Google Tag Manager container's tag when it failed, or when it has been pending for over 10 minutes without a result. A site whose install is fine or still running is returned as it is, so a repeated call is safe.
 Source  zernio-python/openapi.yaml:134240
@@ -917,6 +966,7 @@ path siteId  string
 
 ```text
 POST /v1/tracking-sites/{siteId}/install-email
+Security  bearerAuth
 Email a tracking site's install line
 Emails the site's snippet, the domain it goes on and a link to the install guide to whoever edits the website, such as a developer or agency.
 Source  zernio-python/openapi.yaml:134282
@@ -935,6 +985,7 @@ body  application/json {to: string maxLength=320 format="email", platform?: stri
 
 ```text
 GET /v1/tracking-sites/{siteId}/recent-hits
+Security  bearerAuth
 List a tracking site's latest hits
 The latest 50 hits the site sent in the last 30 minutes, newest first: a live view to confirm the tag works and which events and pixels fire.
 Source  zernio-python/openapi.yaml:134341
@@ -952,6 +1003,7 @@ path siteId  string
 
 ```text
 GET /v1/tracking-sites/{siteId}/seen-events
+Security  bearerAuth
 List unmapped events seen on a tracking site
 Event names the site sent in the last 7 days that are not mapped to a conversion, such as dataLayer events a Tag Manager setup pushes: up to 100, most hits first, bots left out. Names already in the site's `customEvents` are left out.
 Source  zernio-python/openapi.yaml:134393
@@ -969,6 +1021,7 @@ path siteId  string
 
 ```text
 GET /v1/tracking-sites/{siteId}/ad-clicks
+Security  bearerAuth
 List a tracking site's ad clicks by platform
 Landings on the site from ad clicks in the last 7 days, by the platform the click id names (an ad platform such as `google` or `meta`, or an affiliate network such as `impact`), most first.
 Source  zernio-python/openapi.yaml:134440
@@ -986,6 +1039,7 @@ path siteId  string
 
 ```text
 GET /v1/tracking-sites/ad-accounts
+Security  bearerAuth
 List a profile's ad accounts that can receive conversions
 Every ad account on the profile's connected ad platforms that can receive conversions, with the destinations (pixels, conversion actions, event sets) it can send to and the forwarding rules that already link it.
 Source  zernio-python/openapi.yaml:134485
@@ -1003,6 +1057,7 @@ query profileId  string
 
 ```text
 POST /v1/tracking-sites/ad-accounts/link
+Security  bearerAuth
 Send a profile's conversions to an ad account
 Creates a forwarding rule that sends the profile's conversions to one ad account: to `destinationId` when given, else its purchase destination, else a purchase destination Zernio creates for it (always created with `newDestination: true`).
 Source  zernio-python/openapi.yaml:134574
@@ -1021,6 +1076,7 @@ body  application/json {profileId: string, accountId: string, adAccountId: ['str
 
 ```text
 GET /v1/tracking-sites/tag-manager-containers
+Security  bearerAuth
 List Google Tag Manager containers
 The web containers a Google Tag Manager connection on the profile can edit, to choose where a site's tag goes (`tagManagerContainer` on `POST /v1/tracking-sites` or `POST /v1/tracking-sites/{siteId}/tag-manager`).
 Source  zernio-python/openapi.yaml:134676
@@ -1039,6 +1095,7 @@ query accountId  string
 
 ```text
 GET /v1/ads/conversions/destinations
+Security  bearerAuth
 List conversion destinations
 Lists where an ad account can receive conversion events (pixels, conversion actions or rules), so you know where to send them.
 Source  zernio-python/openapi.yaml:135104
@@ -1058,6 +1115,7 @@ OR (for LinkedIn) the connected account lacks the `rw_conversions` scope and mus
 
 ```text
 POST /v1/ads/conversions/destinations
+Security  bearerAuth
 Create a conversion destination
 Creates a new place to send conversion events: a Google Ads conversion action or a LinkedIn conversion rule.
 Source  zernio-python/openapi.yaml:135250
@@ -1078,6 +1136,7 @@ body  application/json {accountId: string, adAccountId: string, name: string max
 
 ```text
 GET /v1/ads/conversions/destinations/{destinationId}
+Security  bearerAuth
 Get a conversion destination
 Shows one LinkedIn conversion rule with its full settings.
 Source  zernio-python/openapi.yaml:135448
@@ -1099,6 +1158,7 @@ query adAccountId  string
 
 ```text
 PATCH /v1/ads/conversions/destinations/{destinationId}
+Security  bearerAuth
 Update a conversion destination
 Changes a LinkedIn conversion rule's name, value, attribution windows, or turns it on or off.
 Source  zernio-python/openapi.yaml:135491
@@ -1119,6 +1179,7 @@ body  application/json {accountId: string, adAccountId: string, name?: string ma
 
 ```text
 DELETE /v1/ads/conversions/destinations/{destinationId}
+Security  bearerAuth
 Delete a conversion destination
 Disables a LinkedIn conversion rule, which is how LinkedIn deletes it; the rule can still be read afterwards.
 Source  zernio-python/openapi.yaml:135573
@@ -1140,6 +1201,7 @@ query adAccountId?  string
 
 ```text
 GET /v1/ads/conversions/destinations/{destinationId}/associations
+Security  bearerAuth
 List associated campaigns
 Lists the LinkedIn campaigns that track a conversion rule, so you can spot newer campaigns that still need linking.
 Source  zernio-python/openapi.yaml:135613
@@ -1161,6 +1223,7 @@ query adAccountId  string
 
 ```text
 POST /v1/ads/conversions/destinations/{destinationId}/associations
+Security  bearerAuth
 Associate campaigns
 Links campaigns to a LinkedIn conversion rule so they track it, reporting which links succeeded or failed.
 Source  zernio-python/openapi.yaml:135663
@@ -1184,6 +1247,7 @@ LinkedIn.
 
 ```text
 DELETE /v1/ads/conversions/destinations/{destinationId}/associations
+Security  bearerAuth
 Remove associated campaigns
 Unlinks campaigns from a LinkedIn conversion rule so they stop tracking it.
 Source  zernio-python/openapi.yaml:135732
@@ -1209,6 +1273,7 @@ a valid id.
 
 ```text
 GET /v1/ads/conversions/destinations/{destinationId}/metrics
+Security  bearerAuth
 Get attribution metrics
 Shows the conversions an ad network credited to a destination over time, bucketed by date.
 Source  zernio-python/openapi.yaml:135794
@@ -1233,6 +1298,7 @@ query granularity?  string enum=["ALL", "DAILY", "MONTHLY", "YEARLY"] default="D
 
 ```text
 GET /v1/ads/conversions/custom-conversions
+Security  bearerAuth
 List custom conversions
 Lists a Meta ad account's custom conversions, including archived ones.
 Source  zernio-python/openapi.yaml:135866
@@ -1253,6 +1319,7 @@ query adAccountId  string
 
 ```text
 POST /v1/ads/conversions/custom-conversions
+Security  bearerAuth
 Create custom conversion
 Creates a Meta custom conversion for ads to optimise toward, reusing an existing one with the same name and pixel.
 Source  zernio-python/openapi.yaml:135902
@@ -1273,6 +1340,8 @@ body  application/json {accountId: string, adAccountId: string, name: string max
 
 ```text
 GET /v1/accounts/{accountId}/conversion-destinations
+Security  bearerAuth
+Deprecated  true
 List conversion destinations
 The first path of `GET /v1/ads/conversions/destinations` (`listAdConversionDestinations`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:135960
@@ -1292,6 +1361,8 @@ OR (for LinkedIn) the connected account lacks the `rw_conversions` scope and mus
 
 ```text
 POST /v1/accounts/{accountId}/conversion-destinations
+Security  bearerAuth
+Deprecated  true
 Create a conversion destination
 The first path of `POST /v1/ads/conversions/destinations` (`createAdConversionDestination`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136072
@@ -1313,6 +1384,8 @@ body  application/json {adAccountId: string, name: string maxLength=255, type: s
 
 ```text
 GET /v1/accounts/{accountId}/conversion-destinations/{destinationId}
+Security  bearerAuth
+Deprecated  true
 Get a conversion destination
 The first path of `GET /v1/ads/conversions/destinations/{destinationId}` (`getAdConversionDestination`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136229
@@ -1334,6 +1407,8 @@ query adAccountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/conversion-destinations/{destinationId}
+Security  bearerAuth
+Deprecated  true
 Update a conversion destination
 The first path of `PATCH /v1/ads/conversions/destinations/{destinationId}` (`updateAdConversionDestination`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136270
@@ -1355,6 +1430,8 @@ body  application/json {adAccountId: string, name?: string maxLength=255, enable
 
 ```text
 DELETE /v1/accounts/{accountId}/conversion-destinations/{destinationId}
+Security  bearerAuth
+Deprecated  true
 Delete a conversion destination
 The first path of `DELETE /v1/ads/conversions/destinations/{destinationId}` (`deleteAdConversionDestination`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136348
@@ -1376,6 +1453,8 @@ query adAccountId?  string
 
 ```text
 GET /v1/accounts/{accountId}/conversion-destinations/{destinationId}/associations
+Security  bearerAuth
+Deprecated  true
 List associated campaigns
 The first path of `GET /v1/ads/conversions/destinations/{destinationId}/associations` (`listAdConversionAssociations`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136381
@@ -1397,6 +1476,8 @@ query adAccountId  string
 
 ```text
 POST /v1/accounts/{accountId}/conversion-destinations/{destinationId}/associations
+Security  bearerAuth
+Deprecated  true
 Associate campaigns
 The first path of `POST /v1/ads/conversions/destinations/{destinationId}/associations` (`addAdConversionAssociations`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136428
@@ -1421,6 +1502,8 @@ LinkedIn.
 
 ```text
 DELETE /v1/accounts/{accountId}/conversion-destinations/{destinationId}/associations
+Security  bearerAuth
+Deprecated  true
 Remove associated campaigns
 The first path of `DELETE /v1/ads/conversions/destinations/{destinationId}/associations` (`removeAdConversionAssociations`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136495
@@ -1446,6 +1529,8 @@ a valid id.
 
 ```text
 GET /v1/accounts/{accountId}/conversion-destinations/{destinationId}/metrics
+Security  bearerAuth
+Deprecated  true
 Get attribution metrics
 The first path of `GET /v1/ads/conversions/destinations/{destinationId}/metrics` (`getAdConversionMetrics`), which does the same with `accountId` as a parameter. It keeps working.
 Source  zernio-python/openapi.yaml:136552

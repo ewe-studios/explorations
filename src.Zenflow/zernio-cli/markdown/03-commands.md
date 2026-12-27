@@ -1,6 +1,6 @@
 # Commands · ads:update-audience to blogs:get-article
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -28,7 +28,7 @@ positional audienceId
 --name?  string in body
 --description?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:update-campaign
@@ -56,7 +56,7 @@ positional campaignId
 --platformSpecificData?  json in body
 --status?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:update-change
@@ -83,7 +83,7 @@ positional creativeId
 --stage?  string in query true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.
 --name  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:update-keyword
@@ -98,7 +98,7 @@ positional keywordId
 --status?  string in body
 --cpcBid?  number in body The maximum cost per click, in the ad account currency.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:update-results-settings
@@ -143,7 +143,7 @@ positional adSetId
 --endDate?  string in body
 --rawTargeting?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:update-targeting-preset
@@ -176,7 +176,7 @@ positional adId
 --dynamicValueParameters?  json in body
 --customValueParameters?  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## ads:validate-account
@@ -643,7 +643,7 @@ List the API keys of the team
 zernio-cli/src/commands/operations.gen.ts:184
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## auth:verify
@@ -677,7 +677,7 @@ positional approvalId
 --idempotency-key?  string in header
 --token?  string in body The token of the emailed link, when the decision comes from it.
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## automations:backtest
@@ -748,7 +748,7 @@ positional automationId
 --idempotency-key?  string in header
 --contactIds  string-array in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## automations:create-template
@@ -958,7 +958,7 @@ zernio-cli/src/commands/operations.gen.ts:209
 --kind  string in query One kind per list: comment, sequence, workflow, ad_rule, event or scheduled.
 --profileId?  string in query
 --q?  string in query Only automations whose name contains this text, case ignored.
-Paged result
+Paged result  --all
 ```
 
 ## automations:list-actions
@@ -975,7 +975,7 @@ zernio-cli/src/commands/operations.gen.ts:210
 --type?  string in query An action type, such as ads.pause or ads.set_budget.
 --from?  string in query
 --to?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## automations:list-alerts
@@ -990,7 +990,7 @@ zernio-cli/src/commands/operations.gen.ts:211
 --automationId?  string in query
 --adAccountId?  string in query The Zernio ad account: its open alerts.
 --state?  string in query With automationId only.
-Paged result
+Paged result  --all
 ```
 
 ## automations:list-approvals
@@ -1004,7 +1004,7 @@ positional automationId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --status?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## automations:list-run-events
@@ -1030,7 +1030,7 @@ positional automationId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --status?  string in query live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason.
-Paged result
+Paged result  --all
 ```
 
 ## automations:list-templates
@@ -1043,7 +1043,7 @@ zernio-cli/src/commands/operations.gen.ts:215
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --source?  string in query team: the templates the team saved, newest first. zernio: the ones that ship with Zernio, ad rules included.
-Paged result
+Paged result  --all
 ```
 
 ## automations:list-versions
@@ -1175,7 +1175,7 @@ undoAutomationAction
 Put back a change an ad rule made, if nobody changed the object since: 202 when the platform's answer is unknown
 zernio-cli/src/commands/operations.gen.ts:225
 positional actionId
-Job operation
+Job operation  --wait
 ```
 
 ## automations:update
@@ -1327,7 +1327,7 @@ zernio-cli/src/commands/operations.gen.ts:237
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## balance:preview-top-up

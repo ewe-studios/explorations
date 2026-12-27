@@ -8,6 +8,8 @@ This repository teaches callers how to use the Zernio application programming in
 
 - [Read the contract before choosing a route](00-overview.md)
 
+See the incoming events chapter for callbacks. Each operation lists its effective security schemes. The root default is bearerAuth. An explicit empty security list removes that default.
+
 ## Version 1 operations by resource
 
 - [Version 1 · Accounts](01-accounts.md)
@@ -123,6 +125,10 @@ This repository teaches callers how to use the Zernio application programming in
 - [Version 1 models · WebhookPayloadAccountRateLimited to WebhookPayloadEmailBounced](123-models.md)
 - [Version 1 models · WebhookPayloadEmailDeleted to WhatsAppConversationalAutomation](124-models.md)
 - [Version 1 models · WhatsAppFooterComponent to YouTubeVideoRetentionResponse](125-models.md)
+
+## Incoming deliveries
+
+- [Incoming events and their payloads](126-events.md)
 
 ## Source snapshot
 

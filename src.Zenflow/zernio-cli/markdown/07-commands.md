@@ -1,6 +1,6 @@
 # Commands · connections:list-organizations to creators:list-campaign-submissions
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -26,7 +26,7 @@ zernio-cli/src/commands/operations.gen.ts:486
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --profileId?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## connections:update-domain
@@ -131,7 +131,7 @@ zernio-cli/src/commands/operations.gen.ts:493
 --accountId?  string in body
 --contacts  json in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## contacts:create-opt-out
@@ -165,7 +165,7 @@ Delete a custom field and clear its values
 zernio-cli/src/commands/operations.gen.ts:496
 positional fieldId
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## contacts:delete-opt-out
@@ -204,7 +204,7 @@ zernio-cli/src/commands/operations.gen.ts:499
 --tags?  string in query Comma separated. Contacts carrying any of these tags.
 --isSubscribed?  boolean in query
 --include?  string in query total adds pagination.total, counted on the first page up to 10,000 and carried by the cursor.
-Paged result
+Paged result  --all
 ```
 
 ## contacts:list-channels
@@ -236,7 +236,7 @@ The recipients who opted out of the team's SMS numbers or unsubscribed from its 
 zernio-cli/src/commands/operations.gen.ts:502
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## contacts:list-tags
@@ -448,7 +448,7 @@ zernio-cli/src/commands/operations.gen.ts:519
 --unread?  boolean in query true: only conversations with unread messages. Not with folder=requests.
 --sort?  string in query
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## conversations:list-account-labels
@@ -483,7 +483,7 @@ positional conversationId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --sort?  string in query By the time the platform sent the message, oldest first by default as in a chat. sent-desc pages newest first. A Facebook thread read live from the platform always pages newest first: sortApplied says so.
 --include?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## conversations:read
@@ -507,7 +507,7 @@ zernio-cli/src/commands/operations.gen.ts:524
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --participant  string in query Part of the contact's name, username, phone number or id, or of an email thread's subject. Case insensitive.
 --accountId  string in query Required. Each page looks at up to 5,000 conversations of the account, newest first, so a page can hold fewer matches than limit, or none, while hasMore is true. Follow nextCursor until hasMore is false to search the whole account.
-Paged result
+Paged result  --all
 ```
 
 ## conversations:search-messages
@@ -525,7 +525,7 @@ zernio-cli/src/commands/operations.gen.ts:525
 --accountId?  string in query
 --profileId?  string in query
 --direction?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## conversations:send-message
@@ -639,7 +639,7 @@ zernio-cli/src/commands/operations.gen.ts:531
 --email  string in body
 --campaignId?  string in body
 Raw body flag --body
-Job operation
+Job operation  --wait
 ```
 
 ## creator-portal:create-payout-login
@@ -741,7 +741,7 @@ positional token
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## creator-portal:remove-account
@@ -1016,7 +1016,7 @@ positional campaignId
 --linkUrl?  string in body
 --status?  string in body
 Raw body flag --raw-body
-Job operation
+Job operation  --wait
 ```
 
 ## creators:list-campaign-drafts
@@ -1032,7 +1032,7 @@ positional campaignId
 --participantId?  string in query
 --status?  string in query
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## creators:list-campaign-orders
@@ -1048,7 +1048,7 @@ positional campaignId
 --participantId?  string in query
 --status?  string in query
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## creators:list-campaign-participants
@@ -1063,7 +1063,7 @@ positional campaignId
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --status?  string in query
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## creators:list-campaign-referral-codes
@@ -1077,7 +1077,7 @@ positional campaignId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## creators:list-campaign-samples
@@ -1093,7 +1093,7 @@ positional campaignId
 --participantId?  string in query
 --status?  string in query
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## creators:list-campaign-submissions
@@ -1115,7 +1115,7 @@ positional campaignId
 --search?  string in query Matches the creator name or the post id.
 --sort?  string in query
 --include?  string in query total counts the list on the first page, up to 10,000.
-Paged result
+Paged result  --all
 ```
 
 ## Continue reading

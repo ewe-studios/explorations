@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/calls
+Security  bearerAuth
 List all calls (unified history)
 Unified call history across ALL of your numbers: both channels
 (WhatsApp Business Calling + regular phone/PSTN), inbound and outbound,
@@ -50,6 +51,7 @@ query limit?  integer default=50 minimum=1 maximum=200
 
 ```text
 GET /v1/calls/{id}
+Security  bearerAuth
 Get a call (any channel)
 Channel-agnostic call detail: works for both WhatsApp and regular
 phone (PSTN) calls, so any row from `GET /v1/calls` can be opened
@@ -71,6 +73,7 @@ path id  string
 
 ```text
 GET /v1/calls/{id}/recording
+Security  bearerAuth
 Get a call recording
 Channel-agnostic recording fetch: resolves a fresh, playable MP3 URL
 for any call regardless of channel (provider-signed URLs expire ~10

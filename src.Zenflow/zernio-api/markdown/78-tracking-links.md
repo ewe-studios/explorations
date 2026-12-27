@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/tracking-links
+Security  bearerAuth
 List tracking links
 The tracking links of your workspace in creation order. Pass `profileId` or `siteId` to list one profile's or one site's links.
 Source  zernio-python/openapi.yaml:134725
@@ -45,6 +46,7 @@ query cursor?  string
 
 ```text
 POST /v1/tracking-links
+Security  bearerAuth
 Create a tracking link
 Creates a short link on a tracking site. Each click goes to one of `destinations`, picked by weight, so the link also split-tests landing pages. Put `url` in your ads and give `postbackUrl` to the network that reports conversions server to server.
 Source  zernio-python/openapi.yaml:134769
@@ -63,6 +65,7 @@ body  application/json {siteId: string, name: string minLength=1 maxLength=200, 
 
 ```text
 GET /v1/tracking-links/{linkId}
+Security  bearerAuth
 Get a tracking link
 One link, with its URL and postback URL.
 Source  zernio-python/openapi.yaml:134829
@@ -80,6 +83,7 @@ path linkId  string
 
 ```text
 PATCH /v1/tracking-links/{linkId}
+Security  bearerAuth
 Update a tracking link
 Changes the link's name, destinations, campaign hints or status. Send at least one field. `status: paused` turns the link off until it is set back to `active`. `campaign: null` removes the hints. The code and URL never change.
 Source  zernio-python/openapi.yaml:134857
@@ -98,6 +102,7 @@ body  application/json {name?: string minLength=1 maxLength=200, destinations?: 
 
 ```text
 DELETE /v1/tracking-links/{linkId}
+Security  bearerAuth
 Delete a tracking link
 The link and its postback URL stop working at once. Conversions already stored are kept.
 Source  zernio-python/openapi.yaml:134904
@@ -115,6 +120,7 @@ path linkId  string
 
 ```text
 POST /v1/tracking-links/{linkId}/rotate-postback-token
+Security  bearerAuth
 Rotate a tracking link's postback URL
 Issues a new `postbackUrl`. The old one stops working at once, so update it at the network right after.
 Source  zernio-python/openapi.yaml:134923
@@ -133,6 +139,7 @@ header Idempotency-Key  string maxLength=255
 
 ```text
 GET /v1/tracking-links/{linkId}/stats
+Security  bearerAuth
 Get a tracking link's results
 Clicks, conversions and revenue of one link over a range of days (UTC), and its clicks per destination, the result of a split test. Clicks leave out bots.
 Source  zernio-python/openapi.yaml:134958

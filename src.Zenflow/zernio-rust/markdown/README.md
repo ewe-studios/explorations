@@ -10,7 +10,7 @@ The Rust client models an inbox send as an asynchronous function. Its configurat
 
 ## Source snapshot
 
-`fc30db022f7a5af5be32aa75e1bd928ec30430c8` · Rust · MIT License
+`fc30db022f7a5af5be32aa75e1bd928ec30430c8` · Rust · License discrepancy between Cargo.toml and LICENSE
 
 The source contains 10,243 tracked files. Paths below are relative to `/Volumes/MacSSD/GitSources/src.Zernio/zernio-rust`.
 

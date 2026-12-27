@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/whatsapp/number-info
+Security  bearerAuth
 Get number status
 Live snapshot of a connected number straight from Meta.
 Source  zernio-python/openapi.yaml:94253
@@ -43,6 +44,7 @@ query accountId  string
 
 ```text
 GET /v1/whatsapp/pricing-analytics
+Security  bearerAuth
 Get pricing analytics
 Message volume and approximate cost for one connected WhatsApp number. Read live from Meta's `pricing_analytics` on the WhatsApp Business Account and scoped to that account's phone number.
 Source  zernio-python/openapi.yaml:94326
@@ -69,6 +71,8 @@ query countryCodes?  string
 
 ```text
 GET /v1/whatsapp/phone-numbers
+Security  bearerAuth
+Deprecated  true
 List phone numbers
 Deprecated alias of `/v1/phone-numbers`; same contract. New
 integrations should use that path.
@@ -87,6 +91,8 @@ query profileId?  string
 
 ```text
 POST /v1/whatsapp/phone-numbers/purchase
+Security  bearerAuth
+Deprecated  true
 Purchase phone number
 Deprecated alias of `/v1/phone-numbers/purchase`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:95665
@@ -107,6 +113,8 @@ body  application/json {profileId: string, country?: string default="US", phoneN
 
 ```text
 GET /v1/whatsapp/phone-numbers/countries
+Security  bearerAuth
+Deprecated  true
 List offerable number countries
 Deprecated alias of `/v1/phone-numbers/countries`; same contract. New
 integrations should use that path.
@@ -119,6 +127,8 @@ Source  zernio-python/openapi.yaml:95827
 
 ```text
 GET /v1/whatsapp/phone-numbers/available
+Security  bearerAuth
+Deprecated  true
 Search available numbers
 Deprecated alias of `/v1/phone-numbers/available`; same contract. New
 integrations should use that path.
@@ -143,6 +153,8 @@ query limit?  integer default=20 maximum=100
 
 ```text
 GET /v1/whatsapp/phone-numbers/availability
+Security  bearerAuth
+Deprecated  true
 Check country availability
 Deprecated alias of `/v1/phone-numbers/availability`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:95915
@@ -162,6 +174,8 @@ query sms?  boolean
 
 ```text
 GET /v1/whatsapp/phone-numbers/kyc
+Security  bearerAuth
+Deprecated  true
 Get KYC form spec
 Deprecated alias of `/v1/phone-numbers/kyc`; same contract. New
 integrations should use that path.
@@ -181,6 +195,8 @@ query profileId?  string
 
 ```text
 POST /v1/whatsapp/phone-numbers/kyc
+Security  bearerAuth
+Deprecated  true
 Submit KYC
 Deprecated alias of `/v1/phone-numbers/kyc`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:97275
@@ -199,6 +215,8 @@ body  application/json {profileId: string, country: string, submissionId?: strin
 
 ```text
 POST /v1/whatsapp/phone-numbers/kyc/upload-document
+Security  bearerAuth
+Deprecated  true
 Upload a KYC document
 Deprecated alias of `/v1/phone-numbers/kyc/upload-document`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:97393
@@ -216,6 +234,8 @@ body  application/octet-stream string format="binary"
 
 ```text
 POST /v1/whatsapp/phone-numbers/kyc/validate-address
+Security  bearerAuth
+Deprecated  true
 Pre-validate KYC address
 Deprecated alias of `/v1/phone-numbers/kyc/validate-address`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:97437
@@ -236,6 +256,8 @@ top-level siblings.)
 
 ```text
 POST /v1/whatsapp/phone-numbers/kyc/share
+Security  bearerAuth
+Deprecated  true
 Create a hosted KYC link
 Deprecated alias of `/v1/phone-numbers/kyc/share`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:97514
@@ -252,6 +274,7 @@ body  application/json {profileId: string, country: string minLength=2 maxLength
 
 ```text
 PATCH /v1/whatsapp/phone-numbers/{id}/profile
+Security  bearerAuth
 Move a number to another profile
 Move a provisioned number to a different profile.
 Source  zernio-python/openapi.yaml:97587
@@ -271,6 +294,8 @@ body  application/json {profileId: string}
 
 ```text
 GET /v1/whatsapp/phone-numbers/{id}/remediate
+Security  bearerAuth
+Deprecated  true
 Get declined requirements
 Deprecated alias of `/v1/phone-numbers/{id}/remediate`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:97648
@@ -288,6 +313,8 @@ path id  string
 
 ```text
 POST /v1/whatsapp/phone-numbers/{id}/remediate
+Security  bearerAuth
+Deprecated  true
 Resubmit a declined number
 Deprecated alias of `/v1/phone-numbers/{id}/remediate`; same contract. New
 integrations should use that path.
@@ -308,6 +335,8 @@ body  application/json {values?: object, documents?: array of oneOf({requirement
 
 ```text
 GET /v1/whatsapp/phone-numbers/{phoneNumberId}
+Security  bearerAuth
+Deprecated  true
 Get phone number
 Deprecated alias of `/v1/phone-numbers/{id}`; same contract. New integrations should use that path.
 Source  zernio-python/openapi.yaml:98735
@@ -324,6 +353,8 @@ path phoneNumberId  string
 
 ```text
 DELETE /v1/whatsapp/phone-numbers/{phoneNumberId}
+Security  bearerAuth
+Deprecated  true
 Release phone number
 Deprecated alias of `/v1/phone-numbers/{id}`; same contract. New
 integrations should use that path.

@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/accounts/{accountId}/discord-settings
+Security  bearerAuth
 Get Discord account settings
 Returns the current Discord account settings including webhook identity (display name and avatar), connected channel, and guild information.
 Source  zernio-python/openapi.yaml:76136
@@ -42,6 +43,7 @@ path accountId  string
 
 ```text
 PATCH /v1/accounts/{accountId}/discord-settings
+Security  bearerAuth
 Update Discord settings
 Update Discord account settings. Supports two operations (can be combined):
 Source  zernio-python/openapi.yaml:76190
@@ -61,6 +63,7 @@ body  application/json {webhookUsername?: string, webhookAvatarUrl?: string, cha
 
 ```text
 GET /v1/accounts/{accountId}/discord-channels
+Security  bearerAuth
 List Discord guild channels
 Returns the text, announcement, and forum channels in the connected Discord guild. Use this to discover available channels when switching the connected channel via PATCH /v1/accounts/{accountId}/discord-settings.
 Source  zernio-python/openapi.yaml:76265
@@ -79,6 +82,7 @@ path accountId  string
 
 ```text
 POST /v1/discord/dms
+Security  bearerAuth
 Send a Discord Direct Message
 Send a 1:1 Direct Message from the bot to a Discord user (by snowflake ID). Supports the same payload shape as channel posts: content, embeds, media attachments, and TTS.
 Source  zernio-python/openapi.yaml:76366
@@ -98,6 +102,7 @@ body  application/json {accountId: string, userId: string, content?: string maxL
 
 ```text
 GET /v1/discord/guilds/{guildId}/roles
+Security  bearerAuth
 List Discord guild roles
 Returns all roles in a Discord guild. Useful for building role-mention
 pickers, role-permission UIs, or finding the role ID before calling
@@ -120,6 +125,7 @@ query accountId  string
 
 ```text
 POST /v1/discord/guilds/{guildId}/roles
+Security  bearerAuth
 Create a Discord guild role
 Creates a new role in the guild.
 Source  zernio-python/openapi.yaml:76526
@@ -141,6 +147,7 @@ body  application/json {name: string minLength=1 maxLength=100, color?: integer 
 
 ```text
 PATCH /v1/discord/guilds/{guildId}/roles/{roleId}
+Security  bearerAuth
 Edit a Discord guild role
 Updates a role's name, color, hoist, mentionable flag, or permission bitfield.
 At least one field must be supplied. Omitted fields are left unchanged.
@@ -164,6 +171,7 @@ body  application/json {name?: string minLength=1 maxLength=100, color?: integer
 
 ```text
 DELETE /v1/discord/guilds/{guildId}/roles/{roleId}
+Security  bearerAuth
 Delete a Discord guild role
 Permanently deletes a role from the guild and removes it from every member.
 This cannot be undone.
@@ -186,6 +194,7 @@ query accountId  string
 
 ```text
 GET /v1/discord/guilds/{guildId}/members
+Security  bearerAuth
 List Discord guild members
 Cursor-paginated list of guild members. Returns Discord's raw member
 objects so callers can build community-ops automation (e.g. "add role
@@ -209,6 +218,7 @@ query after?  string
 
 ```text
 GET /v1/discord/guilds/{guildId}/members/search
+Security  bearerAuth
 Search Discord guild members
 Search guild members whose username or nickname **starts with** the
 query (Discord matches prefixes only, not substrings).
@@ -231,6 +241,7 @@ query limit?  integer default=25 minimum=1 maximum=1000
 
 ```text
 GET /v1/discord/guilds/{guildId}/members/{userId}
+Security  bearerAuth
 Get a Discord guild member
 Fetch a single guild member by Discord user id.
 Source  zernio-python/openapi.yaml:76748
@@ -251,6 +262,7 @@ query accountId  string
 
 ```text
 PUT /v1/discord/guilds/{guildId}/members/{userId}/roles/{roleId}
+Security  bearerAuth
 Assign a role to a guild member
 Assign one role to one member. Idempotent on Discord's side: re-running
 on a member who already has the role is a 204 no-op.
@@ -274,6 +286,7 @@ query accountId  string
 
 ```text
 DELETE /v1/discord/guilds/{guildId}/members/{userId}/roles/{roleId}
+Security  bearerAuth
 Remove a role from a guild member
 Remove one role from one member. Idempotent: removing a role the
 member doesn't have returns 204 no-op.
@@ -297,6 +310,7 @@ query accountId  string
 
 ```text
 DELETE /v1/discord/channels/{channelId}/messages/{messageId}
+Security  bearerAuth
 Delete a Discord channel message
 Deletes a message from a channel, for moderation and cleanup. This cannot be undone.
 Source  zernio-python/openapi.yaml:76863
@@ -318,6 +332,7 @@ query accountId  string
 
 ```text
 POST /v1/discord/channels/{channelId}/messages/{messageId}/crosspost
+Security  bearerAuth
 Crosspost Discord message
 Publishes a message from an announcement channel so it propagates to every server
 following that channel.
@@ -340,6 +355,7 @@ query accountId  string
 
 ```text
 POST /v1/discord/channels/{channelId}/threads
+Security  bearerAuth
 Create a Discord public thread
 Creates a public thread in a channel. Pass `messageId` to start the thread from an
 existing message, or omit it to create a standalone thread.
@@ -362,6 +378,7 @@ body  application/json {name: string minLength=1 maxLength=100, messageId?: stri
 
 ```text
 GET /v1/discord/channels/{channelId}/pins
+Security  bearerAuth
 List pinned messages
 Returns the channel's pinned messages, sorted most-recently-pinned
 first. Discord caps a channel at 50 pinned messages and returns the
@@ -384,6 +401,7 @@ query accountId  string
 
 ```text
 PUT /v1/discord/channels/{channelId}/pins/{messageId}
+Security  bearerAuth
 Pin a Discord message
 Pin a specific message in a channel. Path shape mirrors Discord's own
 API (`PUT /channels/{cid}/pins/{mid}`).
@@ -406,6 +424,7 @@ query accountId  string
 
 ```text
 DELETE /v1/discord/channels/{channelId}/pins/{messageId}
+Security  bearerAuth
 Unpin a Discord message
 Unpin a message. Same MANAGE_MESSAGES permission requirement as pin.
 Idempotent: unpinning a non-pinned message is a 204 no-op.
@@ -428,6 +447,7 @@ query accountId  string
 
 ```text
 GET /v1/discord/guilds/{guildId}/events
+Security  bearerAuth
 List Discord scheduled events
 Return all scheduled events in the guild. Events are distinct from
 messages: they appear in the server's Events panel and Discord
@@ -451,6 +471,7 @@ query withUserCount?  boolean
 
 ```text
 POST /v1/discord/guilds/{guildId}/events
+Security  bearerAuth
 Create a Discord scheduled event
 Create a guild scheduled event. Three event types, selected via the
 discriminator on `entity.type`:
@@ -472,6 +493,7 @@ body  application/json {accountId: string, name: string minLength=1 maxLength=10
 
 ```text
 GET /v1/discord/guilds/{guildId}/events/{eventId}
+Security  bearerAuth
 Get a Discord scheduled event
 Source  zernio-python/openapi.yaml:77250
 path guildId  string
@@ -490,6 +512,7 @@ query accountId  string
 
 ```text
 PATCH /v1/discord/guilds/{guildId}/events/{eventId}
+Security  bearerAuth
 Update a Discord scheduled event
 Patch any subset of fields. Passing `status: 'cancelled'` is how you
 cancel an event. Discord doesn't have a dedicated cancel endpoint,
@@ -513,6 +536,7 @@ body  application/json {accountId: string, name?: string minLength=1 maxLength=1
 
 ```text
 DELETE /v1/discord/guilds/{guildId}/events/{eventId}
+Security  bearerAuth
 Delete a Discord scheduled event
 Hard-delete an event. Use PATCH with `status: 'cancelled'` instead
 if you want the event preserved in the guild's history.

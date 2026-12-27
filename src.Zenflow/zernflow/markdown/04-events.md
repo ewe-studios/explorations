@@ -10,7 +10,7 @@ flowchart TD
 
 ## Separate ignored events from rejected requests
 
-Malformed input returns 400. Outbound messages and unrelated events get a successful skip. Another connected sender can also trigger a loop guard. An unknown channel returns 404. With a secret, the route checks a keyed message authentication code over the original body. A mismatch returns 401. It prefers the workspace secret and accepts a legacy channel fallback. With neither value the conditional check is skipped. Verify secret provisioning explicitly.
+Invalid JSON syntax returns 400. The handler casts the parsed object without validating its shape. A missing message on a message.received event can reach the outer 500 handler. The direction check skips the literal value `outbound`. Unrelated event names get a successful skip. Another connected sender can also trigger a loop guard. An unknown channel returns 404. With a secret, the route checks a keyed message authentication code over the original body. A mismatch returns 401. It prefers the workspace secret and accepts a legacy channel fallback. With neither value the conditional check is skipped. Verify secret provisioning explicitly.
 
 `zernflow/app/api/webhooks/late/route.ts:113`
 
@@ -99,6 +99,124 @@ async function handleWebhook(request: NextRequest) {
   }
 ```
 
+
+## Check direction and control before diagnosing the trigger
+
+The bundled version 1 contract uses `incoming` and `outgoing`. The ZernFlow handler tests `outbound`, the word used in local message rows. The Chat adapter instead requires `incoming`. These conditions differ. A normal message.sent event already stops at the event filter. This mismatch alone does not prove that replies loop.
+
+A stronger counterexample uses a valid incoming event. Suppose S6 sends price while another app controls R8. The contract marks the message with `metadata.standby`. Its instructions say to skip automation. The route copies selected metadata fields and checks the local conversation pause flag. It never checks standby. A matching rule on an unpaused conversation can therefore run during handover.
+
+| Input after channel lookup | Local effect if other checks pass |
+|---|---|
+| Incoming price, local pause true | Update the conversation and bypass automation |
+| Incoming price, standby true, local pause false | Still eligible for a trigger |
+| Body identifier missing, only X-Zernio-Event-Id present | The route looks for x-late-event-id and can process without a claim |
+| Body identifier present | Use that value even if the legacy header differs |
+
+The contract requires the body identifier. The missing-identifier case describes recovery from an incomplete request. It is outside the declared payload.
+
+
+`zernio-python/openapi.yaml:13805`
+
+```yaml
+    WebhookPayloadMessage:
+      type: object
+      description: Webhook payload for message received events
+      required: [id, event, message, conversation, account, timestamp]
+      properties:
+        id:
+          type: string
+          description: 'Stable webhook event ID: the dedupe key, also sent as the X-Zernio-Event-Id header and identical on every retry and redelivery. It identifies the event only, never an account or other resource.'
+        profiles: { $ref: '#/components/schemas/WebhookProfiles' }
+        test:
+          type: boolean
+          description: 'Always true when present: only a sample sent by POST /v1/webhooks/test with an event carries it. Real deliveries never do.'
+        truncated:
+```
+
+
+
+`zernio-python/openapi.yaml:13838`
+
+```yaml
+              description: Platform's message ID
+            direction:
+              type: string
+              enum: [incoming, outgoing]
+            text:
+```
+
+
+
+`zernio-python/openapi.yaml:33714`
+
+```yaml
+  message.received:
+    post:
+      operationId: onMessageReceived
+      summary: Message received event
+      description: |
+        A new message arrived in the inbox; `message.text`, `message.attachments[]` and `message.sender` describe it.
+
+        ### Standby
+
+        While another app owns the conversation it carries `metadata.standby: true`. Zernio runs no workflow or keyword automation on it. A bot must skip standby messages, or on WhatsApp it takes the conversation from the agent.
+```
+
+
+
+`chat-sdk-adapter/src/adapter.ts:194`
+
+```ts
+    // Skip outgoing messages to prevent infinite loops (bot's own replies echoed back)
+    if (payload.message.direction !== "incoming") {
+      return new Response("OK", { status: 200 });
+    }
+
+    const threadId = this.encodeThreadId({
+      accountId: payload.account.id,
+      conversationId: payload.message.conversationId,
+    });
+```
+
+
+
+`zernflow/app/api/webhooks/late/route.ts:80`
+
+```ts
+export async function POST(request: NextRequest) {
+  try {
+    return await handleWebhook(request);
+  } catch (err) {
+    console.error("Webhook handler error:", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+```
+
+
+
+`zernflow/app/api/webhooks/late/route.ts:269`
+
+```ts
+  // ── Flow engine ───────────────────────────────────────────────────────────
+
+  if (!conversation.is_automation_paused) {
+    const incomingMessage = {
+      text: msg.text || undefined,
+      postbackPayload: metadata?.postbackPayload || undefined,
+      quickReplyPayload: metadata?.quickReplyPayload || undefined,
+      callbackData: metadata?.callbackData || undefined,
+      sender: {
+        id: msg.sender.id,
+        name: msg.sender.name,
+        username: msg.sender.username || undefined,
+      },
+    };
+```
 
 ## Compare the webhook versions before changing a client
 

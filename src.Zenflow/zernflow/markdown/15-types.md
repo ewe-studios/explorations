@@ -312,6 +312,101 @@ export interface FlowExecutionContext {
 }
 ```
 
+## Distinguish storage status from execution branches
+
+ConversationStatus controls the inbox state. MessageDirection and MessageStatus describe individual local rows. BroadcastStatus and JobStatus describe separate delivery records. FlowSessionStatus includes expired even though the traversal branches shown here normally complete or cancel. SequenceStatus controls the definition. SequenceEnrollmentStatus belongs to a contact's progress.
+
+The application type for a workspace omits webhook_secret in this snapshot. Migration 00011 adds it. Registration accesses it through a less specific client. Check migrations as well as the type declaration when tracing a missing setting.
+
+
+`zernflow/lib/types/database.ts:10`
+
+```ts
+
+export type { Platform };
+
+export type FlowStatus = "draft" | "published" | "archived";
+export type ConversationStatus = "open" | "closed" | "snoozed";
+export type MessageDirection = "inbound" | "outbound";
+export type MessageStatus = "pending" | "sent" | "delivered" | "failed";
+export type BroadcastStatus =
+  | "draft"
+  | "scheduled"
+  | "sending"
+  | "completed"
+  | "cancelled";
+export type JobStatus = "pending" | "processing" | "completed" | "failed";
+export type TriggerType =
+  | "keyword"
+  | "postback"
+  | "quick_reply"
+  | "welcome"
+  | "default"
+  | "comment_keyword";
+export type FlowSessionStatus =
+  | "active"
+  | "completed"
+  | "expired"
+  | "cancelled";
+export type NodeType =
+  | "trigger"
+  | "sendMessage"
+  | "condition"
+  | "delay"
+  | "addTag"
+  | "removeTag"
+  | "setCustomField"
+  | "httpRequest"
+  | "goToFlow"
+  | "subscribe"
+  | "unsubscribe"
+  | "humanTakeover"
+  | "commentReply"
+  | "privateReply"
+  | "abSplit"
+  | "smartDelay"
+  | "aiResponse"
+  | "enrollSequence";
+
+export type SequenceStatus = "draft" | "active" | "paused";
+export type SequenceEnrollmentStatus = "active" | "completed" | "cancelled";
+
+export interface SequenceStep {
+  type: "message" | "delay";
+  /** Message text (for message steps) */
+  content?: string;
+  /** Delay in minutes (for delay steps) */
+  delayMinutes?: number;
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      workspaces: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          late_api_key_encrypted: string | null;
+          ai_api_key: string | null;
+          ai_provider: string;
+          global_keywords: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+```
+
+
+
+`zernflow/supabase/migrations/00011_workspace_webhook_secret.sql:1`
+
+```sql
+-- Add workspace-level webhook secret for Zernio HMAC signature verification.
+-- Zernio exposes a single webhook per profile/API key, so the secret lives at the
+-- workspace level (not per-channel). Used by /api/webhooks/late to verify signatures.
+ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS webhook_secret TEXT;
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

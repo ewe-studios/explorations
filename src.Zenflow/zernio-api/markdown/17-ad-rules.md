@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/ads/rules
+Security  bearerAuth
 List ad rules
 Lists the ad rules on the profiles your key can reach, newest first.
 Source  zernio-python/openapi.yaml:106264
@@ -44,6 +45,7 @@ query skip?  integer default=0 minimum=0
 
 ```text
 POST /v1/ads/rules
+Security  bearerAuth
 Create an ad rule
 Creates a rule that checks the campaigns, ad sets, ads, keywords or search terms of one ad account on a schedule and acts on each one that meets every condition.
 Source  zernio-python/openapi.yaml:106318
@@ -62,6 +64,7 @@ body  application/json {name: string minLength=1 maxLength=200, accountId: strin
 
 ```text
 GET /v1/ads/rules/templates
+Security  bearerAuth
 List ready-made ad rules
 Common rules to start from: stop losers, scale winners, pause ads with no conversions, creative fatigue and spend spike alerts.
 Source  zernio-python/openapi.yaml:106422
@@ -76,6 +79,7 @@ Source  zernio-python/openapi.yaml:106422
 
 ```text
 GET /v1/ads/rules/hourly-windows
+Security  bearerAuth
 Check whether an ad account has hourly windows
 Hourly windows (`last_complete_hour`, `last_3h`, `today_so_far`) read campaign totals hour by hour, which Zernio syncs only for some Meta and Google ad accounts.
 Source  zernio-python/openapi.yaml:106467
@@ -94,6 +98,7 @@ query adAccountId  string
 
 ```text
 GET /v1/ads/rules/activity
+Security  bearerAuth
 List every change ad rules made
 What your rules did over the last 31 days, newest first, across all rules of the profiles the key can reach.
 Source  zernio-python/openapi.yaml:106512
@@ -116,6 +121,7 @@ query cursor?  string
 
 ```text
 POST /v1/ads/rules/activity/{activityId}/undo
+Security  bearerAuth
 Undo a change an ad rule made
 Puts back a pause, reactivation, budget or bid change, or name tag a rule applied, as a new change recorded in the activity feed. The rule's cooldown then covers the object.
 Source  zernio-python/openapi.yaml:106583
@@ -136,6 +142,7 @@ path activityId  string
 
 ```text
 GET /v1/ads/rules/{ruleId}
+Security  bearerAuth
 Get an ad rule
 Returns one ad rule.
 Source  zernio-python/openapi.yaml:107114
@@ -153,6 +160,7 @@ path ruleId  string
 
 ```text
 PATCH /v1/ads/rules/{ruleId}
+Security  bearerAuth
 Update an ad rule
 Changes any field of a rule except its connection and ad account. Send `campaignIds: null` to
 check the whole ad account again. Changing the schedule, or enabling a disabled rule, moves the
@@ -174,6 +182,7 @@ body  application/json {name?: string minLength=1 maxLength=200, level?: AdRuleL
 
 ```text
 DELETE /v1/ads/rules/{ruleId}
+Security  bearerAuth
 Delete an ad rule
 Deletes a rule and its run history. Changes the rule already made on the platform stay.
 Source  zernio-python/openapi.yaml:107220
@@ -191,6 +200,7 @@ path ruleId  string
 
 ```text
 POST /v1/ads/rules/{ruleId}/preview
+Security  bearerAuth
 Preview an ad rule
 Evaluates a rule against current metrics and returns what it would match right now, without
 acting on anything, sending a webhook or starting a cooldown. Works on disabled rules.
@@ -210,6 +220,7 @@ path ruleId  string
 
 ```text
 GET /v1/ads/rules/alerts
+Security  bearerAuth
 List an ad account's open alerts
 The open alerts of every rule of one ad account, newest first, in one call: each alert names its rule in `ruleId`.
 Only `open` alerts are listed. For one rule's pending and resolved alerts, use `GET /v1/ads/rules/{ruleId}/alerts`.
@@ -230,6 +241,7 @@ query cursor?  string
 
 ```text
 GET /v1/ads/rules/{ruleId}/alerts
+Security  bearerAuth
 List a rule's alerts
 The alert episodes of a rule with a `lifecycle`, newest first. `pending` alerts are confirming, `open` ones were acted on, `resolved` ones ended, with `resolvedReason` saying why. Resolved alerts are kept 90 days.
 Source  zernio-python/openapi.yaml:107374
@@ -250,6 +262,7 @@ query cursor?  string
 
 ```text
 GET /v1/ads/rules/{ruleId}/runs
+Security  bearerAuth
 List an ad rule's runs
 Lists a rule's scheduled runs, newest first: what each run evaluated, matched and did.
 A run that matched nothing or did not happen (`no_match`, `paused`) is kept 7 days, any other run 31 days.

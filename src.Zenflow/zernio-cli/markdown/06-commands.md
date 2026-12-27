@@ -1,6 +1,6 @@
 # Commands · commerce:get-collection to connections:list-organization-users
 
-This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. Required options have no question mark. Optional flags end with a question mark.
+This command reference maps version 2 operations to their arguments and remote routes. The generated definitions supply the spellings. A question mark means optional in the operation definition. The parser requires positionals and mandatory query flags. A required body field can also come from the whole body.
 
 **Key insight** A flag can populate a header, a query or a body. Inspect its location before translating a command into a client call.
 
@@ -169,7 +169,7 @@ positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --query?  string in query Text the platform searches collections for.
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-product-metafields
@@ -196,7 +196,7 @@ positional accountId
 --status?  string in query
 --query?  string in query Text the platform searches products for.
 --collectionId?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-store-catalog-syncs
@@ -232,7 +232,7 @@ positional accountId
 --email?  string in query
 --phone?  string in query
 --search?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-store-discounts
@@ -246,7 +246,7 @@ positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --query?  string in query Text the platform searches discounts for.
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-store-locations
@@ -300,7 +300,7 @@ positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --type  string in query The metaobject type, as GET .../metaobject-definitions lists it.
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-store-orders
@@ -319,7 +319,7 @@ positional accountId
 --customerId?  string in query
 --email?  string in query
 --number?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-store-pages
@@ -333,7 +333,7 @@ positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --query?  string in query Text the platform searches pages for.
-Paged result
+Paged result  --all
 ```
 
 ## commerce:list-store-price-lists
@@ -357,7 +357,7 @@ positional accountId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --query?  string in query Text the platform searches redirects for.
-Paged result
+Paged result  --all
 ```
 
 ## commerce:remove-product-images
@@ -424,7 +424,7 @@ zernio-cli/src/commands/operations.gen.ts:439
 positional accountId
 positional syncId
 --idempotency-key?  string in header
-Job operation
+Job operation  --wait
 ```
 
 ## commerce:send-store-draft-order-invoice
@@ -1054,7 +1054,7 @@ List the domains your connect links open on, under your brand
 zernio-cli/src/commands/operations.gen.ts:482
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## connections:list-invites
@@ -1067,7 +1067,7 @@ zernio-cli/src/commands/operations.gen.ts:483
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
 --profileId?  string in query
-Paged result
+Paged result  --all
 ```
 
 ## connections:list-oauth-apps
@@ -1079,7 +1079,7 @@ List your own apps used to connect accounts under your brand
 zernio-cli/src/commands/operations.gen.ts:484
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## connections:list-organization-users
@@ -1092,7 +1092,7 @@ zernio-cli/src/commands/operations.gen.ts:485
 positional orgConnectionId
 --limit?  number in query Rows per page, 1 to 100. Defaults to 50.
 --cursor?  string in query pagination.nextCursor of the previous page, sent with the same query.
-Paged result
+Paged result  --all
 ```
 
 ## Continue reading

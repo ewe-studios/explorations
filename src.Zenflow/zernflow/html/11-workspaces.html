@@ -132,7 +132,7 @@
     </div>
   </nav>
   <article class="prose">
-<a class="nav-btn" href="index.html">zernflow guide</a><h1>Trace membership from login to a service action</h1>
+<a class="nav-btn" href="index.html">zernflow guide</a><h1>Trace membership from login to a service action</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Reproduce a workspace mismatch</a></li><li><a href="#part-1">Trace an invitation</a></li><li><a href="#part-2">Read migrations in order</a></li><li><a href="#part-3">Separate sign-in, selection and permissions</a></li><li><a href="#part-4">Continue reading</a></li></ul></details>
 <p>A workspace sets the scope for channels, contacts and automation. The dashboard can select a workspace using a cookie. Some route handlers make their own membership query.</p>
 <div class="mermaid">
 flowchart TD
@@ -140,7 +140,7 @@ flowchart TD
     N1_0[&quot;Missing selection&quot;] --&gt; N1_1[&quot;First membership&quot;] --&gt; N1_2[&quot;Fallback workspace&quot;]
 
 </div>
-<h2>Reproduce a workspace mismatch</h2>
+<h2 id="part-0">Reproduce a workspace mismatch</h2>
 <p>Suppose one user belongs to W1 and W2 and selects W2. The dashboard checks the cookie against membership. The publish route requests one membership without using that cookie. If it receives W1, a W2 flow can return 404. Compare the chosen identifier at each boundary before assuming deletion.</p>
 <p><code>zernflow/lib/workspace.ts:12</code></p>
 <pre><code class="language-ts">export const getWorkspace = cache(async () =&gt; {
@@ -203,7 +203,7 @@ flowchart TD
     return NextResponse.json(
       { error: error?.message || &quot;Flow not found&quot; },
 </code></pre>
-<h2>Trace an invitation</h2>
+<h2 id="part-1">Trace an invitation</h2>
 <p>An owner can invite a member or administrator. The creation path checks the workspace, normalizes the address and validates the role. Acceptance checks that the invite exists, is pending, has not expired and matches the signed-in email. It checks existing membership before inserting another row.</p>
 <p><code>zernflow/lib/actions/team.ts:13</code></p>
 <pre><code class="language-ts">  if (workspace.id !== workspaceId) {
@@ -297,7 +297,7 @@ flowchart TD
     N1_0[&quot;Scheduled job&quot;] --&gt; N1_1[&quot;Service client&quot;] --&gt; N1_2[&quot;Restricted table&quot;]
 
 </div>
-<h2>Read migrations in order</h2>
+<h2 id="part-2">Read migrations in order</h2>
 <p>The initial schema gives the tables their shapes. Later migrations change permissions. The broadcast route hands off scheduling to the service client after checking the workspace. Migration 00017 removes authenticated job policies.</p>
 <p><strong>Key insight</strong> Reading one migration in isolation can give the wrong access model. Compare the final policy with the client used by the writer.</p>
 <p><code>zernflow/supabase/migrations/00001_initial_schema.sql:245</code></p>
@@ -339,7 +339,205 @@ DROP POLICY IF EXISTS &quot;Authenticated users can update jobs&quot; ON schedul
       cookies: {
         getAll() {
 </code></pre>
-<h2>Continue reading</h2>
+<h2 id="part-3">Separate sign-in, selection and permissions</h2>
+<p>The middleware calls updateSession to refresh cookies. It lets application routes handle their own permissions. A dashboard request without a user redirects to login. switchWorkspace checks membership before writing the selection cookie. createWorkspace creates the workspace first. It inserts owner membership separately and does not inspect the result before selecting the workspace.</p>
+<p>inviteTeamMember creates an invitation. acceptInvite checks the recipient. revokeInvite deletes the invitation after checking the owner's role in its workspace. removeTeamMember deletes an existing membership and refuses self-removal. If someone already accepted an invitation, revoking the invitation alone cannot remove access.</p>
+<p><code>zernflow/middleware.ts:1</code></p>
+<pre><code class="language-ts">import { type NextRequest } from &quot;next/server&quot;;
+import { updateSession } from &quot;@/lib/supabase/middleware&quot;;
+
+export async function middleware(request: NextRequest) {
+  return await updateSession(request);
+}
+
+export const config = {
+  matcher: [
+    &quot;/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)&quot;,
+</code></pre>
+<p><code>zernflow/lib/supabase/middleware.ts:4</code></p>
+<pre><code class="language-ts">export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+</code></pre>
+<p><code>zernflow/lib/supabase/middleware.ts:32</code></p>
+<pre><code class="language-ts">  const pathname = request.nextUrl.pathname;
+
+  const isAuthPage = pathname === &quot;/login&quot; || pathname === &quot;/register&quot;;
+  const isAuthCallback = pathname === &quot;/auth/callback&quot;;
+  const isDashboard = pathname.startsWith(&quot;/dashboard&quot;);
+  const isApiRoute = pathname.startsWith(&quot;/api/&quot;);
+
+  // Auth callback and API routes (including webhooks) always pass through
+  if (isAuthCallback || isApiRoute) {
+    return supabaseResponse;
+  }
+</code></pre>
+<p><code>zernflow/lib/actions/workspace.ts:7</code></p>
+<pre><code class="language-ts">export async function switchWorkspace(workspaceId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: &quot;Not authenticated&quot; };
+
+  // Validate user has access to this workspace
+  const { data: membership } = await supabase
+    .from(&quot;workspace_members&quot;)
+    .select(&quot;workspace_id&quot;)
+    .eq(&quot;user_id&quot;, user.id)
+    .eq(&quot;workspace_id&quot;, workspaceId)
+    .single();
+
+  if (!membership) return { error: &quot;No access to this workspace&quot; };
+
+  const cookieStore = await cookies();
+  cookieStore.set(WORKSPACE_COOKIE, workspaceId, {
+    path: &quot;/&quot;,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === &quot;production&quot;,
+    sameSite: &quot;lax&quot;,
+    maxAge: 60 * 60 * 24 * 365,
+  });
+
+  return { ok: true };
+}
+</code></pre>
+<p><code>zernflow/lib/actions/workspace.ts:37</code></p>
+<pre><code class="language-ts">export async function createWorkspace(name: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: &quot;Not authenticated&quot; };
+
+  const trimmed = name.trim();
+  if (!trimmed) return { error: &quot;Name is required&quot; };
+
+  const slug = trimmed
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, &quot;-&quot;)
+    .replace(/^-|-$/g, &quot;&quot;);
+
+  const { data: workspace, error } = await supabase
+    .from(&quot;workspaces&quot;)
+    .insert({ name: trimmed, slug })
+    .select(&quot;id&quot;)
+    .single();
+
+  if (error || !workspace) {
+    return { error: error?.message || &quot;Failed to create workspace&quot; };
+  }
+
+  // Add user as owner
+  await supabase.from(&quot;workspace_members&quot;).insert({
+    workspace_id: workspace.id,
+    user_id: user.id,
+    role: &quot;owner&quot;,
+  });
+
+  // Switch to new workspace
+  const cookieStore = await cookies();
+</code></pre>
+<p><code>zernflow/lib/actions/team.ts:6</code></p>
+<pre><code class="language-ts">export async function inviteTeamMember(
+  workspaceId: string,
+  email: string,
+  role: string
+) {
+  const { workspace, user, supabase } = await getWorkspace();
+
+  if (workspace.id !== workspaceId) {
+    return { error: &quot;Workspace mismatch&quot; };
+  }
+</code></pre>
+<p><code>zernflow/lib/actions/team.ts:120</code></p>
+<pre><code class="language-ts">export async function acceptInvite(inviteId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: &quot;Not authenticated&quot; };
+
+  // Use service client to bypass RLS (the user is not a workspace member yet)
+  const serviceClient = await createServiceClient();
+
+  // Fetch the invite
+</code></pre>
+<p><code>zernflow/lib/actions/team.ts:195</code></p>
+<pre><code class="language-ts">export async function revokeInvite(inviteId: string) {
+  const { user, supabase } = await getWorkspace();
+
+  // Fetch the invite to get workspace_id
+  const { data: invite, error: fetchError } = await supabase
+    .from(&quot;workspace_invites&quot;)
+    .select(&quot;workspace_id&quot;)
+    .eq(&quot;id&quot;, inviteId)
+    .single();
+
+  if (fetchError || !invite) {
+    return { error: &quot;Invite not found&quot; };
+  }
+
+  // Validate caller is owner
+  const { data: membership } = await supabase
+    .from(&quot;workspace_members&quot;)
+    .select(&quot;role&quot;)
+    .eq(&quot;workspace_id&quot;, invite.workspace_id)
+    .eq(&quot;user_id&quot;, user.id)
+    .single();
+
+  if (membership?.role !== &quot;owner&quot;) {
+    return { error: &quot;Only workspace owners can revoke invites&quot; };
+  }
+
+  const { error: deleteError } = await supabase
+    .from(&quot;workspace_invites&quot;)
+    .delete()
+    .eq(&quot;id&quot;, inviteId);
+</code></pre>
+<p><code>zernflow/lib/actions/team.ts:80</code></p>
+<pre><code class="language-ts">export async function removeTeamMember(
+  workspaceId: string,
+  userId: string
+) {
+  const { workspace, user, supabase } = await getWorkspace();
+
+  if (workspace.id !== workspaceId) {
+    return { error: &quot;Workspace mismatch&quot; };
+  }
+
+  // Validate caller is owner
+  const { data: membership } = await supabase
+    .from(&quot;workspace_members&quot;)
+    .select(&quot;role&quot;)
+    .eq(&quot;workspace_id&quot;, workspaceId)
+    .eq(&quot;user_id&quot;, user.id)
+    .single();
+
+  if (membership?.role !== &quot;owner&quot;) {
+    return { error: &quot;Only workspace owners can remove members&quot; };
+  }
+
+  // Can&#x27;t remove yourself
+  if (userId === user.id) {
+    return { error: &quot;You cannot remove yourself from the workspace&quot; };
+  }
+
+  const { error: deleteError } = await supabase
+    .from(&quot;workspace_members&quot;)
+    .delete()
+    .eq(&quot;workspace_id&quot;, workspaceId)
+    .eq(&quot;user_id&quot;, userId);
+</code></pre>
+<h2 id="part-4">Continue reading</h2>
 <p><a href="index.html">Repository index</a> · <a href="../../html/index.html">All repositories</a> · <a href="../../zernio-node/html/index.html">zernio-node</a> · <a href="../../zernio-api/html/index.html">zernio-api</a></p>
 <p>Previous · <a href="10-editor.html">Explain why a successful simulation can fail in production</a></p>
 <p>Next · <a href="12-actions.html">Predict which state each action changes</a></p>

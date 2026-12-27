@@ -98,6 +98,33 @@ flowchart TD
 - [everything-web-scraping](everything-web-scraping/markdown/README.md) · Recognize a local teaching environment
 - [python-obfuscator](python-obfuscator/markdown/README.md) · Understand the local file boundary
 
+## Grandfather review · 27 December 2026
+
+**Partial pass.** The source checks below pass for the recorded snapshots. The most consequential finding is that a completed session can leave a customer without a reply. Start with the [saved graph and working comparisons](zernflow/markdown/10-editor.md).
+
+| Observation | Where to check first |
+|---|---|
+| Preview adds a tag, contact stays unchanged | All 11 generic palette actions bypass dispatch. A separate template uses a concrete tag type but omits the action and requests deletion. [Action handling](zernflow/markdown/12-actions.md) |
+| Preview chooses a branch, run ends | The canvas saves yes and no. The engine requires true and false. [Condition traversal](zernflow/markdown/10-editor.md) |
+| A template fails before a send | Six nodes in Welcome Flow, FAQ Bot and Lead Capture use text. Ordinary inbox delivery iterates messages. [Offline reproduction](zernflow/markdown/17-verification.md) |
+| An event appears under the wrong flow | A waiting session can resume one graph and attribute its next step to another. [Resume trace](zernflow/markdown/05-sessions.md) |
+| A second application responds during handover | The bundled contract tells listeners to skip standby messages. The local handler omits that check. [Event filters](zernflow/markdown/04-events.md) |
+
+### What the review established
+
+| Dimension | Evidence and limits |
+|---|---|
+| Names | Matched all 22 application method and route pairs. Found the 97 distinct named exports scanned in the application library in the chapters. A mention alone establishes spelling. |
+| Numbers | Checked tracked file counts and revisions for all 31 repositories. Compared 680 numbered chapter excerpts with their source lines. Counts refer to this checkout. |
+| Execution | Traced registration, publication, event selection, session recovery and delivery. Ran isolated graphs against the engine and simulator using substitute storage and transport. Hosted behavior remains untested. |
+| Coverage | Checked [1,529 v1 operations and 853 named models](zernio-api/markdown/README.md), [193 webhook declarations](zernio-api/markdown/126-events.md), [1,402 v2 operations](zernio-node/markdown/02-v2.md), [1,366 legacy registrations](zernio-cli/markdown/21-dispatch.md) and [1,001 generated commands](zernio-cli/markdown/README.md). These inventories measure different interfaces. |
+
+The review leaves gaps. Twenty-four repositories have one numbered chapter each. For example, [Monid](monid/markdown/00-overview.md) covers loading a connector. Its individual endpoint functions still need review. The shared API inventory does not establish every language-specific default, error path or field conversion in [PHP](zernio-php/markdown/00-overview.md) and [Rust](zernio-rust/markdown/00-overview.md). The same limitation applies to individual entries in [the extension registry](extensions/markdown/00-overview.md). A full pass requires tracing those surfaces and checking remaining prose and diagrams against their implementations.
+
+### Repeat the checks
+
+From src.Zenflow run `python3 review.py` with Git and Ruby available. It reports file and chapter counts per repository, then compares the reference entries with the local sources. Its optional path selects a different collection root. Run `node check-flows.mjs` with Node 26 against trusted source only. Passing assertions reproduce the behavior above, including the defects.
+
 ## Source and verification
 
 The collection maps the 31 Git repositories in `/Volumes/MacSSD/GitSources/src.Zernio/`. Each project records its own revision. The references reflect the local snapshots. They can differ from one another and from the current service.

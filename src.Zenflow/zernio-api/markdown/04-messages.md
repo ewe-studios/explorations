@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/inbox/conversations
+Security  bearerAuth
 List conversations
 Fetch conversations (DMs) from all connected messaging accounts in a single API call. Supports filtering by profile and platform. Results are aggregated and deduplicated.
 Source  zernio-python/openapi.yaml:81886
@@ -51,6 +52,7 @@ query unread?  boolean
 
 ```text
 POST /v1/inbox/conversations
+Security  bearerAuth
 Create conversation
 Start a direct message conversation with a user. If a conversation with that recipient already exists, the message is added to the existing thread.
 Source  zernio-python/openapi.yaml:82127
@@ -72,6 +74,7 @@ default    Meta rejected the WhatsApp template-definition lookup with another up
 
 ```text
 GET /v1/inbox/unread-count
+Security  bearerAuth
 Count unread conversations
 Count the conversations holding at least one unread incoming message, across the connected messaging accounts. Use it for an unread badge instead of paging GET /v1/inbox/conversations?unread=true, which lists the same conversations.
 Source  zernio-python/openapi.yaml:82626
@@ -91,6 +94,7 @@ query status?  string enum=["active", "archived"]
 
 ```text
 GET /v1/inbox/conversations/search
+Security  bearerAuth
 Search conversations
 Search your conversations two ways at once, and get back the matching conversations, most-recent match first.
 Source  zernio-python/openapi.yaml:82704
@@ -113,6 +117,7 @@ query cursor?  string
 
 ```text
 GET /v1/inbox/conversations/{conversationId}
+Security  bearerAuth
 Get conversation
 Retrieve details and metadata for a specific conversation. Requires accountId query parameter.
 Source  zernio-python/openapi.yaml:82849
@@ -130,6 +135,7 @@ query accountId  string
 
 ```text
 PUT /v1/inbox/conversations/{conversationId}
+Security  bearerAuth
 Update conversation status
 Archive or activate a conversation. Requires accountId in request body.
 Source  zernio-python/openapi.yaml:82946
@@ -147,6 +153,7 @@ body  application/json {accountId: string, status: string enum=["active", "archi
 
 ```text
 DELETE /v1/inbox/conversations/{conversationId}
+Security  bearerAuth
 Delete conversation
 Permanently deletes Zernio's stored copy of one conversation and every message in it, in one transaction, and unlinks the contact channel that pointed at it.
 Source  zernio-python/openapi.yaml:82999
@@ -165,6 +172,7 @@ query accountId  string
 
 ```text
 GET /v1/inbox/conversations/{conversationId}/messages
+Security  bearerAuth
 List messages
 Fetch messages for a specific conversation, with cursor-based pagination and ordering control.
 Source  zernio-python/openapi.yaml:83064
@@ -188,6 +196,7 @@ query sortOrder?  string enum=["asc", "desc"] default="asc"
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/messages
+Security  bearerAuth
 Send message
 Send a message in a conversation. Supports text, attachments, quick replies, buttons, templates, and message tags. Attachment and interactive message support varies by platform.
 Source  zernio-python/openapi.yaml:83360
@@ -214,6 +223,7 @@ default    Meta rejected the WhatsApp template-definition lookup with another up
 
 ```text
 PATCH /v1/inbox/conversations/{conversationId}/messages/{messageId}
+Security  bearerAuth
 Edit message
 Edit a previously sent message. Platform support:
 - Telegram: text and/or reply markup, any time
@@ -236,6 +246,7 @@ body  application/json {accountId: string, text?: string, replyMarkup?: {type?: 
 
 ```text
 DELETE /v1/inbox/conversations/{conversationId}/messages/{messageId}
+Security  bearerAuth
 Delete message
 Delete a message from a conversation. Platform support varies:
 Source  zernio-python/openapi.yaml:84304
@@ -256,6 +267,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/typing
+Security  bearerAuth
 Send typing indicator
 Show a typing indicator in a conversation.
 Source  zernio-python/openapi.yaml:84363
@@ -275,6 +287,7 @@ body  application/json {accountId: string}
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/thread-control
+Security  bearerAuth
 Change who answers a conversation (handover)
 Changes who answers a conversation: Meta Business Agent handover on WhatsApp, Meta's conversation routing on Facebook and Instagram. On Instagram, Conversation Routing replaced the Handover Protocol in October 2025 and kept the thread-control calls below.
 Source  zernio-python/openapi.yaml:84428
@@ -294,6 +307,7 @@ body  application/json {accountId: string, action: string enum=["release", "take
 
 ```text
 GET /v1/inbox/conversations/{conversationId}/messenger-contact
+Security  bearerAuth
 Get a Messenger contact's language, time zone and gender
 Reads the language, time zone and gender of the person in a Facebook Messenger conversation, live from Meta with the Page token.
 Source  zernio-python/openapi.yaml:84534
@@ -313,6 +327,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/accept
+Security  bearerAuth
 Accept a message request
 Accept a Facebook or Instagram Message Request by replying to it.
 Source  zernio-python/openapi.yaml:84609
@@ -332,6 +347,7 @@ body  application/json {accountId: string, message: string minLength=1}
 
 ```text
 GET /v1/inbox/labels
+Security  bearerAuth
 List the Page's conversation labels
 Facebook Messenger only. Lists the custom labels defined on the Page (Graph `/{page-id}/custom_labels`). Other platforms answer 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:84685
@@ -350,6 +366,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/labels
+Security  bearerAuth
 Create a conversation label
 Facebook Messenger only. Creates a custom label on the Page (Graph `POST /{page-id}/custom_labels`). Other platforms answer 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:84735
@@ -369,6 +386,7 @@ body  application/json {accountId: string, name: string minLength=1}
 
 ```text
 DELETE /v1/inbox/labels/{labelId}
+Security  bearerAuth
 Delete a conversation label
 Facebook Messenger only. Deletes a custom label from the Page (Graph `DELETE /{label-id}`), which also removes it from every conversation. The id must be one of the Page's custom labels, otherwise 404 `resource_not_found`. Other platforms answer 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:84793
@@ -389,6 +407,7 @@ query accountId  string
 
 ```text
 GET /v1/inbox/conversations/{conversationId}/labels
+Security  bearerAuth
 List the labels on a conversation
 Facebook Messenger only. Lists the Page's custom labels applied to the person in this conversation (Graph `/{psid}/custom_labels`). Other platforms answer 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:84846
@@ -408,6 +427,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/labels
+Security  bearerAuth
 Add a label to a conversation
 Facebook Messenger only. Applies one of the Page's custom labels to the person in this conversation (Graph `POST /{label-id}/label?user={psid}`). The id must be one of the Page's custom labels, otherwise 404 `resource_not_found`. Other platforms answer 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:84901
@@ -428,6 +448,7 @@ body  application/json {accountId: string, labelId: string}
 
 ```text
 DELETE /v1/inbox/conversations/{conversationId}/labels/{labelId}
+Security  bearerAuth
 Remove a label from a conversation
 Facebook Messenger only. Removes one of the Page's custom labels from the person in this conversation (Graph `DELETE /{label-id}/label?user={psid}`). The label itself stays on the Page. The id must be one of the Page's custom labels, otherwise 404 `resource_not_found`. Other platforms answer 400 `platform_not_supported`.
 Source  zernio-python/openapi.yaml:84962
@@ -449,6 +470,7 @@ query accountId  string
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/read
+Security  bearerAuth
 Mark a conversation as read
 Marks all unread incoming messages in the conversation as read.
 Source  zernio-python/openapi.yaml:85019
@@ -466,6 +488,7 @@ body  application/json {accountId: string}
 
 ```text
 POST /v1/inbox/conversations/{conversationId}/messages/{messageId}/reactions
+Security  bearerAuth
 Add reaction
 Add an emoji reaction to a message.
 Source  zernio-python/openapi.yaml:85090
@@ -486,6 +509,7 @@ body  application/json {accountId: string, emoji: string}
 
 ```text
 DELETE /v1/inbox/conversations/{conversationId}/messages/{messageId}/reactions
+Security  bearerAuth
 Remove reaction
 Remove a reaction from a message.
 Source  zernio-python/openapi.yaml:85157
@@ -506,6 +530,7 @@ query accountId  string
 
 ```text
 POST /v1/media/upload-direct
+Security  bearerAuth
 Upload media file
 Upload a media file using API key authentication and get back a publicly accessible URL. The URL can be used as attachmentUrl when sending inbox messages.
 Source  zernio-python/openapi.yaml:85220
@@ -522,6 +547,7 @@ body  multipart/form-data {file: string format="binary", contentType?: string}
 
 ```text
 GET /v1/inbox/conversations/{conversationId}/messages/{messageId}/attachments/{index}
+Security  bearerAuth
 Resolve message attachment
 Resolve one attachment on a message to a media url that works right now.
 Source  zernio-python/openapi.yaml:85954

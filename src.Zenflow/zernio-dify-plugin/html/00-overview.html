@@ -200,6 +200,160 @@ class ZernioAPIError(Exception):
         super().__init__(message)
         self.status_code = status_code
 </code></pre>
+<h2>Distinguish credential validation, posting and retry</h2>
+<p>The provider tests the key against users/me with a 20-second timeout. Status 401 or 403 becomes an invalid-key message. The tool client normally uses 60 seconds. Its post helper requests a fresh write key for each call. Repeating the workflow creates another key. An earlier timeout therefore needs a history check.</p>
+<p>For publishing, the default mode is draft. Sending now requires account identifiers. Scheduling also requires scheduled_for. Queue mode uses the supplied profile or the first account's profile. The code looks up the accounts before constructing the platform list.</p>
+<p>The conversation and comment tools form different pairs. List conversations before listing messages. List commented posts before listing comments. A public reply accepts a post and optional comment identifier. The analytics tool requests a summary with a default limit of 20 and a maximum of 100.</p>
+<p><code>zernio-dify-plugin/provider/zernio.py:9</code></p>
+<pre><code class="language-py">class ZernioProvider(ToolProvider):
+    def _validate_credentials(self, credentials: dict[str, Any]) -&gt; None:
+        &quot;&quot;&quot;Check the API key against GET /v1/users/me.&quot;&quot;&quot;
+        try:
+            ZernioClient(credentials.get(&quot;api_key&quot;, &quot;&quot;), timeout=20).get(&quot;/v1/users/me&quot;)
+        except ZernioAPIError as exc:
+            if exc.status_code in (401, 403):
+                raise ToolProviderCredentialValidationError(&quot;Invalid Zernio API key.&quot;) from None
+            raise ToolProviderCredentialValidationError(str(exc)) from None
+</code></pre>
+<p><code>zernio-dify-plugin/zernio_client/__init__.py:65</code></p>
+<pre><code class="language-py">        headers = {}
+        if idempotent:
+            headers[&quot;Idempotency-Key&quot;] = str(uuid.uuid4())
+        try:
+            response = self._session.request(
+                method,
+                f&quot;{BASE_URL}{path}&quot;,
+                params=drop_none(params or {}),
+                json=json,
+                headers=headers,
+                timeout=self._timeout,
+            )
+        except requests.RequestException as exc:
+            raise ZernioAPIError(f&quot;Could not reach the Zernio API: {exc.__class__.__name__}&quot;) from None
+</code></pre>
+<p><code>zernio-dify-plugin/zernio_client/__init__.py:101</code></p>
+<pre><code class="language-py">    def post(self, path: str, body: dict[str, Any], **params: Any) -&gt; Any:
+        return self.request(&quot;POST&quot;, path, params=params, json=body, idempotent=True)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/create_post.py:12</code></p>
+<pre><code class="language-py">        client = client_from_credentials(self.runtime.credentials)
+        mode = clean(tool_parameters.get(&quot;mode&quot;)) or &quot;draft&quot;
+        content = clean(tool_parameters.get(&quot;content&quot;))
+        account_ids = split_list(tool_parameters.get(&quot;account_ids&quot;))
+        media_urls = split_list(tool_parameters.get(&quot;media_urls&quot;))
+        scheduled_for = clean(tool_parameters.get(&quot;scheduled_for&quot;))
+        profile_id = clean(tool_parameters.get(&quot;profile_id&quot;))
+
+        if not content and not media_urls:
+            raise ValueError(&quot;Add content, media_urls, or both.&quot;)
+        if mode != &quot;draft&quot; and not account_ids:
+            raise ValueError(&quot;account_ids is required unless mode is draft. Use List Accounts to find them.&quot;)
+        if mode == &quot;schedule&quot; and not scheduled_for:
+            raise ValueError(&quot;scheduled_for is required when mode is schedule.&quot;)
+
+        platforms = []
+        first_profile = None
+        if account_ids:
+            accounts = {a.get(&quot;_id&quot;): a for a in client.get(&quot;/v1/accounts&quot;).get(&quot;accounts&quot;, [])}
+            for account_id in account_ids:
+                account = accounts.get(account_id)
+                if not account:
+                    raise ZernioAPIError(f&quot;Account {account_id} was not found. Use List Accounts to get valid IDs.&quot;, 404)
+                platforms.append({&quot;platform&quot;: account.get(&quot;platform&quot;), &quot;accountId&quot;: account_id})
+                if first_profile is None:
+                    profile = account.get(&quot;profileId&quot;)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/create_post.py:50</code></p>
+<pre><code class="language-py">        if mode == &quot;now&quot;:
+            body[&quot;publishNow&quot;] = True
+        elif mode == &quot;schedule&quot;:
+            body[&quot;scheduledFor&quot;] = scheduled_for
+        elif mode == &quot;queue&quot;:
+            body[&quot;queuedFromProfile&quot;] = profile_id or first_profile
+        else:
+            body[&quot;isDraft&quot;] = True
+            if profile_id and not platforms:
+                body[&quot;profileId&quot;] = profile_id
+
+        body = {k: v for k, v in body.items() if v is not None}
+        result = client.post(&quot;/v1/posts&quot;, body)
+        yield self.create_json_message(result)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/list_accounts.py:43</code></p>
+<pre><code class="language-py">        result = client.get(&quot;/v1/accounts&quot;, **params)
+        accounts = [summarize_account(a) for a in result.get(&quot;accounts&quot;, [])]
+        yield self.create_json_message({&quot;accounts&quot;: accounts, &quot;count&quot;: len(accounts)})
+</code></pre>
+<p><code>zernio-dify-plugin/tools/list_posts.py:13</code></p>
+<pre><code class="language-py">        result = client.get(
+            &quot;/v1/posts&quot;,
+            status=clean(tool_parameters.get(&quot;status&quot;)),
+            platform=clean(tool_parameters.get(&quot;platform&quot;)),
+            accountId=clean(tool_parameters.get(&quot;account_id&quot;)),
+            fromDate=clean(tool_parameters.get(&quot;from_date&quot;)),
+            toDate=clean(tool_parameters.get(&quot;to_date&quot;)),
+            search=clean(tool_parameters.get(&quot;search&quot;)),
+            limit=to_limit(tool_parameters.get(&quot;limit&quot;), 20, 100),
+            view=&quot;summary&quot;,
+        )
+</code></pre>
+<p><code>zernio-dify-plugin/tools/list_conversations.py:13</code></p>
+<pre><code class="language-py">        result = client.get(
+            &quot;/v1/inbox/conversations&quot;,
+            platform=clean(tool_parameters.get(&quot;platform&quot;)),
+            accountId=clean(tool_parameters.get(&quot;account_id&quot;)),
+            unread=&quot;true&quot; if tool_parameters.get(&quot;unread_only&quot;) else None,
+            limit=to_limit(tool_parameters.get(&quot;limit&quot;), 20, 100),
+        )
+        yield self.create_json_message(result)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/list_messages.py:17</code></p>
+<pre><code class="language-py">        result = client.get(
+            f&quot;/v1/inbox/conversations/{quote(conversation_id, safe=&#x27;&#x27;)}/messages&quot;,
+            accountId=clean(tool_parameters.get(&quot;account_id&quot;)),
+            limit=to_limit(tool_parameters.get(&quot;limit&quot;), 20, 100),
+            sortOrder=&quot;desc&quot;,
+        )
+        yield self.create_json_message(result)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/list_commented_posts.py:14</code></p>
+<pre><code class="language-py">        result = client.get(
+            &quot;/v1/inbox/comments&quot;,
+            platform=clean(tool_parameters.get(&quot;platform&quot;)),
+            accountId=clean(tool_parameters.get(&quot;account_id&quot;)),
+            minComments=int(min_comments) if min_comments not in (None, &quot;&quot;) else None,
+            limit=to_limit(tool_parameters.get(&quot;limit&quot;), 20, 100),
+            view=&quot;summary&quot;,
+        )
+        yield self.create_json_message(result)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/list_comments.py:18</code></p>
+<pre><code class="language-py">        result = client.get(
+            f&quot;/v1/inbox/comments/{quote(post_id, safe=&#x27;&#x27;)}&quot;,
+            accountId=account_id,
+            commentId=clean(tool_parameters.get(&quot;comment_id&quot;)),
+            limit=to_limit(tool_parameters.get(&quot;limit&quot;), 25, 100),
+            view=&quot;summary&quot;,
+        )
+        yield self.create_json_message(result)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/reply_to_comment.py:23</code></p>
+<pre><code class="language-py">        result = client.post(f&quot;/v1/inbox/comments/{quote(post_id, safe=&#x27;&#x27;)}&quot;, body)
+        yield self.create_json_message(result)
+</code></pre>
+<p><code>zernio-dify-plugin/tools/get_analytics.py:13</code></p>
+<pre><code class="language-py">        result = client.get(
+            &quot;/v1/analytics&quot;,
+            postId=clean(tool_parameters.get(&quot;post_id&quot;)),
+            platform=clean(tool_parameters.get(&quot;platform&quot;)),
+            accountId=clean(tool_parameters.get(&quot;account_id&quot;)),
+            fromDate=clean(tool_parameters.get(&quot;from_date&quot;)),
+            toDate=clean(tool_parameters.get(&quot;to_date&quot;)),
+            sortBy=clean(tool_parameters.get(&quot;sort_by&quot;)),
+            limit=to_limit(tool_parameters.get(&quot;limit&quot;), 20, 100),
+            view=&quot;summary&quot;,
+        )
+</code></pre>
 <h2>Continue reading</h2>
 <p><a href="index.html">Repository index</a> · <a href="../../html/index.html">All repositories</a> · <a href="../../zernflow/html/index.html">zernflow</a> · <a href="../../zernio-api/html/index.html">zernio-api</a></p>
   </article>

@@ -321,6 +321,80 @@ If the post originated outside Zernio, postId can be null. The webhook then pass
       console.error("Webhook comment processing error:", err);
 ```
 
+## Check who wrote the comment
+
+The contract can supply author.isOwnAccount. The route instead compares a nonempty author username with the channel username. Missing usernames defeat that particular comparison. Check both fields before concluding that every self-reply gets filtered.
+
+IncomingComment carries an identifier, post, text and author. CommentForMatching keeps only the post and text. ProcessCommentResult distinguishes a previous log entry from a match with an error. A nonmatch also writes a log. Replaying that comment after adding a keyword can therefore produce already_processed.
+
+
+`zernio-python/openapi.yaml:12177`
+
+```yaml
+                isOwnAccount:
+                  type: boolean
+                  description: |
+                    True when this comment was authored by the connected account itself. Absent means not evaluated, never "not the account".
+
+                    - Instagram and Facebook realtime webhooks: populated (Meta re-delivers the account's own replies as comments events).
+                    - TikTok: TikTok's own owner flag when Zernio can read the new comment back on arrival (the same read fills username, name and picture).
+```
+
+
+
+`zernflow/app/api/webhooks/late/route.ts:341`
+
+```ts
+  // Prevent loops: our own comments (e.g. the configured public reply) also
+  // arrive as comment.received and must never re-trigger a flow.
+  if (
+    payload.comment.author?.username &&
+    payload.comment.author.username === channel.username
+  ) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "own_comment" });
+```
+
+
+
+`zernflow/lib/comment-processor.ts:9`
+
+```ts
+export interface IncomingComment {
+  id: string;
+  postId: string;
+  text: string;
+  author: { id?: string; name?: string; username?: string };
+}
+
+export type CommentForMatching = Pick<IncomingComment, "postId"> & { text: string };
+```
+
+
+
+`zernflow/lib/comment-processor.ts:75`
+
+```ts
+export interface ProcessCommentResult {
+  matched: boolean;
+  skipped?: "already_processed";
+  triggerId?: string;
+  error?: string;
+}
+```
+
+
+
+`zernflow/lib/comment-processor.ts:111`
+
+```ts
+  const matchedTrigger = matchCommentTrigger(triggers, comment);
+
+  if (!matchedTrigger) {
+    await logComment({ supabase, channel, comment, triggerId: null });
+    return { matched: false };
+  }
+```
+
 ## Continue reading
 
 [Repository index](README.md) · [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)

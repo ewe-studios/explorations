@@ -25,6 +25,7 @@ flowchart TD
 
 ```text
 GET /v1/inbox/reviews
+Security  bearerAuth
 List reviews
 Fetch reviews from all connected Facebook Pages and Google Business Profile accounts. Aggregates data with filtering and sorting options.
 Supported platforms: Facebook, Google Business Profile.
@@ -51,6 +52,7 @@ query accountId?  string
 
 ```text
 POST /v1/inbox/reviews/{reviewId}/reply
+Security  bearerAuth
 Reply to review
 Post a reply to a review. Requires accountId in request body.
 Source  zernio-python/openapi.yaml:88423
@@ -73,6 +75,7 @@ body  application/json {accountId: string, message: string}
 
 ```text
 DELETE /v1/inbox/reviews/{reviewId}/reply
+Security  bearerAuth
 Delete review reply
 Delete a reply to a review (Google Business Profile only). Requires accountId in request body.
 Source  zernio-python/openapi.yaml:88522

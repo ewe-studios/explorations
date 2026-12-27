@@ -8,7 +8,7 @@ This TypeScript package preserves a familiar social publishing interface for app
 - Maintainer namespace · zernio-dev
 - Revision · `4bcefe0164a5381ce64c6830b1480fb7915a1a7a`
 - Version or commit · 1.1.0
-- Language · Markdown
+- Language · TypeScript
 - License · MIT License
 
 ## Reader outcomes
