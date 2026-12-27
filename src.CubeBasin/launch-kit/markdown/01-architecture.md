@@ -39,7 +39,9 @@ Test paths include `apps/web/tests/global-setup.ts`, `apps/web/tests/health.test
 
 ```mermaid
 flowchart TD
-    N0["Review launch-kit"] --> N1["apps/web/src/app.ts"] --> N2["apps/web/src/app.ts"]
+    N0["Read source excerpts"] --> N1["apps/web/src/app.ts:5"]
+    N0 --> N2["apps/web/src/app.ts:17"]
+    N0 --> N3["apps/web/src/app.ts:55"]
 ```
 
 ## Entry points

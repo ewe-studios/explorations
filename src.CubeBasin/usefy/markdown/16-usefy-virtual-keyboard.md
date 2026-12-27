@@ -30,6 +30,30 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/virtual-keyboard"] --> N2["@usefy/use-controllable-state"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-controllable-state](20-usefy-use-controllable-state.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-long-press](49-usefy-use-long-press.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-on-click-outside](59-usefy-use-on-click-outside.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 57 tracked paths outside nested package directories. The index found declarations in 37. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/virtual-keyboard/src/types.ts` · 79 matches
+- `packages/virtual-keyboard/src/VirtualKeyboard.tsx` · 26 matches
+- `packages/virtual-keyboard/src/composer/hangul.ts` · 22 matches
+- `packages/virtual-keyboard/src/engine/applyKey.ts` · 18 matches
+
 ## Read the implementation
 
 Source `usefy/packages/virtual-keyboard/src/index.ts:6`

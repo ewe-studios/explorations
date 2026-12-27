@@ -52,7 +52,9 @@ Test paths include `tests/CLAUDE.md`, `tests/adapters/core-mcp-handler.test.ts`,
 
 ```mermaid
 flowchart TD
-    N0["Review drizzle-cube"] --> N1["src/adapters/hono/index.ts"] --> N2["src/server/executor.ts"]
+    N0["Read source excerpts"] --> N1["src/adapters/hono/index.ts:266"]
+    N0 --> N2["src/server/executor.ts:173"]
+    N0 --> N3["src/server/executor.ts:184"]
 ```
 
 ## Entry points

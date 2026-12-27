@@ -26,6 +26,35 @@ flowchart TD
     N0["@rocketflare/plugin-global-search"] --> N1["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-contracts](../../echo/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-core](../../echo/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](../../echo/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-testkit](../../echo/markdown/17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-contracts](../../rocketflare/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-core](../../rocketflare/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](../../rocketflare/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](../../rocketflare/markdown/17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [echo / @echo/web](../../echo/markdown/05-echo-web.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/shared](../../echo/markdown/22-rocketflare-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 64 tracked paths outside nested package directories. The index found declarations in 41. The following files have the most matches. Counts include fields and test helpers.
+
+- `plugins/global-search/src/contracts/index.ts` · 108 matches
+- `plugins/global-search/src/services/rerank.ts` · 47 matches
+- `plugins/global-search/src/ui/searchModel.ts` · 45 matches
+- `plugins/global-search/src/services/search.ts` · 24 matches
+
 ## Read the implementation
 
 Source `rocketflare-plugins/plugins/global-search/src/server.ts:15`

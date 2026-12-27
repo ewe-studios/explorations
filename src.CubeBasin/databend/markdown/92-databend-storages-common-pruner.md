@@ -30,6 +30,34 @@ flowchart TD
     N0["databend-common-storages-fuse"] --> N1["databend-storages-common-pruner"] --> N2["databend-common-catalog"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions`
+- [databend / databend-storages-common-index](90-databend-storages-common-index.md) · `dependencies` · `src/query/storages/common/index`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/query/storages/common/pruner`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/query/storages/common/pruner`
+- [databend / databend-query](62-databend-query.md) · `dev-dependencies` · `src/query/storages/common/pruner`
+
+## Source coverage
+
+This directory contains 9 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/common/pruner/src/block_meta.rs` · 42 matches
+- `src/query/storages/common/pruner/src/range_pruner.rs` · 26 matches
+- `src/query/storages/common/pruner/src/virtual_segment_schema.rs` · 19 matches
+- `src/query/storages/common/pruner/src/limiter_pruner.rs` · 15 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/common/pruner/src/lib.rs:17`

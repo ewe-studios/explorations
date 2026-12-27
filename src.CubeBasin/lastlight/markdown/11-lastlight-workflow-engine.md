@@ -28,6 +28,26 @@ flowchart TD
     N0["lastlight-evals"] --> N1["lastlight-workflow-engine"] --> N2["zod"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [lastlight / lastlight-core](05-lastlight-core.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-evals](04-lastlight-evals.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-shared](10-lastlight-shared.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight](08-lastlight.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 28 tracked paths outside nested package directories. The index found declarations in 22. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/workflow-engine/src/durable/context.ts` · 183 matches
+- `packages/workflow-engine/src/ports/ports.ts` · 112 matches
+- `packages/workflow-engine/src/core/types.ts` · 104 matches
+- `packages/workflow-engine/src/test-support/fakes.ts` · 62 matches
+
 ## Read the implementation
 
 Source `lastlight/packages/workflow-engine/src/index.ts:16`

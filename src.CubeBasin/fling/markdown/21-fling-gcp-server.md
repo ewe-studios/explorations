@@ -52,4 +52,4 @@ Source `fling/platforms/gcp/server/package.json:7`
 
 ## Continue
 
-[fling](00-overview.md) · [Local index](README.md) · [Next chapter](02-fling.md)
+[fling](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

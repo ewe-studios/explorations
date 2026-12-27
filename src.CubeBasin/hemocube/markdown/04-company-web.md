@@ -22,6 +22,15 @@ flowchart TD
     N0["company.web"] --> N1["company"]
 ```
 
+## Source coverage
+
+This directory contains 9 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/company-web/page.js` · 29 matches
+- `examples/company-web/engine.js` · 15 matches
+- `examples/company-web/worker.js` · 5 matches
+- `examples/company-web/main.blood` · 4 matches
+
 ## Read the implementation
 
 Source `hemocube/examples/company-web/package.blood:1`

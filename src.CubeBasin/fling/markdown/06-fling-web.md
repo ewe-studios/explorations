@@ -28,6 +28,28 @@ flowchart TD
     N0["@fling/web"] --> N1["@fling/doc"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/doc](08-fling-doc.md) · `dependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [fling / @fling/platform-cloudflare](13-fling-platform-cloudflare.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 240 tracked paths outside nested package directories. The index found declarations in 172. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/web/src/review-shell-main.ts` · 112 matches
+- `apps/web/src/lib/review.ts` · 77 matches
+- `apps/web/src/hooks/queries.ts` · 70 matches
+- `apps/web/src/lib/site-data.ts` · 58 matches
+
 ## Read the implementation
 
 Source `fling/apps/web/src/main.tsx:1`

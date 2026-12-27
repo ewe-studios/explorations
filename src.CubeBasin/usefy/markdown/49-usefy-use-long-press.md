@@ -30,6 +30,29 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-long-press"] --> N2["@usefy/use-latest"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-latest](46-usefy-use-latest.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/virtual-keyboard](16-usefy-virtual-keyboard.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-long-press/src/types.ts` · 21 matches
+- `packages/hooks/use-long-press/src/utils.ts` · 10 matches
+- `packages/hooks/use-long-press/src/useLongPress.test.tsx` · 3 matches
+- `packages/hooks/use-long-press/src/useLongPress.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-long-press/src/index.ts:1`

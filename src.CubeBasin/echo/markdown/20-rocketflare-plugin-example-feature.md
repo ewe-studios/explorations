@@ -30,6 +30,39 @@ flowchart TD
     N0["@echo/cli"] --> N1["@rocketflare/plugin-example-feature"] --> N2["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-contracts](09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-core](10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-testkit](17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-contracts](../../rocketflare/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-core](../../rocketflare/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](../../rocketflare/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](../../rocketflare/markdown/17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [echo / @echo/cli](03-echo-cli.md) · `dependencies` · `workspace:*`
+- [echo / @echo/web](05-echo-web.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/shared](22-rocketflare-shared.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/cli](../../rocketflare/markdown/03-rocketflare-cli.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/shared](../../rocketflare/markdown/21-rocketflare-shared.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/web](../../rocketflare/markdown/05-rocketflare-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 44 tracked paths outside nested package directories. The index found declarations in 31. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/plugin-example-feature/src/contracts/index.ts` · 31 matches
+- `packages/plugin-example-feature/src/services/notes.ts` · 15 matches
+- `packages/plugin-example-feature/scaffold/apps/web/src/plugins/example-feature/tests/api/routes/sso.test.ts` · 12 matches
+- `packages/plugin-example-feature/scaffold/apps/web/src/plugins/example-feature/tests/api/routes/notes.test.ts` · 10 matches
+
 ## Read the implementation
 
 Source `echo/packages/plugin-example-feature/src/server.ts:19`

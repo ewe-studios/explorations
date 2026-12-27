@@ -26,6 +26,15 @@ flowchart TD
     N0["rocketflare"] --> N1["Selected code"] --> N2["worker.js"]
 ```
 
+## Source coverage
+
+This directory contains 490 tracked paths outside nested package directories. The index found declarations in 202. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/lib/kit-boundaries.d.mts` · 158 matches
+- `scripts/replant/inventory.d.mts` · 128 matches
+- `.claude/skills/rf-security/tools/audit.mjs` · 96 matches
+- `scripts/lib/kit-boundaries.mjs` · 69 matches
+
 ## Read the implementation
 
 Source `rocketflare/scripts/placement-probe/worker.js:8`

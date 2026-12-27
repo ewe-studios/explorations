@@ -28,6 +28,25 @@ flowchart TD
     N0["databend-query-script-udf-support"] --> N1["databend-common-cache"] --> N2["hashbrown"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-query-script-udf-support](61-databend-query-script-udf-support.md) · `dependencies` · `src/common/cache`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/cache`
+- [databend / databend-storages-common-cache](89-databend-storages-common-cache.md) · `dependencies` · `src/common/cache`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 12. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/cache/src/s3fifo.rs` · 86 matches
+- `src/common/cache/src/cache/lru.rs` · 54 matches
+- `src/common/cache/tests/it/s3fifo.rs` · 25 matches
+- `src/common/cache/tests/it/hit_rate.rs` · 21 matches
+
 ## Read the implementation
 
 Source `databend/src/common/cache/src/lib.rs:17`

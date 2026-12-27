@@ -24,6 +24,35 @@ flowchart TD
     N0["raft-kv-log-wal-sm-mem"] --> N1["network-v2-http"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / log-mem](24-log-mem.md) · `dev-dependencies` · `../log-mem`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / sm-mem](41-sm-mem.md) · `dev-dependencies` · `../sm-mem`
+- [openraft / types-kv](43-types-kv.md) · `dev-dependencies` · `../types-kv`
+
+### Manifests that reference this package
+
+- [openraft / openraft-jepsen-app](44-openraft-jepsen-app.md) · `dependencies` · `../../examples/network-v2-http`
+- [openraft / raft-kv-log-wal-sm-mem](30-raft-kv-log-wal-sm-mem.md) · `dependencies` · `../network-v2-http`
+- [openraft / raft-kv-memstore-dedup](31-raft-kv-memstore-dedup.md) · `dependencies` · `../network-v2-http`
+- [openraft / raft-kv-memstore-weighted-membership](36-raft-kv-memstore-weighted-membership.md) · `dependencies` · `../network-v2-http`
+- [openraft / raft-kv-memstore](37-raft-kv-memstore.md) · `dependencies` · `../network-v2-http`
+- [openraft / raft-kv-rocksdb](39-raft-kv-rocksdb.md) · `dependencies` · `../network-v2-http`
+
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/network-v2-http/src/server.rs` · 26 matches
+- `examples/network-v2-http/src/client.rs` · 18 matches
+- `examples/network-v2-http/src/lib.rs` · 4 matches
+- `examples/network-v2-http/src/append_reply_test.rs` · 3 matches
+
 ## Read the implementation
 
 Source `openraft/examples/network-v2-http/Cargo.toml:1`

@@ -56,6 +56,23 @@ flowchart TD
     N0["query-api-ui"] --> N1["@nivo/heatmap"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.10.1`
+
+## Source coverage
+
+This directory contains 44 tracked paths outside nested package directories. The index found declarations in 21. The following files have the most matches. Counts include fields and test helpers.
+
+- `workers/query-api/ui/src/types/dashboard.ts` · 29 matches
+- `workers/query-api/ui/src/components/EventButtons.tsx` · 27 matches
+- `workers/query-api/ui/src/api/query.ts` · 27 matches
+- `workers/query-api/ui/src/pages/HomePage.tsx` · 22 matches
+
 ## Read the implementation
 
 Source `icelight/workers/query-api/ui/src/main.tsx:1`
@@ -93,4 +110,4 @@ Declared script names include `dev`, `build`, `preview`.
 
 ## Continue
 
-[icelight](00-overview.md) · [Local index](README.md) · [Next chapter](02-icelight.md)
+[icelight](00-overview.md) · [Local index](README.md) · [Next chapter](08-delivery.md)

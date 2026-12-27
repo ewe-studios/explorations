@@ -65,6 +65,10 @@ Source `icelight/workers/query-api/src/dashboards/routes.ts:72`
       .orderBy(asc(dashboards.displayOrder), desc(dashboards.createdAt));
 ```
 
+## Distinguish the two bearer credentials
+
+The setup helper at `icelight/scripts/setup/steps/query-api.ts:177` writes CF_ACCOUNT_ID, CF_API_TOKEN and INGEST_AUTH_TOKEN. It does not set API_TOKEN. The upstream Cloudflare credential gives the Worker access to Basin. It does not authenticate a viewer. Confirm the deployed application requires authentication independently. When API_TOKEN is present, even /health requires it. The configuration route remains public. The [read contract](../icelight/markdown/09-read-contract.md) traces both paths.
+
 ## Close the access gaps
 
 Icelight checks a shared bearer credential only when API_TOKEN exists. Its cube context is empty. The Events relation has no tenant predicate. Dashboard listing checks active status. The default dashboard route can create a record on a read. A product must scope list, default selection, reset, lookup, creation, update and deletion. Use tenant-qualified uniqueness for the default. Test two simultaneous first visits.

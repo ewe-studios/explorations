@@ -22,6 +22,15 @@ flowchart TD
     N0["hemocube.tests"] --> N1["company"]
 ```
 
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `pkg/tests/oracle.blood` · 25 matches
+- `pkg/tests/world.blood` · 16 matches
+- `pkg/tests/questions.blood` · 9 matches
+- `pkg/tests/unit_tests.blood` · 8 matches
+
 ## Read the implementation
 
 Source `hemocube/pkg/tests/package.blood:1`
@@ -59,4 +68,4 @@ Start with `pkg/tests/file_tests.blood`, `pkg/tests/oracle.blood`, `pkg/tests/pa
 
 ## Continue
 
-[hemocube](00-overview.md) · [Local index](README.md) · [Next chapter](02-hemocube-app.md)
+[hemocube](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

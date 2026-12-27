@@ -28,6 +28,26 @@ flowchart TD
     N0["@fling/api"] --> N1["@fling/doc"] --> N2["dompurify"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [fling / @fling/api](04-fling-api.md) · `dependencies` · `workspace:*`
+- [fling / @fling/e2e](09-fling-e2e.md) · `dependencies` · `workspace:*`
+- [fling / @fling/web](06-fling-web.md) · `dependencies` · `workspace:*`
+- [fling / @nearform/fling](05-nearform-fling.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 33 tracked paths outside nested package directories. The index found declarations in 23. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/doc/src/html/editor/analyse.ts` · 36 matches
+- `packages/doc/src/html/source.ts` · 34 matches
+- `packages/doc/tests/browser/harness.ts` · 32 matches
+- `packages/doc/src/html/editor/toolbar.ts` · 23 matches
+
 ## Read the implementation
 
 Source `fling/packages/doc/src/html/index.ts:6`

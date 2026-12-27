@@ -27,6 +27,23 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-local-storage"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-local-storage/src/useLocalStorage.ts` · 9 matches
+- `packages/hooks/use-local-storage/src/store.ts` · 5 matches
+- `packages/hooks/use-local-storage/src/useLocalStorage.test.ts` · 3 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-local-storage/src/index.ts:1`

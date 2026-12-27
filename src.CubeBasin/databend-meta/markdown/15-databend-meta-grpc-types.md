@@ -30,6 +30,31 @@ flowchart TD
     N0["databend-meta"] --> N1["databend-meta-grpc-types"] --> N2["databend-meta-proto"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dev-dependencies` · `crates/client/client`
+- [databend-meta / databend-meta-proto](10-databend-meta-proto.md) · `dependencies` · `crates/common/proto`
+- [databend-meta / databend-meta-raft-types](20-databend-meta-raft-types.md) · `dev-dependencies` · `crates/server/raft-types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dev-dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/grpc-types`
+
+## Source coverage
+
+This directory contains 15 tracked paths outside nested package directories. The index found declarations in 14. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/grpc-types/src/upsert_kv.rs` · 13 matches
+- `crates/server/grpc-types/src/txn_reply/tests.rs` · 12 matches
+- `crates/server/grpc-types/src/request.rs` · 12 matches
+- `crates/server/grpc-types/src/lib.rs` · 11 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/grpc-types/src/lib.rs:37`

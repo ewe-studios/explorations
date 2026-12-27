@@ -28,6 +28,23 @@ flowchart TD
     N0["next-page-example"] --> N1["@git-diff-view/react"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/react](11-git-diff-view-react.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 21 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `ui/next-page-example/src/pages/Test.tsx` · 4 matches
+- `ui/next-page-example/src/pages/index.tsx` · 3 matches
+- `ui/next-page-example/src/pages/api/hello.ts` · 3 matches
+- `ui/next-page-example/src/pages/_document.tsx` · 1 matches
+
 ## Read the implementation
 
 Source `git-diff-view/ui/next-page-example/src/pages/index.tsx:1`

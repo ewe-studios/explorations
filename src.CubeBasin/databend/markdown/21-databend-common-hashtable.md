@@ -30,6 +30,31 @@ flowchart TD
     N0["databend-common-expression"] --> N1["databend-common-hashtable"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+
+### Manifests that reference this package
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/hashtable`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/common/hashtable`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/hashtable`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/common/hashtable`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/hashtable`
+
+## Source coverage
+
+This directory contains 16 tracked paths outside nested package directories. The index found declarations in 14. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/hashtable/src/short_string_hashtable.rs` · 112 matches
+- `src/common/hashtable/src/traits.rs` · 86 matches
+- `src/common/hashtable/src/table0.rs` · 52 matches
+- `src/common/hashtable/src/hashtable.rs` · 47 matches
+
 ## Read the implementation
 
 Source `databend/src/common/hashtable/src/lib.rs:24`

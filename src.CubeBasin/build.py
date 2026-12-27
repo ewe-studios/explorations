@@ -1,5 +1,6 @@
 """Publish the guide and all repository indexes using the shared renderer."""
 import html
+from urllib.parse import quote
 import os
 from pathlib import Path
 import re
@@ -16,6 +17,13 @@ CSS = (ROOT.parent / 'styles.css').read_text() + """
   font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line-strong); }
 #matches { max-height: 24rem; overflow: auto; }
 #matches small { display: block; color: var(--fg-soft); }
+#files summary { cursor: pointer; padding: .7rem 0; font-weight: 600; }
+#files small { display: block; font-weight: 400; color: var(--fg-soft); }
+#files details { border-bottom: 1px solid var(--line); padding-bottom: .5rem; }
+#files details div { display: grid; grid-template-columns: 4rem 1fr; margin-block: .65rem; }
+#files details div small { grid-column: 2; }
+#files code { white-space: pre-wrap; }
+#search input, #search select, #search button, #more { font: inherit; padding: .35rem; max-width: 100%; }
 .prose pre { overflow-x: auto; }
 .prose table { display: block; overflow-x: auto; }
 """
@@ -79,6 +87,36 @@ filterPages();
 </script>"""
 
 
+def reference(project, folder):
+    spec = (project / 'spec.md').read_text()
+    remote = re.search(r'Remote `git@github.com:([^`]+)`', spec)[1].removesuffix('.git')
+    rev = re.search(r'Revision `([a-f0-9]{40})`', spec)[1]
+    body = f"""
+<h1>{project.name} source index</h1>
+<p>Search paths, declarations and fields at revision <code>{rev[:12]}</code>.
+Select a file to expand it. Line numbers open the pinned source on GitHub.</p>
+<form id="search">
+<input type="search" id="filter" aria-label="Path or symbol" placeholder="File, field or function">
+<select id="mode" aria-label="Extraction method">
+<option>all</option><option>syntax</option><option>partial parse</option>
+<option>patterns</option><option>path only</option></select>
+<button>Search</button></form>
+<p id="result" role="status"></p>
+<div id="files" data-repo="https://github.com/{remote}/blob/{rev}/"></div>
+<button id="more" hidden>Show 50 more</button>
+<h2>How to read these results</h2>
+<p>Syntax entries come from named declarations. A partial parse contains a syntax error or an unsupported construct.
+Patterns identify possible declarations in other languages. Path only includes assets, specifications and unparsed formats.</p>
+<p>Signatures omit bodies and may abbreviate long types. Notes are short excerpts from nearby source comments.
+Route, flag and environment matches can include examples or tests. Check the enclosing function before treating one as a runtime setting.</p>
+<script src="symbols.js"></script><script src="../../reference.js"></script>"""
+    page = SHARED['HTML_TEMPLATE'].format(
+        project=project.name, title=f'{project.name} source index', content=body,
+        breadcrumbs='<a class="nav-btn" href="../../html/index.html">All repositories</a>',
+        prev_btn='<a class="nav-btn" href="spec.html">← prev</a>', next_btn='')
+    (folder/'source.html').write_text(re.sub(r'[ \t]+$', '', page, flags=re.M))
+
+
 def publish(project):
     folder = project / 'html'
     folder.mkdir(exist_ok=True)
@@ -92,10 +130,16 @@ def publish(project):
     if project == ROOT:
         pages.insert(0, ROOT / 'README.md')
     titles = [html.escape(re.search(r'^# (.+)$', p.read_text(), re.M)[1]) for p in pages]
+    if project != ROOT:
+        reference(project, folder)
     for i, source in enumerate(pages):
         def anchor(j, label, css='nav-btn'):
             return f'<a class="{css}" href="{output(pages[j]).name}">{label}</a>'
         body = convert(source, source.read_text())
+        if project != ROOT:
+            manifest = re.search(r'This page covers `([^`]+)`',source.read_text())
+            query = '?q=' + quote(manifest[1]+'/') if manifest and manifest[1]!='.' else ''
+            body = f'<a class="nav-btn" href="source.html{query}">Search source and fields</a>' + body
         if source.name == 'README.md':
             body += '<hr>' + anchor(-2, 'Exploration') + ' ' + anchor(-1, 'Review record')
         if source == ROOT / 'README.md':
@@ -107,7 +151,8 @@ def publish(project):
             project=project.name, title=f'{titles[i]} · {project.name}', content=body,
             breadcrumbs=''.join(anchor(k, titles[k], 'nav-breadcrumb') for k in range(max(0, i-3), i)),
             prev_btn=anchor(i-1, '← prev') if i else '',
-            next_btn=anchor(i+1, 'next →', 'nav-btn nav-btn-next') if i+1 < len(pages) else '')
+            next_btn=anchor(i+1, 'next →', 'nav-btn nav-btn-next') if i+1 < len(pages) else
+                     ('<a class="nav-btn nav-btn-next" href="source.html">next →</a>' if project != ROOT else ''))
         page = page.replace('<div class="nav-actions">', f'<div class="nav-actions"><a class="nav-btn" href="{library}">All repositories</a>')
         page = re.sub(r'[ \t]+$', '', page, flags=re.M)
         output(source).write_text(page)
@@ -121,7 +166,8 @@ if __name__ == '__main__':
         publish(project)
     outputs = list(ROOT.rglob('html/*.html'))
     for page in outputs:
-        for url in LINK.findall(page.read_text()):
+        for url in re.findall(r'(?:href|src)="([^"]+)"',page.read_text()):
+            url = url.split('?')[0]
             if '://' not in url and not (page.parent / url).is_file():
                 raise ValueError(f'Broken link from {page} to {url}')
     print(f'Checked {len(outputs)} pages across the guide and {len(projects)} repositories.')

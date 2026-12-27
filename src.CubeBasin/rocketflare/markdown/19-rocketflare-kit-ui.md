@@ -30,6 +30,45 @@ flowchart TD
     N0["@rocketflare/web"] --> N1["@rocketflare/kit-ui"] --> N2["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-ai](../../echo/markdown/07-rocketflare-kit-ai.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-contracts](../../echo/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](../../echo/markdown/16-rocketflare-kit-sdk.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-testkit](../../echo/markdown/17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/shared](../../echo/markdown/22-rocketflare-shared.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-ai](07-rocketflare-kit-ai.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-contracts](09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](16-rocketflare-kit-sdk.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/shared](21-rocketflare-shared.md) · `devDependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [echo / @echo/web](../../echo/markdown/05-echo-web.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-agents](../../echo/markdown/06-rocketflare-kit-agents.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](../../echo/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-testkit](../../echo/markdown/17-rocketflare-kit-testkit.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-tools](../../echo/markdown/18-rocketflare-kit-tools.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-agents](06-rocketflare-kit-agents.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](17-rocketflare-kit-testkit.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-tools](18-rocketflare-kit-tools.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/web](05-rocketflare-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 324 tracked paths outside nested package directories. The index found declarations in 305. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/kit-ui/src/kit-ui.tsx` · 103 matches
+- `packages/kit-ui/src/hooks/useChat.ts` · 84 matches
+- `packages/kit-ui/src/components/agents/timeline/timelineModel.ts` · 75 matches
+- `packages/kit-ui/src/navigation/nav-config.ts` · 73 matches
+
 ## Read the implementation
 
 Source `rocketflare/packages/kit-ui/src/kit-ui.tsx:18`

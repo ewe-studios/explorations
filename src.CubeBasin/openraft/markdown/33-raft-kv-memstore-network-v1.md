@@ -22,6 +22,28 @@ flowchart TD
     N0["raft-kv-memstore-network-v1"] --> N1["app-http"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / app-http](21-app-http.md) · `dependencies` · `../app-http`
+- [openraft / log-mem](24-log-mem.md) · `dependencies` · `../log-mem`
+- [openraft / network-v1-http](28-network-v1-http.md) · `dependencies` · `../network-v1-http`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / sm-mem](41-sm-mem.md) · `dependencies` · `../sm-mem`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../types-kv`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/raft-kv-memstore-network-v1/src/lib.rs` · 11 matches
+- `examples/raft-kv-memstore-network-v1/tests/cluster/test_cluster.rs` · 6 matches
+- `examples/raft-kv-memstore-network-v1/src/api.rs` · 2 matches
+- `examples/raft-kv-memstore-network-v1/tests/cluster/main.rs` · 1 matches
+
 ## Read the implementation
 
 Source `openraft/examples/raft-kv-memstore-network-v1/Cargo.toml:1`

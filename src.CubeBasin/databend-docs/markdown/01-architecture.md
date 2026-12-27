@@ -40,7 +40,9 @@ Test paths include `scripts/webmcp.test.cjs`.
 
 ```mermaid
 flowchart TD
-    N0["Review databend-docs"] --> N1["docusaurus.config.ts"] --> N2["docusaurus.config.ts"]
+    N0["Read source excerpts"] --> N1["docusaurus.config.ts:8"]
+    N0 --> N2["docusaurus.config.ts:16"]
+    N0 --> N3["docusaurus.config.ts:23"]
 ```
 
 ## Entry points

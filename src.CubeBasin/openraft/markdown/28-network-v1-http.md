@@ -24,6 +24,27 @@ flowchart TD
     N0["raft-kv-memstore-network-v1"] --> N1["network-v1-http"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-legacy](03-openraft-legacy.md) · `dependencies` · `../../legacy`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+
+### Manifests that reference this package
+
+- [openraft / raft-kv-memstore-network-v1](33-raft-kv-memstore-network-v1.md) · `dependencies` · `../network-v1-http`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/network-v1-http/src/server.rs` · 19 matches
+- `examples/network-v1-http/src/client.rs` · 15 matches
+- `examples/network-v1-http/src/lib.rs` · 2 matches
+
 ## Read the implementation
 
 Source `openraft/examples/network-v1-http/Cargo.toml:1`

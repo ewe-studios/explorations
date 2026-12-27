@@ -24,6 +24,12 @@ flowchart TD
     N0["mailflare-email-relay"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `deploy/cloudflare-email-relay/src/index.ts` · 8 matches
+
 ## Read the implementation
 
 Source `mailflare/deploy/cloudflare-email-relay/src/index.ts:36`

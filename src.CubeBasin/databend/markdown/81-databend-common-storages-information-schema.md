@@ -30,6 +30,31 @@ flowchart TD
     N0["databend-query"] --> N1["databend-common-storages-information-schema"] --> N2["databend-common-ast"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-storages-basic](77-databend-common-storages-basic.md) · `dependencies` · `src/query/storages/basic`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/query/storages/system`
+
+### Manifests that reference this package
+
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storages/information_schema`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 10. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/information_schema/src/lib.rs` · 9 matches
+- `src/query/storages/information_schema/src/character_sets_table.rs` · 3 matches
+- `src/query/storages/information_schema/src/views_table.rs` · 2 matches
+- `src/query/storages/information_schema/src/tables_table.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/information_schema/src/lib.rs:15`

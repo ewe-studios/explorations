@@ -27,6 +27,22 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-history-state"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-history-state/src/types.ts` · 16 matches
+- `packages/hooks/use-history-state/src/useHistoryState.ts` · 6 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-history-state/src/index.ts:1`

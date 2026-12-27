@@ -30,6 +30,33 @@ flowchart TD
     N0["databend-common-catalog"] --> N1["databend-common-component"] --> N2["async-channel"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-pipeline](59-databend-common-pipeline.md) · `dependencies` · `src/query/pipeline`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/common/component`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/common/component`
+
+## Source coverage
+
+This directory contains 9 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/common/component/src/copy.rs` · 17 matches
+- `src/query/common/component/src/broadcast.rs` · 14 matches
+- `src/query/common/component/src/result_cache.rs` · 11 matches
+- `src/query/common/component/src/mutation.rs` · 7 matches
+
 ## Read the implementation
 
 Source `databend/src/query/common/component/src/lib.rs:25`

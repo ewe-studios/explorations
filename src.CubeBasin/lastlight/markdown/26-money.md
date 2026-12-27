@@ -26,6 +26,13 @@ flowchart TD
     N0["money"] --> N1["tiny-intl"]
 ```
 
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/evals/datasets/fix/repos/fix__upstream-broken-base-red/src/rates.js` · 1 matches
+- `apps/evals/datasets/fix/repos/fix__upstream-broken-base-red/src/format.js` · 1 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/evals/datasets/fix/repos/fix__upstream-broken-base-red/src/rates.js:2`
@@ -65,4 +72,4 @@ Declared script names include `test`.
 
 ## Continue
 
-[lastlight](00-overview.md) · [Local index](README.md) · [Next chapter](02-lastlight-monorepo.md)
+[lastlight](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

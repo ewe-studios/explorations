@@ -22,6 +22,24 @@ flowchart TD
     N0["databend-nodejs"] --> N1["chrono"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [bendsql / databend-driver-core](08-databend-driver-core.md) · `dependencies` · `sql`
+- [bendsql / databend-driver](05-databend-driver.md) · `dependencies` · `driver`
+
+## Source coverage
+
+This directory contains 24 tracked paths outside nested package directories. The index found declarations in 11. The following files have the most matches. Counts include fields and test helpers.
+
+- `bindings/nodejs/src/lib.rs` · 89 matches
+- `bindings/nodejs/tests/binding.js` · 14 matches
+- `bindings/nodejs/generated.js` · 8 matches
+- `bindings/nodejs/src/error.rs` · 7 matches
+
 ## Read the implementation
 
 Source `bendsql/bindings/nodejs/Cargo.toml:1`

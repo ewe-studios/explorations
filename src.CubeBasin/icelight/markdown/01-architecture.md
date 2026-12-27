@@ -43,7 +43,9 @@ The inventory found no separate test path by naming convention. Check inline tes
 
 ```mermaid
 flowchart TD
-    N0["Review icelight"] --> N1["workers/event-ingest/src/batch.ts"] --> N2["workers/query-api/src/query/handler.ts"]
+    N0["Read source excerpts"] --> N1["workers/event-ingest/src/batch.ts:55"]
+    N0 --> N2["packages/core/src/validation.ts:128"]
+    N0 --> N3["workers/query-api/src/query/handler.ts:348"]
 ```
 
 ## Entry points

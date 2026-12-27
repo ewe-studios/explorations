@@ -30,6 +30,36 @@ flowchart TD
     N0["databend-meta-benchmark"] --> N1["databend-meta-client"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-client-types](09-databend-meta-client-types.md) · `dependencies` · `crates/client/types`
+- [databend-meta / databend-meta-kvapi-test-suite](06-databend-meta-kvapi-test-suite.md) · `dependencies` · `crates/client/kvapi-test-suite`
+- [databend-meta / databend-meta-kvapi](08-databend-meta-kvapi.md) · `dependencies` · `crates/client/kvapi`
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-version](13-databend-meta-version.md) · `dependencies` · `crates/common/version`
+- [databend-meta / databend-meta-version](13-databend-meta-version.md) · `dev-dependencies` · `crates/common/version`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-benchmark](03-databend-meta-benchmark.md) · `dependencies` · `crates/client/client`
+- [databend-meta / databend-meta-compat-new](29-databend-meta-compat-new.md) · `dependencies` · `../../../client/client`
+- [databend-meta / databend-meta-grpc-types](15-databend-meta-grpc-types.md) · `dev-dependencies` · `crates/client/client`
+- [databend-meta / databend-meta-kvapi-tests](07-databend-meta-kvapi-tests.md) · `dev-dependencies` · `crates/client/client`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dev-dependencies` · `crates/client/client`
+
+## Source coverage
+
+This directory contains 22 tracked paths outside nested package directories. The index found declarations in 21. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/client/client/src/message.rs` · 48 matches
+- `crates/client/client/src/grpc_client.rs` · 47 matches
+- `crates/client/client/src/grpc_action.rs` · 42 matches
+- `crates/client/client/src/established_client.rs` · 36 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/client/client/src/lib.rs:21`

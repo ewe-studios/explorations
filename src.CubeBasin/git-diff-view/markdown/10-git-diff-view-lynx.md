@@ -30,6 +30,28 @@ flowchart TD
     N0["lynx-example"] --> N1["@git-diff-view/lynx"] --> N2["@git-diff-view/core"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/core](05-git-diff-view-core.md) · `dependencies` · `^0.1.8`
+
+### Manifests that reference this package
+
+- [git-diff-view / git-diff-view](02-git-diff-view.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / lynx-example](17-lynx-example.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 34 tracked paths outside nested package directories. The index found declarations in 24. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/lynx/src/components/DiffView.tsx` · 28 matches
+- `packages/lynx/src/components/DiffContent.tsx` · 22 matches
+- `packages/lynx/index.d.ts` · 20 matches
+- `packages/lynx/src/components/styleUtils.ts` · 19 matches
+
 ## Read the implementation
 
 Source `git-diff-view/packages/lynx/src/index.ts:1`

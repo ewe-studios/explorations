@@ -30,6 +30,35 @@ flowchart TD
     N0["@rocketflare/cli"] --> N1["@rocketflare/kit-cli"] --> N2["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-contracts](../../echo/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/shared](../../echo/markdown/22-rocketflare-shared.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-contracts](09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/shared](21-rocketflare-shared.md) · `devDependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [echo / @echo/cli](../../echo/markdown/03-echo-cli.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-examples](../../echo/markdown/12-rocketflare-kit-examples.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-testkit](../../echo/markdown/17-rocketflare-kit-testkit.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/cli](03-rocketflare-cli.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-examples](12-rocketflare-kit-examples.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](17-rocketflare-kit-testkit.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 54 tracked paths outside nested package directories. The index found declarations in 49. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/kit-cli/src/api.ts` · 51 matches
+- `packages/kit-cli/src/auth.ts` · 41 matches
+- `packages/kit-cli/src/config.ts` · 32 matches
+- `packages/kit-cli/src/commands/agents.ts` · 29 matches
+
 ## Read the implementation
 
 Source `rocketflare/packages/kit-cli/src/api.ts:7`

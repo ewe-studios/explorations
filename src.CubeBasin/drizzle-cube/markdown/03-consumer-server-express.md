@@ -26,6 +26,13 @@ flowchart TD
     N0["consumer-server-express"] --> N1["drizzle-orm"]
 ```
 
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `consumers/server-express/check.mjs` · 9 matches
+- `consumers/server-express/types.ts` · 2 matches
+
 ## Read the implementation
 
 Source `drizzle-cube/consumers/server-express/types.ts:4`

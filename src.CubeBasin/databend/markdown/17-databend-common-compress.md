@@ -30,6 +30,29 @@ flowchart TD
     N0["databend-query"] --> N1["databend-common-compress"] --> N2["bytes"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/compress`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/common/compress`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/compress`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/compress/src/decode.rs` · 42 matches
+- `src/common/compress/src/encode.rs` · 16 matches
+- `src/common/compress/src/compress_algorithms.rs` · 13 matches
+- `src/common/compress/src/lib.rs` · 3 matches
+
 ## Read the implementation
 
 Source `databend/src/common/compress/src/lib.rs:17`

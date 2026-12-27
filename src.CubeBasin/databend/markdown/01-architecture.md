@@ -145,7 +145,9 @@ Test paths include `src/bendsave/tests/fixtures/databend_meta_config.toml`, `src
 
 ```mermaid
 flowchart TD
-    N0["Review databend"] --> N1["src/query/storages/iceberg/src/table.rs"] --> N2["src/query/storages/iceberg/src/table.rs"]
+    N0["Read source excerpts"] --> N1["src/query/storages/iceberg/src/table.rs:102"]
+    N0 --> N2["src/query/storages/iceberg/src/table.rs:119"]
+    N0 --> N3["src/query/storages/iceberg/src/table.rs:148"]
 ```
 
 ## Entry points

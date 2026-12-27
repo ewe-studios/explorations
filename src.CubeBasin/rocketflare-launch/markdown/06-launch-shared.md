@@ -28,6 +28,25 @@ flowchart TD
     N0["@launch/cli"] --> N1["@launch/shared"] --> N2["@ag-ui/core"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [rocketflare-launch / @launch/cli](03-launch-cli.md) · `dependencies` · `workspace:*`
+- [rocketflare-launch / @launch/evals](04-launch-evals.md) · `dependencies` · `workspace:*`
+- [rocketflare-launch / @launch/web](05-launch-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 56 tracked paths outside nested package directories. The index found declarations in 50. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/shared/src/launch-sessions.ts` · 239 matches
+- `packages/shared/src/launch-apps.ts` · 121 matches
+- `packages/shared/src/launch-setup.ts` · 114 matches
+- `packages/shared/src/launch-grants.ts` · 106 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/packages/shared/src/index.ts:1`

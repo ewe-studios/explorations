@@ -26,6 +26,23 @@ flowchart TD
     N0["databend-meta-benchmark"] --> N1["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dependencies` · `crates/client/client`
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-test-harness](12-databend-meta-test-harness.md) · `dependencies` · `crates/common/test-harness`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `benchmark/src/bin/cluster_3node_contention.rs` · 15 matches
+- `benchmark/src/bin/meta_worker_contention.rs` · 14 matches
+
 ## Read the implementation
 
 Source `databend-meta/benchmark/src/bin/meta_worker_contention.rs:1`

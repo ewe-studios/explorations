@@ -28,6 +28,27 @@ flowchart TD
     N0["@git-diff-view/svelte"] --> N1["@git-diff-view/core"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/core](05-git-diff-view-core.md) · `dependencies` · `^0.1.8`
+
+### Manifests that reference this package
+
+- [git-diff-view / git-diff-view](02-git-diff-view.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 74 tracked paths outside nested package directories. The index found declarations in 21. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/svelte/src/lib/components/index.ts` · 45 matches
+- `packages/svelte/src/worker.ts` · 6 matches
+- `packages/svelte/src/data.ts` · 6 matches
+- `packages/svelte/src/lib/context/widget.ts` · 3 matches
+
 ## Read the implementation
 
 Source `git-diff-view/packages/svelte/src/worker.ts:1`

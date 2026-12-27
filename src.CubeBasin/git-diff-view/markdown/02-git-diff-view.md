@@ -26,6 +26,33 @@ flowchart TD
     N0["git-diff-view"] --> N1["Selected code"] --> N2["eslint.config.mjs"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/cli](04-git-diff-view-cli.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/core](05-git-diff-view-core.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/file](07-git-diff-view-file.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/lezer](08-git-diff-view-lezer.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/lynx](10-git-diff-view-lynx.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/react](11-git-diff-view-react.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/shiki](12-git-diff-view-shiki.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/solid](13-git-diff-view-solid.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/svelte](14-git-diff-view-svelte.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/utils](15-git-diff-view-utils.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/vue](16-git-diff-view-vue.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 47 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/check-zero-context.ts` · 32 matches
+- `scripts/build.ts` · 13 matches
+- `scripts/check-expand-clamp.ts` · 10 matches
+- `scripts/utils.ts` · 9 matches
+
 ## Read the implementation
 
 Source `git-diff-view/eslint.config.mjs:1`

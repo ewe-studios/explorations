@@ -30,6 +30,43 @@ flowchart TD
     N0["databend-enterprise-query"] --> N1["databend-common-management"] --> N2["async-backtrace"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dev-dependencies` · `src/query/expression`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dependencies` · `src/meta/api`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dependencies` · `src/meta/store`
+- [databend / databend-common-proto-conv](41-databend-common-proto-conv.md) · `dependencies` · `src/meta/proto-conv`
+- [databend / databend-common-version](31-databend-common-version.md) · `dev-dependencies` · `src/common/version`
+- [databend / databend-meta-plugin-cache](70-databend-meta-plugin-cache.md) · `dependencies` · `src/meta/plugins/cache`
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/meta/runtime`
+
+### Manifests that reference this package
+
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/management`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/query/management`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/query/management`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/query/management`
+- [databend / databend-query-task-support](66-databend-query-task-support.md) · `dependencies` · `src/query/management`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/management`
+
+## Source coverage
+
+This directory contains 52 tracked paths outside nested package directories. The index found declarations in 51. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/management/src/warehouse/warehouse_mgr.rs` · 71 matches
+- `src/query/management/tests/it/warehouse.rs` · 47 matches
+- `src/query/management/src/warehouse/warehouse_api.rs` · 36 matches
+- `src/query/management/src/role/role_mgr.rs` · 31 matches
+
 ## Read the implementation
 
 Source `databend/src/query/management/src/lib.rs:18`

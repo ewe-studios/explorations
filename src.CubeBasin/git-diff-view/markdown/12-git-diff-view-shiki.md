@@ -28,6 +28,23 @@ flowchart TD
     N0["react-example"] --> N1["@git-diff-view/shiki"] --> N2["@types/hast"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [git-diff-view / git-diff-view](02-git-diff-view.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / react-example](20-react-example.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/shiki/index.d.ts` · 27 matches
+- `packages/shiki/src/index.ts` · 26 matches
+- `packages/shiki/src/lang.ts` · 2 matches
+
 ## Read the implementation
 
 Source `git-diff-view/packages/shiki/src/index.ts:1`

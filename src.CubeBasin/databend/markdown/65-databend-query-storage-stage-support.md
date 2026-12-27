@@ -30,6 +30,18 @@ flowchart TD
     N0["databend-query"] --> N1["databend-query-storage-stage-support"] --> N2["databend-common-storages-stage"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/query/storages/stage`
+
+### Manifests that reference this package
+
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storage_stage_support`
+
 ## Read the implementation
 
 Source `databend/src/query/storage_stage_support/src/lib.rs:16`

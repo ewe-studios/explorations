@@ -20,6 +20,15 @@ flowchart TD
     N0["cloud-control-server"] --> N1["grpcio"]
 ```
 
+## Source coverage
+
+This directory contains 20 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests/cloud_control_server/simple_server.py` · 75 matches
+- `tests/cloud_control_server/task_pb2_grpc.py` · 23 matches
+- `tests/cloud_control_server/notification_pb2_grpc.py` · 19 matches
+- `tests/cloud_control_server/resource_pb2_grpc.py` · 16 matches
+
 ## Read the implementation
 
 Source `databend/tests/cloud_control_server/pyproject.toml:1`

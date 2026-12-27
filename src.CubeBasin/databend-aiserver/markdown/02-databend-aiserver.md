@@ -26,6 +26,15 @@ flowchart TD
     N0["databend-aiserver"] --> N1["databend-udf"]
 ```
 
+## Source coverage
+
+This directory contains 33 tracked paths outside nested package directories. The index found declarations in 23. The following files have the most matches. Counts include fields and test helpers.
+
+- `databend_aiserver/runtime.py` · 41 matches
+- `databend_aiserver/stages/operator.py` · 20 matches
+- `databend_aiserver/udfs/embeddings.py` · 17 matches
+- `databend_aiserver/udfs/docparse.py` · 16 matches
+
 ## Read the implementation
 
 Source `databend-aiserver/databend_aiserver/main.py:17`
@@ -64,4 +73,4 @@ Declared script names include `databend-aiserver`.
 
 ## Continue
 
-[databend-aiserver](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[databend-aiserver](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

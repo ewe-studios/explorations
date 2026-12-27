@@ -28,6 +28,25 @@ flowchart TD
     N0["bendsql"] --> N1["databend-client"] --> N2["tokio-stream"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [bendsql / bendsql](03-bendsql.md) · `dependencies` · `core`
+- [bendsql / databend-driver-core](08-databend-driver-core.md) · `dependencies` · `core`
+- [bendsql / databend-driver](05-databend-driver.md) · `dependencies` · `core`
+
+## Source coverage
+
+This directory contains 36 tracked paths outside nested package directories. The index found declarations in 33. The following files have the most matches. Counts include fields and test helpers.
+
+- `core/src/client.rs` · 216 matches
+- `core/src/error.rs` · 91 matches
+- `core/src/schema.rs` · 78 matches
+- `core/tests/core/retry.rs` · 64 matches
+
 ## Read the implementation
 
 Source `bendsql/core/src/lib.rs:15`

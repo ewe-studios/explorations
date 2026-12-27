@@ -30,6 +30,34 @@ flowchart TD
     N0["databend-common-catalog"] --> N1["databend-storages-common-session"] --> N2["databend-common-exception"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-storages-common-blocks](88-databend-storages-common-blocks.md) · `dependencies` · `src/query/storages/common/blocks`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/storages/common/session`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/query/storages/common/session`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/query/storages/common/session`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storages/common/session`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/common/session/src/transaction.rs` · 86 matches
+- `src/query/storages/common/session/src/temp_table.rs` · 44 matches
+- `src/query/storages/common/session/src/session_state.rs` · 6 matches
+- `src/query/storages/common/session/src/lib.rs` · 3 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/common/session/src/lib.rs:15`

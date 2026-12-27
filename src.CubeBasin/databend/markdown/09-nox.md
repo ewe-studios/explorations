@@ -20,6 +20,15 @@ flowchart TD
     N0["nox"] --> N1["Build inputs"] --> N2["pyproject.toml"]
 ```
 
+## Source coverage
+
+This directory contains 78 tracked paths outside nested package directories. The index found declarations in 48. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests/nox/noxfile.py` · 69 matches
+- `tests/nox/suites/http_handler/test_session.py` · 34 matches
+- `tests/nox/sqllogic/tpcds.sql` · 24 matches
+- `tests/nox/sqllogic/hooks.py` · 23 matches
+
 ## Read the implementation
 
 Source `databend/tests/nox/pyproject.toml:1`

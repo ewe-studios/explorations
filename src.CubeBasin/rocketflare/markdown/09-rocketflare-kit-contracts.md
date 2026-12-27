@@ -27,6 +27,75 @@ flowchart TD
     N0["@rocketflare/cli"] --> N1["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-testkit](../../echo/markdown/17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/shared](../../echo/markdown/22-rocketflare-shared.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](17-rocketflare-kit-testkit.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/shared](21-rocketflare-shared.md) · `devDependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [echo / @echo/cli](../../echo/markdown/03-echo-cli.md) · `dependencies` · `workspace:*`
+- [echo / @echo/evals](../../echo/markdown/04-echo-evals.md) · `dependencies` · `workspace:*`
+- [echo / @echo/web](../../echo/markdown/05-echo-web.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-agents](../../echo/markdown/06-rocketflare-kit-agents.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-ai](../../echo/markdown/07-rocketflare-kit-ai.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-cli](../../echo/markdown/08-rocketflare-kit-cli.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-core](../../echo/markdown/10-rocketflare-kit-core.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-evals](../../echo/markdown/11-rocketflare-kit-evals.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-examples](../../echo/markdown/12-rocketflare-kit-examples.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-integrations](../../echo/markdown/13-rocketflare-kit-integrations.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-mcp](../../echo/markdown/14-rocketflare-kit-mcp.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-platform-cloudflare](../../echo/markdown/15-rocketflare-kit-platform-cloudflare.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](../../echo/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-testkit](../../echo/markdown/17-rocketflare-kit-testkit.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-tools](../../echo/markdown/18-rocketflare-kit-tools.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-ui](../../echo/markdown/19-rocketflare-kit-ui.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/plugin-example-feature](../../echo/markdown/20-rocketflare-plugin-example-feature.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/plugin-global-search](../../echo/markdown/21-rocketflare-plugin-global-search.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/shared](../../echo/markdown/22-rocketflare-shared.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/cli](03-rocketflare-cli.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/evals](04-rocketflare-evals.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-agents](06-rocketflare-kit-agents.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-ai](07-rocketflare-kit-ai.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-cli](08-rocketflare-kit-cli.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-core](10-rocketflare-kit-core.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-evals](11-rocketflare-kit-evals.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-examples](12-rocketflare-kit-examples.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-integrations](13-rocketflare-kit-integrations.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-mcp](14-rocketflare-kit-mcp.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-platform-cloudflare](15-rocketflare-kit-platform-cloudflare.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-testkit](17-rocketflare-kit-testkit.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-tools](18-rocketflare-kit-tools.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-ui](19-rocketflare-kit-ui.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/plugin-example-feature](20-rocketflare-plugin-example-feature.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/shared](21-rocketflare-shared.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/web](05-rocketflare-web.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-analytics](../../rocketflare-plugins/markdown/03-rocketflare-plugin-analytics.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-connectors](../../rocketflare-plugins/markdown/04-rocketflare-plugin-connectors.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-freeagent](../../rocketflare-plugins/markdown/05-rocketflare-plugin-freeagent.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-global-search](../../rocketflare-plugins/markdown/06-rocketflare-plugin-global-search.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-guide](../../rocketflare-plugins/markdown/07-rocketflare-plugin-guide.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-inbox](../../rocketflare-plugins/markdown/08-rocketflare-plugin-inbox.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-issue-reports](../../rocketflare-plugins/markdown/09-rocketflare-plugin-issue-reports.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-m365](../../rocketflare-plugins/markdown/10-rocketflare-plugin-m365.md) · `dependencies` · `workspace:*`
+- [rocketflare-plugins / @rocketflare/plugin-web-knowledge](../../rocketflare-plugins/markdown/11-rocketflare-plugin-web-knowledge.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 115 tracked paths outside nested package directories. The index found declarations in 105. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/kit-contracts/src/integrations.ts` · 181 matches
+- `packages/kit-contracts/src/registry/agents.ts` · 119 matches
+- `packages/kit-contracts/src/ai/knowledge-facts.ts` · 110 matches
+- `packages/kit-contracts/src/ai/embeddings.ts` · 79 matches
+
 ## Read the implementation
 
 Source `rocketflare/packages/kit-contracts/src/mcp.ts:7`

@@ -28,6 +28,30 @@ flowchart TD
     N0["databend-meta-benchmark"] --> N1["databend-meta-runtime-api"] --> N2["env_logger"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-benchmark](03-databend-meta-benchmark.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-compat-new](29-databend-meta-compat-new.md) · `dependencies` · `../../../common/runtime-api`
+- [databend-meta / databend-meta-kvapi-tests](07-databend-meta-kvapi-tests.md) · `dev-dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-raft-config](18-databend-meta-raft-config.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-test-harness](12-databend-meta-test-harness.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/common/runtime-api`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/common/runtime-api/src/lib.rs` · 36 matches
+- `crates/common/runtime-api/src/tokio_impl.rs` · 31 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/common/runtime-api/src/lib.rs:15`

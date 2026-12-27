@@ -28,6 +28,27 @@ flowchart TD
     N0["openraft-legacy"] --> N1["openraft-macros"] --> N2["proc-macro2"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [openraft / openraft-legacy](03-openraft-legacy.md) · `dependencies` · `../macros`
+- [openraft / openraft-membership](05-openraft-membership.md) · `dependencies` · `../macros`
+- [openraft / openraft-rt-compio](09-openraft-rt-compio.md) · `dependencies` · `../macros`
+- [openraft / openraft-rt](13-openraft-rt.md) · `dependencies` · `../macros`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../macros`
+
+## Source coverage
+
+This directory contains 94 tracked paths outside nested package directories. The index found declarations in 73. The following files have the most matches. Counts include fields and test helpers.
+
+- `macros/tests/test_variant_name.rs` · 38 matches
+- `macros/src/since.rs` · 24 matches
+- `macros/src/expand.rs` · 18 matches
+- `macros/src/lib.rs` · 11 matches
+
 ## Read the implementation
 
 Source `openraft/macros/src/lib.rs:10`

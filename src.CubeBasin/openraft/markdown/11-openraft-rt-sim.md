@@ -30,6 +30,30 @@ flowchart TD
     N0["openraft-memstore"] --> N1["openraft-rt-sim"] --> N2["openraft-rt"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-rt-tokio](12-openraft-rt-tokio.md) · `dependencies` · `../rt-tokio`
+- [openraft / openraft-rt](13-openraft-rt.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt](13-openraft-rt.md) · `dev-dependencies` · `../rt`
+
+### Manifests that reference this package
+
+- [openraft / openraft-memstore](46-openraft-memstore.md) · `dependencies` · `../../rt-sim`
+- [openraft / tests](15-tests.md) · `dependencies` · `../rt-sim`
+
+## Source coverage
+
+This directory contains 21 tracked paths outside nested package directories. The index found declarations in 19. The following files have the most matches. Counts include fields and test helpers.
+
+- `rt-sim/src/watch.rs` · 48 matches
+- `rt-sim/src/executor/state.rs` · 34 matches
+- `rt-sim/src/runtime.rs` · 33 matches
+- `rt-sim/src/instant.rs` · 18 matches
+
 ## Read the implementation
 
 Source `openraft/rt-sim/src/lib.rs:3`

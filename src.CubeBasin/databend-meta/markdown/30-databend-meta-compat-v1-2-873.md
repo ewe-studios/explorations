@@ -22,6 +22,12 @@ flowchart TD
     N0["databend-meta-compat-v1-2-873"] --> N1["anyhow"]
 ```
 
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/tests/raft-protocol-compat/bin-v1.2.873/src/main.rs` · 67 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/tests/raft-protocol-compat/bin-v1.2.873/Cargo.toml:1`

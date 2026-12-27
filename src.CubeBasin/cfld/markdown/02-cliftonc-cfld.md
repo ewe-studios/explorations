@@ -26,6 +26,25 @@ flowchart TD
     N0["@cliftonc/cfld"] --> N1["@clack/prompts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [echo / @echo/web](../../echo/markdown/05-echo-web.md) · `devDependencies` · `^0.2.7`
+- [rocketflare / @rocketflare/web](../../rocketflare/markdown/05-rocketflare-web.md) · `devDependencies` · `^0.2.7`
+- [rocketflare-launch / @launch/web](../../rocketflare-launch/markdown/05-launch-web.md) · `devDependencies` · `^0.2.5`
+
+## Source coverage
+
+This directory contains 55 tracked paths outside nested package directories. The index found declarations in 43. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/ui/dashboard.tsx` · 41 matches
+- `src/process/child.ts` · 23 matches
+- `src/core/state-machine.ts` · 23 matches
+- `src/core/service.ts` · 21 matches
+
 ## Read the implementation
 
 Source `cfld/src/cli.ts:1`
@@ -65,4 +84,4 @@ Declared script names include `build`, `dev`, `test`, `test:watch`, `typecheck`,
 
 ## Continue
 
-[cfld](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[cfld](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

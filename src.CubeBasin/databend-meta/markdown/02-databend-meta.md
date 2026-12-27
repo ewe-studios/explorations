@@ -27,6 +27,15 @@ flowchart TD
     N0["databend-meta-test-harness"] --> N1["databend-meta"]
 ```
 
+## Source coverage
+
+This directory contains 59 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/tests/raft-protocol-compat/test_meta_meta.py` · 90 matches
+- `crates/tests/raft-protocol-compat/test_checks.py` · 79 matches
+- `docs/update-compat-history.py` · 7 matches
+- `tests/certs/tls/cfssl/gencert.sh` · 4 matches
+
 ## Read the implementation
 
 Source `databend-meta/docs/compat.py:1`

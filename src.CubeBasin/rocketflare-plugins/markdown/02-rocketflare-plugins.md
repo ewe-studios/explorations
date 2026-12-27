@@ -26,6 +26,15 @@ flowchart TD
     N0["rocketflare-plugins"] --> N1["Selected code"] --> N2["release-plugin.mjs"]
 ```
 
+## Source coverage
+
+This directory contains 18 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/lib/upgrade-lib.mjs` · 42 matches
+- `scripts/lib/rename-lib.mjs` · 28 matches
+- `scripts/release-plugin.mjs` · 24 matches
+- `scripts/lib/package-release.mjs` · 15 matches
+
 ## Read the implementation
 
 Source `rocketflare-plugins/scripts/release-plugin.mjs:38`

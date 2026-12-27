@@ -59,7 +59,9 @@ Test paths include `apps/cli/tests/example-commands.test.ts`, `apps/evals/tests/
 
 ```mermaid
 flowchart TD
-    N0["Review rocketflare"] --> N1["apps/web/src/api/index.ts"] --> N2["apps/web/src/api/index.ts"]
+    N0["Read source excerpts"] --> N1["apps/web/src/api/index.ts:8"]
+    N0 --> N2["apps/web/src/api/index.ts:124"]
+    N0 --> N3["apps/web/src/api/index.ts:167"]
 ```
 
 ## Entry points

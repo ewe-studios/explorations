@@ -85,4 +85,22 @@ html/
 
 Run `python3 build.py` from `src.CubeBasin` with Python 3.11 or later. The parent repository supplies the converter and theme. Diagrams load Mermaid from a content delivery network.
 
-Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Verify source names, values and flow before expanding coverage. Publication status tracks generated pages only. The package references sample declarations. Exhaustive private function, failure path and field review remains open. Resume at the pinned source lines. Recheck the related consumer after version changes.
+Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Publication status records rendered pages.
+
+## Source review
+
+The size check reports 23/25 numbered chapters and 10344/50000 words outside fenced blocks against the source-size targets. The count includes tables and link text. It is an upper estimate of explanatory prose.
+
+The audit matched 21 package or workspace pages to the pinned tree. It checked 69 excerpts from this repository across the library, including any quoted in the product guide. Open the source search from the HTML edition to find a file by path or a declaration by name.
+
+| Index result | Files |
+|---|---|
+| Parsed syntax | 2738 |
+| Partial syntax | 24 |
+| Pattern matches | 102 |
+| Path only | 551 |
+| Total | 3415 |
+
+The index contains 38160 declaration matches. A declaration can appear more than once. Compare partial matches and pattern matches with the original files before relying on them. Path-only entries have no extracted declarations.
+
+The [audit procedure](../README.md) checks package inventory, selected spellings, quoted source and tracked counts. The remaining review covers unquoted defaults, execution branches, omissions in declarations and independent reading of each chapter. Publication alone does not certify those checks.

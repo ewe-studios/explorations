@@ -30,6 +30,13 @@ flowchart TD
     N0["hemocube.app"] --> N1["hemocube.file"] --> N2["hemocube"]
 ```
 
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `pkg/file/file.blood` · 25 matches
+- `pkg/file/tokens.blood` · 12 matches
+
 ## Read the implementation
 
 Source `hemocube/pkg/file/file.blood:8`

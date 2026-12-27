@@ -30,6 +30,12 @@ flowchart TD
     N0["company.web"] --> N1["hemocube.mcp"] --> N2["hemocube"]
 ```
 
+## Source coverage
+
+This directory contains 2 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `pkg/mcp/mcp.blood` · 16 matches
+
 ## Read the implementation
 
 Source `hemocube/pkg/mcp/mcp.blood:5`

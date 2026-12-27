@@ -42,7 +42,9 @@ The inventory found no separate test path by naming convention. Check inline tes
 
 ```mermaid
 flowchart TD
-    N0["Review stripe-connectrpc"] --> N1["service/crates/connectrpc/src/webhook.rs"] --> N2["service/crates/connectrpc/src/webhook.rs"]
+    N0["Read source excerpts"] --> N1["service/crates/connectrpc/src/webhook.rs:18"]
+    N0 --> N2["service/crates/connectrpc/src/webhook.rs:27"]
+    N0 --> N3["service/crates/connectrpc/src/webhook.rs:33"]
 ```
 
 ## Entry points

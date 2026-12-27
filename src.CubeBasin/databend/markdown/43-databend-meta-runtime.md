@@ -30,6 +30,42 @@ flowchart TD
     N0["databend-bendsave"] --> N1["databend-meta-runtime"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-grpc](20-databend-common-grpc.md) · `dependencies` · `src/common/grpc`
+- [databend / databend-common-metrics](25-databend-common-metrics.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-tracing](29-databend-common-tracing.md) · `dependencies` · `src/common/tracing`
+
+### Manifests that reference this package
+
+- [databend / databend-bendsave](06-databend-bendsave.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-common-management](58-databend-common-management.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dev-dependencies` · `src/meta/runtime`
+- [databend / databend-common-meta-control](38-databend-common-meta-control.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-common-meta-schema-api-tests](45-databend-common-meta-schema-api-tests.md) · `dev-dependencies` · `src/meta/runtime`
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-common-users](67-databend-common-users.md) · `dev-dependencies` · `src/meta/runtime`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dev-dependencies` · `src/meta/runtime`
+- [databend / databend-meta-admin](32-databend-meta-admin.md) · `dev-dependencies` · `src/meta/runtime`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-meta-plugin-cache](70-databend-meta-plugin-cache.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-meta-plugin-semaphore](71-databend-meta-plugin-semaphore.md) · `dependencies` · `src/meta/runtime`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/meta/runtime`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/runtime/src/lib.rs` · 22 matches
+- `src/meta/runtime/src/in_process_grpc.rs` · 22 matches
+- `src/meta/runtime/src/client_bridge.rs` · 21 matches
+- `src/meta/runtime/src/metrics.rs` · 14 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/runtime/src/lib.rs:23`

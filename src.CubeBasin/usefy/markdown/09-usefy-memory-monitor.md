@@ -30,6 +30,28 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/memory-monitor"] --> N2["@usefy/use-memory-monitor"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-memory-monitor](53-usefy-use-memory-monitor.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 83 tracked paths outside nested package directories. The index found declarations in 36. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/memory-monitor/src/types.ts` · 142 matches
+- `packages/memory-monitor/src/utils/reportGenerator.ts` · 64 matches
+- `packages/memory-monitor/src/MemoryMonitor.tsx` · 35 matches
+- `packages/memory-monitor/src/constants.ts` · 34 matches
+
 ## Read the implementation
 
 Source `usefy/packages/memory-monitor/src/index.ts:2`

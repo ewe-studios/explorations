@@ -30,6 +30,36 @@ flowchart TD
     N0["openraft"] --> N1["openraft-rt"] --> N2["futures-channel"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-macros](04-openraft-macros.md) · `dependencies` · `../macros`
+
+### Manifests that reference this package
+
+- [openraft / openraft-rt-compio](09-openraft-rt-compio.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt-compio](09-openraft-rt-compio.md) · `dev-dependencies` · `../rt`
+- [openraft / openraft-rt-monoio](10-openraft-rt-monoio.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt-monoio](10-openraft-rt-monoio.md) · `dev-dependencies` · `../rt`
+- [openraft / openraft-rt-sim](11-openraft-rt-sim.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt-sim](11-openraft-rt-sim.md) · `dev-dependencies` · `../rt`
+- [openraft / openraft-rt-tokio](12-openraft-rt-tokio.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt-tokio](12-openraft-rt-tokio.md) · `dev-dependencies` · `../rt`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../rt`
+- [openraft / tests-turmoil](14-tests-turmoil.md) · `dependencies` · `../rt`
+
+## Source coverage
+
+This directory contains 30 tracked paths outside nested package directories. The index found declarations in 29. The following files have the most matches. Counts include fields and test helpers.
+
+- `rt/src/testing.rs` · 110 matches
+- `rt/src/deterministic_rng.rs` · 37 matches
+- `rt/src/async_runtime.rs` · 33 matches
+- `rt/src/task_local.rs` · 26 matches
+
 ## Read the implementation
 
 Source `openraft/rt/src/lib.rs:23`

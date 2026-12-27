@@ -28,6 +28,29 @@ flowchart TD
     N0["openraft-jepsen-app"] --> N1["app-http"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / app-http](21-app-http.md) · `dependencies` · `../../examples/app-http`
+- [openraft / dir-transfer](22-dir-transfer.md) · `dependencies` · `../../examples/dir-transfer`
+- [openraft / log-rocks](25-log-rocks.md) · `dependencies` · `../../examples/log-rocks`
+- [openraft / network-v2-http](29-network-v2-http.md) · `dependencies` · `../../examples/network-v2-http`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / sm-rocks](42-sm-rocks.md) · `dependencies` · `../../examples/sm-rocks`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../../examples/types-kv`
+
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `jepsen/openraft-test-app/src/lib.rs` · 24 matches
+- `jepsen/openraft-test-app/src/http_api.rs` · 12 matches
+- `jepsen/openraft-test-app/src/read_error.rs` · 5 matches
+- `jepsen/openraft-test-app/src/bin/main.rs` · 3 matches
+
 ## Read the implementation
 
 Source `openraft/jepsen/openraft-test-app/src/lib.rs:4`

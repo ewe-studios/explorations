@@ -60,6 +60,21 @@ flowchart TD
     N0["query-api"] --> N1["@icelight/sql-guard"] --> N2["sql-query-identifier"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [icelight / query-api](06-query-api.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/sql-guard/src/validator.ts` · 17 matches
+- `packages/sql-guard/src/identifier.ts` · 13 matches
+
 ## Read the implementation
 
 Source `icelight/packages/sql-guard/src/index.ts:2`

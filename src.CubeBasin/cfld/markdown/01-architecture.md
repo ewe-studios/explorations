@@ -36,7 +36,9 @@ Test paths include `test/cert-zone.test.ts`, `test/dns-guard.test.ts`, `test/exe
 
 ```mermaid
 flowchart TD
-    N0["Review cfld"] --> N1["src/cli.ts"] --> N2["src/cli.ts"]
+    N0["Read source excerpts"] --> N1["src/cli.ts:49"]
+    N0 --> N2["src/cli.ts:63"]
+    N0 --> N3["src/cli.ts:123"]
 ```
 
 ## Entry points

@@ -30,6 +30,30 @@ flowchart TD
     N0["databend-common-functions"] --> N1["databend-functions-scalar-decimal"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+
+### Manifests that reference this package
+
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions/src/scalars/decimal`
+- [databend / databend-functions-scalar-arithmetic](96-databend-functions-scalar-arithmetic.md) · `dependencies` · `src/query/functions/src/scalars/decimal`
+- [databend / databend-functions-scalar-math](100-databend-functions-scalar-math.md) · `dependencies` · `src/query/functions/src/scalars/decimal`
+
+## Source coverage
+
+This directory contains 17 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/functions/src/scalars/decimal/src/arithmetic/kernel.rs` · 100 matches
+- `src/query/functions/src/scalars/decimal/src/arithmetic/row.rs` · 83 matches
+- `src/query/functions/src/scalars/decimal/src/decimal.rs` · 56 matches
+- `src/query/functions/src/scalars/decimal/src/arithmetic/plan.rs` · 50 matches
+
 ## Read the implementation
 
 Source `databend/src/query/functions/src/scalars/decimal/src/lib.rs:25`

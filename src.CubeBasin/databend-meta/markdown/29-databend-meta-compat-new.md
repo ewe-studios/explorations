@@ -22,6 +22,23 @@ flowchart TD
     N0["databend-meta-compat-new"] --> N1["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dependencies` · `../../../client/client`
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dependencies` · `../../../common/runtime-api`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `../../../server/types`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `../../../server/service`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/tests/raft-protocol-compat/bin-current/src/main.rs` · 71 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/tests/raft-protocol-compat/bin-current/Cargo.toml:1`

@@ -26,6 +26,15 @@ flowchart TD
     N0["@launch-kit/web"] --> N1["@neondatabase/serverless"]
 ```
 
+## Source coverage
+
+This directory contains 31 tracked paths outside nested package directories. The index found declarations in 17. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/web/src/auth/oidc.ts` · 27 matches
+- `apps/web/src/auth/session.ts` · 23 matches
+- `apps/web/src/ui/main.ts` · 17 matches
+- `apps/web/src/env.ts` · 16 matches
+
 ## Read the implementation
 
 Source `launch-kit/apps/web/src/app.ts:13`
@@ -64,4 +73,4 @@ Declared script names include `dev:api`, `dev:ui`, `typecheck`, `build`, `build:
 
 ## Continue
 
-[launch-kit](00-overview.md) · [Local index](README.md) · [Next chapter](02-launch-kit.md)
+[launch-kit](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

@@ -28,6 +28,26 @@ flowchart TD
     N0["databend-meta-client"] --> N1["databend-meta-version"] --> N2["semver"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dependencies` · `crates/common/version`
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dev-dependencies` · `crates/common/version`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/common/version`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dev-dependencies` · `crates/common/version`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 10. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/common/version/src/grpc_feat.rs` · 39 matches
+- `crates/common/version/src/feature_span.rs` · 30 matches
+- `crates/common/version/src/version.rs` · 20 matches
+- `crates/common/version/src/lib.rs` · 20 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/common/version/src/lib.rs:34`

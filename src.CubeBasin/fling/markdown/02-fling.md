@@ -26,6 +26,15 @@ flowchart TD
     N0["fling"] --> N1["Selected code"] --> N2["vitest.shared.ts"]
 ```
 
+## Source coverage
+
+This directory contains 77 tracked paths outside nested package directories. The index found declarations in 11. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/release.mjs` · 19 matches
+- `scripts/lib/docs-stale.mjs` · 11 matches
+- `scripts/docs-stale.mjs` · 7 matches
+- `scripts/check-names.mjs` · 7 matches
+
 ## Read the implementation
 
 Source `fling/vitest.shared.ts:6`

@@ -30,6 +30,29 @@ flowchart TD
     N0["databend-bendsave"] --> N1["databend-meta-cli-config"] --> N2["clap"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-config](51-databend-common-config.md) · `dependencies` · `src/query/config`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-tracing](29-databend-common-tracing.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-version](31-databend-common-version.md) · `dependencies` · `src/common/version`
+- [databend / databend-meta-ver](47-databend-meta-ver.md) · `dependencies` · `src/meta/ver`
+
+### Manifests that reference this package
+
+- [databend / databend-bendsave](06-databend-bendsave.md) · `dependencies` · `src/meta/cli-config`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/meta/cli-config`
+
+## Source coverage
+
+This directory contains 2 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/cli-config/src/lib.rs` · 128 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/cli-config/src/lib.rs:23`

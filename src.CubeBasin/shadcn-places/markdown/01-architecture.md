@@ -42,7 +42,9 @@ Test paths include `tests/api/install.test.ts`, `tests/api/service.test.ts`, `te
 
 ```mermaid
 flowchart TD
-    N0["Review shadcn-places"] --> N1["src/index.ts"] --> N2["src/index.ts"]
+    N0["Read source excerpts"] --> N1["src/index.ts:47"]
+    N0 --> N2["src/index.ts:159"]
+    N0 --> N3["src/index.ts:168"]
 ```
 
 ## Entry points

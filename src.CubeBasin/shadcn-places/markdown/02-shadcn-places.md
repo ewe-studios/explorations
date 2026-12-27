@@ -27,6 +27,23 @@ flowchart TD
     N0["shadcn-places-example"] --> N1["shadcn-places"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [shadcn-places / shadcn-places-example](03-shadcn-places-example.md) · `dependencies` · `link:shadcn-places`
+
+## Source coverage
+
+This directory contains 96 tracked paths outside nested package directories. The index found declarations in 52. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/web/places-picker.tsx` · 44 matches
+- `src/index.ts` · 34 matches
+- `src/web/places-coverage.tsx` · 26 matches
+- `scripts/places/diff.ts` · 24 matches
+
 ## Read the implementation
 
 Source `shadcn-places/src/index.ts:17`

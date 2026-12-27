@@ -30,6 +30,55 @@ flowchart TD
     N0["databend-bendsave"] --> N1["databend-common-storage"] --> N2["databend-common-ast"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-metrics](25-databend-common-metrics.md) · `dependencies` · `src/common/metrics`
+
+### Manifests that reference this package
+
+- [databend / databend-bendsave](06-databend-bendsave.md) · `dependencies` · `src/common/storage`
+- [databend / databend-binaries](07-databend-binaries.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-component](73-databend-common-component.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-config](51-databend-common-config.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-basic](77-databend-common-storages-basic.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-iceberg](80-databend-common-storages-iceberg.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-orc](82-databend-common-storages-orc.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-paimon](83-databend-common-storages-paimon.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-stream](86-databend-common-storages-stream.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/common/storage`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/common/storage`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/common/storage`
+- [databend / databend-meta-cli-config](37-databend-meta-cli-config.md) · `dependencies` · `src/common/storage`
+- [databend / databend-query-script-udf-support](61-databend-query-script-udf-support.md) · `dependencies` · `src/common/storage`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/storage`
+- [databend / databend-storages-common-cache](89-databend-storages-common-cache.md) · `dev-dependencies` · `src/common/storage`
+- [databend / databend-storages-common-session](93-databend-storages-common-session.md) · `dependencies` · `src/common/storage`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/common/storage`
+
+## Source coverage
+
+This directory contains 33 tracked paths outside nested package directories. The index found declarations in 32. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/storage/tests/it/adaptive_deleter.rs` · 91 matches
+- `src/common/storage/src/azblob_presign.rs` · 77 matches
+- `src/common/storage/src/operator.rs` · 69 matches
+- `src/common/storage/src/fault_injection_layer.rs` · 60 matches
+
 ## Read the implementation
 
 Source `databend/src/common/storage/src/lib.rs:39`

@@ -55,4 +55,4 @@ Source `bendsql/bindings/nodejs/npm/win32-x64-msvc/package.json:13`
 
 ## Continue
 
-[bendsql](00-overview.md) · [Local index](README.md) · [Next chapter](02-bendsql.md)
+[bendsql](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

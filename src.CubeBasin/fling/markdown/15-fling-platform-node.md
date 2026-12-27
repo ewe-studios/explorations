@@ -30,6 +30,31 @@ flowchart TD
     N0["@fling/platform-azure"] --> N1["@fling/platform-node"] --> N2["@electric-sql/pglite"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/api](04-fling-api.md) · `dependencies` · `workspace:*`
+- [fling / @fling/conformance](07-fling-conformance.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/platform-s3](16-fling-platform-s3.md) · `dependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [fling / @fling/platform-azure](12-fling-platform-azure.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-gcp](14-fling-platform-gcp.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 48 tracked paths outside nested package directories. The index found declarations in 18. The following files have the most matches. Counts include fields and test helpers.
+
+- `platforms/node/src/table/postgres.ts` · 46 matches
+- `platforms/node/src/host.ts` · 36 matches
+- `platforms/node/src/main.ts` · 27 matches
+- `platforms/node/src/mail/smtp.ts` · 24 matches
+
 ## Read the implementation
 
 Source `fling/platforms/node/src/main.ts:30`

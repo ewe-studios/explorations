@@ -28,6 +28,25 @@ flowchart TD
     N0["databend-binaries"] --> N1["databend-meta-ver"] --> N2["semver"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-binaries](07-databend-binaries.md) · `dependencies` · `src/meta/ver`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/meta/ver`
+- [databend / databend-meta-cli-config](37-databend-meta-cli-config.md) · `dependencies` · `src/meta/ver`
+
+## Source coverage
+
+This directory contains 17 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/ver/compat_docs/scripts/resolve_versions.py` · 17 matches
+- `src/meta/ver/compat_docs/scripts/format_raft_compat.py` · 12 matches
+- `src/meta/ver/compat_docs/scripts/find_compat.py` · 11 matches
+- `src/meta/ver/compat_docs/scripts/extract_from_git.py` · 10 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/ver/src/lib.rs:21`

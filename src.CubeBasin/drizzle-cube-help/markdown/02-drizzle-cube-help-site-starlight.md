@@ -26,6 +26,23 @@ flowchart TD
     N0["drizzle-cube-help-site-starlight"] --> N1["@astrojs/react"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.15.3`
+
+## Source coverage
+
+This directory contains 1628 tracked paths outside nested package directories. The index found declarations in 31. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/data/chartDemoData.ts` · 18 matches
+- `src/lib/llms.ts` · 8 matches
+- `scripts/sync-external-content.js` · 7 matches
+- `src/data/chartDemoRegistry.ts` · 6 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-help/src/worker.ts:5`
@@ -62,4 +79,4 @@ Declared script names include `dev`, `start`, `build`, `preview`, `deploy`, `dep
 
 ## Continue
 
-[drizzle-cube-help](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-cube-help](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

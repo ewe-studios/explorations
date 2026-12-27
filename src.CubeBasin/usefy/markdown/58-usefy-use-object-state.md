@@ -27,6 +27,23 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-object-state"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-object-state/src/useObjectState.test.ts` · 5 matches
+- `packages/hooks/use-object-state/src/types.ts` · 4 matches
+- `packages/hooks/use-object-state/src/useObjectState.ts` · 2 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-object-state/src/index.ts:1`

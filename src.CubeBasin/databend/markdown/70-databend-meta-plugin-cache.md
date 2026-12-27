@@ -30,6 +30,28 @@ flowchart TD
     N0["databend-common-management"] --> N1["databend-meta-plugin-cache"] --> N2["async-trait"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/meta/runtime`
+
+### Manifests that reference this package
+
+- [databend / databend-common-management](58-databend-common-management.md) · `dependencies` · `src/meta/plugins/cache`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/meta/plugins/cache`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 9. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/plugins/cache/tests/it/refused_watch.rs` · 27 matches
+- `src/meta/plugins/cache/src/meta_client_source.rs` · 12 matches
+- `src/meta/plugins/cache/src/cache.rs` · 9 matches
+- `src/meta/plugins/cache/tests/it/ready_reads.rs` · 8 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/plugins/cache/src/lib.rs:98`

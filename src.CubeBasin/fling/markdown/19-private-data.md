@@ -20,6 +20,20 @@ flowchart TD
     N0["private-data"] --> N1["Build inputs"] --> N2["package.json"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @nearform/fling](05-nearform-fling.md) · `devDependencies` · `^0.13.0`
+
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/site-servers/private-data/server.ts` · 6 matches
+
 ## Read the implementation
 
 Source `fling/examples/site-servers/private-data/package.json:1`

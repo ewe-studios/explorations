@@ -28,6 +28,22 @@ flowchart TD
     N0["vue-example"] --> N1["@git-diff-view/vue"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/vue](16-git-diff-view-vue.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 17 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `ui/vue-example/src/worker.ts` · 6 matches
+- `ui/vue-example/src/data.ts` · 6 matches
+- `ui/vue-example/src/App.vue` · 2 matches
+
 ## Read the implementation
 
 Source `git-diff-view/ui/vue-example/src/main.ts:1`

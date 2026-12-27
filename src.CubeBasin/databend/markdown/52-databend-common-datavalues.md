@@ -28,6 +28,24 @@ flowchart TD
     N0["databend-common-expression"] --> N1["databend-common-datavalues"] --> N2["enum-as-inner"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/datavalues`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/datavalues`
+
+## Source coverage
+
+This directory contains 24 tracked paths outside nested package directories. The index found declarations in 22. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/datavalues/src/types/data_type.rs` · 33 matches
+- `src/query/datavalues/src/types/type_id.rs` · 25 matches
+- `src/query/datavalues/src/types/type_interval.rs` · 20 matches
+- `src/query/datavalues/src/types/mod.rs` · 16 matches
+
 ## Read the implementation
 
 Source `databend/src/query/datavalues/src/lib.rs:20`

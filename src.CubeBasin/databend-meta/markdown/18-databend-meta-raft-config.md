@@ -30,6 +30,31 @@ flowchart TD
     N0["databend-meta"] --> N1["databend-meta-raft-config"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/server/raft-config`
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dependencies` · `crates/server/raft-config`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/server/raft-config`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/raft-config`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 12. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/raft-config/src/config.rs` · 58 matches
+- `crates/server/raft-config/tests/it/config.rs` · 24 matches
+- `crates/server/raft-config/src/snapshot_config.rs` · 17 matches
+- `crates/server/raft-config/src/data_version/mod.rs` · 16 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/raft-config/src/lib.rs:21`

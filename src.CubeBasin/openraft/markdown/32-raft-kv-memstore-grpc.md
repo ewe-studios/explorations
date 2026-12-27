@@ -24,6 +24,28 @@ flowchart TD
     N0["bench-grpc-groups"] --> N1["raft-kv-memstore-grpc"] --> N2["log-mem"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / log-mem](24-log-mem.md) · `dependencies` · `../log-mem`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+
+### Manifests that reference this package
+
+- [openraft / bench-grpc-groups](18-bench-grpc-groups.md) · `dependencies` · `../../examples/raft-kv-memstore-grpc`
+
+## Source coverage
+
+This directory contains 36 tracked paths outside nested package directories. The index found declarations in 33. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/raft-kv-memstore-grpc/src/network/mod.rs` · 24 matches
+- `examples/raft-kv-memstore-grpc/src/store/mod.rs` · 19 matches
+- `examples/raft-kv-memstore-grpc/tests/test_cluster.rs` · 18 matches
+- `examples/raft-kv-memstore-grpc/src/network/full_snapshot_test.rs` · 17 matches
+
 ## Read the implementation
 
 Source `openraft/examples/raft-kv-memstore-grpc/Cargo.toml:1`

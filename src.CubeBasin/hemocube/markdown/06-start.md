@@ -22,6 +22,13 @@ flowchart TD
     N0["start"] --> N1["hemocube"]
 ```
 
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/start/main.blood` · 3 matches
+- `examples/start/shop.sql` · 2 matches
+
 ## Read the implementation
 
 Source `hemocube/examples/start/package.blood:1`

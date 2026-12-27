@@ -94,7 +94,9 @@ Test paths include `benchmarks/compio-idle-spin/scripts/summarize_test.py`, `ben
 
 ```mermaid
 flowchart TD
-    N0["Review openraft"] --> N1["openraft/src/raft/mod.rs"] --> N2["openraft/src/raft/mod.rs"]
+    N0["Read source excerpts"] --> N1["openraft/src/raft/mod.rs:497"]
+    N0 --> N2["openraft/src/raft/mod.rs:536"]
+    N0 --> N3["openraft/src/raft/mod.rs:772"]
 ```
 
 ## Entry points

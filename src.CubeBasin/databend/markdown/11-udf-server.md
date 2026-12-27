@@ -20,6 +20,13 @@ flowchart TD
     N0["udf-server"] --> N1["databend-udf"]
 ```
 
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests/udf/udf_server.py` · 46 matches
+- `tests/udf/sandbox_udf.py` · 33 matches
+
 ## Read the implementation
 
 Source `databend/tests/udf/pyproject.toml:1`

@@ -20,6 +20,15 @@ flowchart TD
     N0["scripts"] --> N1["pyarrow"]
 ```
 
+## Source coverage
+
+This directory contains 17 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests/sqllogictests/scripts/gen_type_matrix.py` · 34 matches
+- `tests/sqllogictests/scripts/prepare_iceberg_decimal_data.py` · 19 matches
+- `tests/sqllogictests/scripts/gen_mutation_key_matrix.py` · 14 matches
+- `tests/sqllogictests/scripts/prepare_paimon_fs_data.py` · 12 matches
+
 ## Read the implementation
 
 Source `databend/tests/sqllogictests/scripts/pyproject.toml:1`

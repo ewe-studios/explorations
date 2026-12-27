@@ -28,6 +28,24 @@ flowchart TD
     N0["lastlight-evals"] --> N1["lastlight-code-facts"] --> N2["@ast-grep/lang-go"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [lastlight / lastlight-evals](04-lastlight-evals.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight](08-lastlight.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 102 tracked paths outside nested package directories. The index found declarations in 89. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/code-facts/src/site-review.ts` · 163 matches
+- `packages/code-facts/src/units.ts` · 160 matches
+- `packages/code-facts/src/syntactic.ts` · 117 matches
+- `packages/code-facts/src/tsgo-extractors.ts` · 99 matches
+
 ## Read the implementation
 
 Source `lastlight/packages/code-facts/src/cli.ts:18`

@@ -28,6 +28,23 @@ flowchart TD
     N0["@lastlight/dashboard"] --> N1["@fontsource-variable/inter"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [lastlight / agentic-pi](07-agentic-pi.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 136 tracked paths outside nested package directories. The index found declarations in 113. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/server/dashboard/src/api.ts` · 626 matches
+- `apps/server/dashboard/src/components/WorkflowList.tsx` · 64 matches
+- `apps/server/dashboard/src/components/board/stageDrop.ts` · 36 matches
+- `apps/server/dashboard/src/lib/session-auth.ts` · 35 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/server/dashboard/src/main.tsx:1`

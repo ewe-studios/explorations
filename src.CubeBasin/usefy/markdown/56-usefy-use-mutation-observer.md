@@ -27,6 +27,25 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-mutation-observer"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/spotlight-tour](15-usefy-spotlight-tour.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-mutation-observer/vitest.setup.ts` · 23 matches
+- `packages/hooks/use-mutation-observer/src/types.ts` · 20 matches
+- `packages/hooks/use-mutation-observer/src/utils.ts` · 5 matches
+- `packages/hooks/use-mutation-observer/src/useMutationObserver.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-mutation-observer/src/index.ts:1`

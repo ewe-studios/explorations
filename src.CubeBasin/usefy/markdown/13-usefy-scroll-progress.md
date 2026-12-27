@@ -30,6 +30,28 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/scroll-progress"] --> N2["@usefy/use-isomorphic-layout-effect"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-scroll-position](72-usefy-use-scroll-position.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-window-size](87-usefy-use-window-size.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/scroll-progress/src/ScrollProgress.tsx` · 19 matches
+- `packages/scroll-progress/src/ScrollProgress.test.tsx` · 6 matches
+
 ## Read the implementation
 
 Source `usefy/packages/scroll-progress/src/index.ts:1`

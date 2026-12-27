@@ -47,7 +47,9 @@ Test paths include `pkg/tests/file_tests.blood`, `pkg/tests/oracle.blood`, `pkg/
 
 ```mermaid
 flowchart TD
-    N0["Review hemocube"] --> N1["pkg/core/plan.blood"] --> N2["pkg/core/plan.blood"]
+    N0["Read source excerpts"] --> N1["pkg/core/plan.blood:48"]
+    N0 --> N2["pkg/core/plan.blood:122"]
+    N0 --> N3["pkg/core/plan.blood:134"]
 ```
 
 ## Entry points

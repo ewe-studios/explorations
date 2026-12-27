@@ -36,7 +36,9 @@ Test paths include `tests/__init__.py`, `tests/conftest.py`, `tests/data/2206.01
 
 ```mermaid
 flowchart TD
-    N0["Review databend-aiserver"] --> N1["databend_aiserver/server.py"] --> N2["databend_aiserver/server.py"]
+    N0["Read source excerpts"] --> N1["databend_aiserver/server.py:31"]
+    N0 --> N2["databend_aiserver/server.py:47"]
+    N0 --> N3["databend_aiserver/server.py:52"]
 ```
 
 ## Entry points

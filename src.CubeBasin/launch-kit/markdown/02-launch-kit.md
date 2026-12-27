@@ -26,6 +26,15 @@ flowchart TD
     N0["launch-kit"] --> N1["Selected code"] --> N2["dev.mjs"]
 ```
 
+## Source coverage
+
+This directory contains 60 tracked paths outside nested package directories. The index found declarations in 28. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/lib/bundle-lib.mjs` · 31 matches
+- `scripts/bundle.mjs` · 30 matches
+- `scripts/deployer.mjs` · 25 matches
+- `scripts/kit-check.mjs` · 18 matches
+
 ## Read the implementation
 
 Source `launch-kit/scripts/dev.mjs:16`

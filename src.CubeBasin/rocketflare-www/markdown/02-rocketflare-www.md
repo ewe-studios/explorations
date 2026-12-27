@@ -26,6 +26,15 @@ flowchart TD
     N0["rocketflare-www"] --> N1["@astrojs/sitemap"]
 ```
 
+## Source coverage
+
+This directory contains 311 tracked paths outside nested package directories. The index found declarations in 69. The following files have the most matches. Counts include fields and test helpers.
+
+- `worker-configuration.d.ts` · 3921 matches
+- `src/data/get-started.ts` · 63 matches
+- `src/data/plugins.ts` · 51 matches
+- `src/data/site.ts` · 49 matches
+
 ## Read the implementation
 
 Source `rocketflare-www/worker/index.ts:26`

@@ -26,6 +26,15 @@ flowchart TD
     N0["mailflare"] --> N1["@ai-sdk/anthropic"]
 ```
 
+## Source coverage
+
+This directory contains 2428 tracked paths outside nested package directories. The index found declarations in 1968. The following files have the most matches. Counts include fields and test helpers.
+
+- `cloudflare-env.d.ts` · 4085 matches
+- `src/app/(admin)/domains/types.d.ts` · 190 matches
+- `src/components/icons.tsx` · 187 matches
+- `src/components/agent/types.d.ts` · 147 matches
+
 ## Read the implementation
 
 Source `mailflare/worker.ts:3`

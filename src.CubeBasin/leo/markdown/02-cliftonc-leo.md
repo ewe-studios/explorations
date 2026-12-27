@@ -26,6 +26,15 @@ flowchart TD
     N0["@cliftonc/leo"] --> N1["chalk"]
 ```
 
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/cache.ts` · 19 matches
+- `src/analytics.ts` · 17 matches
+- `src/auth.ts` · 16 matches
+- `src/inspect.ts` · 14 matches
+
 ## Read the implementation
 
 Source `leo/src/cli.ts:3`
@@ -63,4 +72,4 @@ Declared script names include `build`, `prepublishOnly`, `dev`, `start`.
 
 ## Continue
 
-[leo](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[leo](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

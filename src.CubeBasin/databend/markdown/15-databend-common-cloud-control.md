@@ -30,6 +30,31 @@ flowchart TD
     N0["databend-query"] --> N1["databend-common-cloud-control"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/cloud_control`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/common/cloud_control`
+- [databend / databend-query-task-support](66-databend-query-task-support.md) · `dependencies` · `src/common/cloud_control`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/cloud_control`
+
+## Source coverage
+
+This directory contains 20 tracked paths outside nested package directories. The index found declarations in 19. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/cloud_control/src/task_utils.rs` · 53 matches
+- `src/common/cloud_control/src/notification_utils.rs` · 30 matches
+- `src/common/cloud_control/proto/task.proto` · 26 matches
+- `src/common/cloud_control/proto/notification.proto` · 19 matches
+
 ## Read the implementation
 
 Source `databend/src/common/cloud_control/src/lib.rs:15`

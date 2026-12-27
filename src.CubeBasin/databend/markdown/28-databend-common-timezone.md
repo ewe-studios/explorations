@@ -28,6 +28,26 @@ flowchart TD
     N0["databend-common-io"] --> N1["databend-common-timezone"] --> N2["chrono"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/timezone`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/common/timezone`
+- [databend / databend-common-io](23-databend-common-io.md) · `dependencies` · `src/common/timezone`
+- [databend / databend-functions-scalar-datetime](102-databend-functions-scalar-datetime.md) · `dependencies` · `src/common/timezone`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/timezone/src/lut.rs` · 42 matches
+- `src/common/timezone/src/civil.rs` · 25 matches
+- `src/common/timezone/src/resolve.rs` · 11 matches
+- `src/common/timezone/src/lib.rs` · 9 matches
+
 ## Read the implementation
 
 Source `databend/src/common/timezone/src/lib.rs:20`

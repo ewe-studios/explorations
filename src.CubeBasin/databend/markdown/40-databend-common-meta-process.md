@@ -30,6 +30,28 @@ flowchart TD
     N0["databend-common-meta-control"] --> N1["databend-common-meta-process"] --> N2["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dependencies` · `src/meta/api`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-proto-conv](41-databend-common-proto-conv.md) · `dependencies` · `src/meta/proto-conv`
+
+### Manifests that reference this package
+
+- [databend / databend-common-meta-control](38-databend-common-meta-control.md) · `dependencies` · `src/meta/process`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/process/src/filter_tenant.rs` · 94 matches
+- `src/meta/process/src/pb_value_decoder.rs` · 10 matches
+- `src/meta/process/src/lib.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/process/src/filter_tenant.rs:15`

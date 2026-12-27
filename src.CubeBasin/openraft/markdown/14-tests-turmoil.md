@@ -28,6 +28,26 @@ flowchart TD
     N0["tests-turmoil"] --> N1["openraft-membership"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-membership](05-openraft-membership.md) · `dependencies` · `../membership`
+- [openraft / openraft-rt-tokio](12-openraft-rt-tokio.md) · `dependencies` · `../rt-tokio`
+- [openraft / openraft-rt](13-openraft-rt.md) · `dependencies` · `../rt`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../openraft`
+
+## Source coverage
+
+This directory contains 39 tracked paths outside nested package directories. The index found declarations in 32. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests-turmoil/src/bin/fuzz.rs` · 199 matches
+- `tests-turmoil/src/store.rs` · 90 matches
+- `tests-turmoil/src/invariants/tests.rs` · 75 matches
+- `tests-turmoil/src/drift.rs` · 58 matches
+
 ## Read the implementation
 
 Source `openraft/tests-turmoil/src/lib.rs:20`

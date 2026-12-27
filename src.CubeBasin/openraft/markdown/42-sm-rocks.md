@@ -24,6 +24,32 @@ flowchart TD
     N0["raft-kv-rocksdb"] --> N1["sm-rocks"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / dir-transfer](22-dir-transfer.md) · `dev-dependencies` · `../dir-transfer`
+- [openraft / log-mem](24-log-mem.md) · `dev-dependencies` · `../log-mem`
+- [openraft / log-rocks](25-log-rocks.md) · `dev-dependencies` · `../log-rocks`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../types-kv`
+
+### Manifests that reference this package
+
+- [openraft / openraft-jepsen-app](44-openraft-jepsen-app.md) · `dependencies` · `../../examples/sm-rocks`
+- [openraft / raft-kv-rocksdb](39-raft-kv-rocksdb.md) · `dependencies` · `../sm-rocks`
+
+## Source coverage
+
+This directory contains 16 tracked paths outside nested package directories. The index found declarations in 13. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/sm-rocks/src/state_machine.rs` · 31 matches
+- `examples/sm-rocks/src/state_machine/state_machine_test.rs` · 28 matches
+- `examples/sm-rocks/src/state_machine/recovery_test.rs` · 21 matches
+- `examples/sm-rocks/src/state_machine/fault.rs` · 20 matches
+
 ## Read the implementation
 
 Source `openraft/examples/sm-rocks/Cargo.toml:1`

@@ -30,6 +30,27 @@ flowchart TD
     N0["databend-common-tracing"] --> N1["databend-common-meta-app-storage"] --> N2["databend-common-exception"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app-storage`
+- [databend / databend-common-tracing](29-databend-common-tracing.md) · `dependencies` · `src/meta/app-storage`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/app-storage/src/storage_params.rs` · 158 matches
+- `src/meta/app-storage/src/storage_params_test.rs` · 22 matches
+- `src/meta/app-storage/src/lib.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/app-storage/src/lib.rs:15`

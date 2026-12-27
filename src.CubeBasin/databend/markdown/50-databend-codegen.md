@@ -28,6 +28,23 @@ flowchart TD
     N0["databend-codegen"] --> N1["databend-common-expression"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/codegen/src/writes/arithmetics_type.rs` · 14 matches
+- `src/query/codegen/src/writes/mod.rs` · 2 matches
+- `src/query/codegen/src/writes/hilbert_lut.rs` · 2 matches
+- `src/query/codegen/src/lib.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend/src/query/codegen/src/writes/mod.rs:15`

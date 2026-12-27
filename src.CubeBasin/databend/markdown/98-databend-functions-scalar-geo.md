@@ -30,6 +30,29 @@ flowchart TD
     N0["databend-common-functions"] --> N1["databend-functions-scalar-geo"] --> N2["databend-common-exception"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-io](23-databend-common-io.md) · `dependencies` · `src/common/io`
+
+### Manifests that reference this package
+
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions/src/scalars/geographic`
+
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/functions/src/scalars/geographic/src/geo.rs` · 36 matches
+- `src/query/functions/src/scalars/geographic/src/register.rs` · 12 matches
+- `src/query/functions/src/scalars/geographic/src/lib.rs` · 5 matches
+- `src/query/functions/src/scalars/geographic/src/geometry.rs` · 4 matches
+
 ## Read the implementation
 
 Source `databend/src/query/functions/src/scalars/geographic/src/lib.rs:25`

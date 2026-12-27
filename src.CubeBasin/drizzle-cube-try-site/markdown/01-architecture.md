@@ -38,7 +38,9 @@ The inventory found no separate test path by naming convention. Check inline tes
 
 ```mermaid
 flowchart TD
-    N0["Review drizzle-cube-try-site"] --> N1["app.ts"] --> N2["app.ts"]
+    N0["Read source excerpts"] --> N1["app.ts:54"]
+    N0 --> N2["app.ts:77"]
+    N0 --> N3["app.ts:252"]
 ```
 
 ## Entry points

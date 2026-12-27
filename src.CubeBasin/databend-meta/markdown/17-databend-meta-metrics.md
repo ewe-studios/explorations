@@ -30,6 +30,28 @@ flowchart TD
     N0["databend-meta"] --> N1["databend-meta-metrics"] --> N2["databend-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-raft-log](19-databend-meta-raft-log.md) · `dependencies` · `crates/server/raft-log`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dependencies` · `crates/server/metrics`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/metrics`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/metrics/src/meta_metrics.rs` · 15 matches
+- `crates/server/metrics/src/registry.rs` · 2 matches
+- `crates/server/metrics/src/lib.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/metrics/src/lib.rs:19`

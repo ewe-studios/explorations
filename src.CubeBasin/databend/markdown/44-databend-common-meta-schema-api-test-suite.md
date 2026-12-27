@@ -28,6 +28,33 @@ flowchart TD
     N0["databend-common-meta-schema-api-test-suite"] --> N1["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dependencies` · `src/meta/api`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-proto-conv](41-databend-common-proto-conv.md) · `dependencies` · `src/meta/proto-conv`
+- [databend / databend-common-protos](42-databend-common-protos.md) · `dependencies` · `src/meta/protos`
+
+### Manifests that reference this package
+
+- [databend / databend-common-meta-schema-api-tests](45-databend-common-meta-schema-api-tests.md) · `dev-dependencies` · `src/meta/schema-api-test-suite`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/schema-api-test-suite/src/schema_api_test_suite.rs` · 98 matches
+- `src/meta/schema-api-test-suite/src/db_table_harness.rs` · 29 matches
+- `src/meta/schema-api-test-suite/src/support.rs` · 9 matches
+- `src/meta/schema-api-test-suite/src/lib.rs` · 5 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/schema-api-test-suite/src/lib.rs:21`

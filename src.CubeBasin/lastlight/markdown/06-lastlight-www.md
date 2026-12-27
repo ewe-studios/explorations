@@ -26,6 +26,15 @@ flowchart TD
     N0["lastlight-www"] --> N1["@astrojs/sitemap"]
 ```
 
+## Source coverage
+
+This directory contains 126 tracked paths outside nested package directories. The index found declarations in 19. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/www/src/data/community-workflows.ts` · 11 matches
+- `apps/www/scripts/sync-releases.mjs` · 11 matches
+- `apps/www/src/data/evals-nav.ts` · 8 matches
+- `apps/www/src/data/docs-nav.ts` · 8 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/www/astro.config.mjs:2`

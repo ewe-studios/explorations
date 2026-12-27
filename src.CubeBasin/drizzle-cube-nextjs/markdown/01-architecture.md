@@ -39,7 +39,9 @@ The inventory found no separate test path by naming convention. Check inline tes
 
 ```mermaid
 flowchart TD
-    N0["Review drizzle-cube-nextjs"] --> N1["app/api/cubejs-api/v1/ ...path /route.ts"] --> N2["app/api/cubejs-api/v1/ ...path /route.ts"]
+    N0["Read source excerpts"] --> N1["app/api/cubejs-api/v1/[...path]/route.ts:13"]
+    N0 --> N2["app/api/cubejs-api/v1/[...path]/route.ts:21"]
+    N0 --> N3["app/api/cubejs-api/v1/[...path]/route.ts:36"]
 ```
 
 ## Entry points

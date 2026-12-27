@@ -30,6 +30,34 @@ flowchart TD
     N0["databend-common-meta-api"] --> N1["databend-common-proto-conv"] --> N2["chrono"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-io](23-databend-common-io.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-protos](42-databend-common-protos.md) · `dependencies` · `src/meta/protos`
+
+### Manifests that reference this package
+
+- [databend / databend-common-management](58-databend-common-management.md) · `dependencies` · `src/meta/proto-conv`
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dependencies` · `src/meta/proto-conv`
+- [databend / databend-common-meta-control](38-databend-common-meta-control.md) · `dev-dependencies` · `src/meta/proto-conv`
+- [databend / databend-common-meta-process](40-databend-common-meta-process.md) · `dependencies` · `src/meta/proto-conv`
+- [databend / databend-common-meta-schema-api-test-suite](44-databend-common-meta-schema-api-test-suite.md) · `dependencies` · `src/meta/proto-conv`
+
+## Source coverage
+
+This directory contains 216 tracked paths outside nested package directories. The index found declarations in 215. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/proto-conv/tests/it/main.rs` · 172 matches
+- `src/meta/proto-conv/src/impls/config.rs` · 60 matches
+- `src/meta/proto-conv/src/impls/file_format.rs` · 58 matches
+- `src/meta/proto-conv/src/impls/schema.rs` · 52 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/proto-conv/src/lib.rs:62`

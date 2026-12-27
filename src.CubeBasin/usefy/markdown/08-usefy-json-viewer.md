@@ -30,6 +30,37 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/json-viewer"] --> N2["@usefy/use-controllable-state"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-controllable-state](20-usefy-use-controllable-state.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-copy-to-clipboard](22-usefy-use-copy-to-clipboard.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-debounce-callback](25-usefy-use-debounce-callback.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-event-callback](29-usefy-use-event-callback.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-event-listener](30-usefy-use-event-listener.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-merged-refs](54-usefy-use-merged-refs.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-on-click-outside](59-usefy-use-on-click-outside.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-raf-state](67-usefy-use-raf-state.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-resize-observer](69-usefy-use-resize-observer.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 43 tracked paths outside nested package directories. The index found declarations in 29. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/json-viewer/src/types.ts` · 67 matches
+- `packages/json-viewer/src/model/order.ts` · 43 matches
+- `packages/json-viewer/src/useRowWindow.ts` · 39 matches
+- `packages/json-viewer/src/JsonViewer.tsx` · 37 matches
+
 ## Read the implementation
 
 Source `usefy/packages/json-viewer/src/index.ts:10`

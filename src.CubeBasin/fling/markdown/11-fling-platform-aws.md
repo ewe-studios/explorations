@@ -28,6 +28,26 @@ flowchart TD
     N0["@fling/platform-aws"] --> N1["@aws-crypto/sha256-js"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/api](04-fling-api.md) · `dependencies` · `workspace:*`
+- [fling / @fling/conformance](07-fling-conformance.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/platform-s3](16-fling-platform-s3.md) · `dependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 57 tracked paths outside nested package directories. The index found declarations in 31. The following files have the most matches. Counts include fields and test helpers.
+
+- `platforms/aws/src/servers/site-servers.ts` · 66 matches
+- `platforms/aws/src/servers/web-functions.ts` · 64 matches
+- `platforms/aws/tests/fake-web-functions.ts` · 62 matches
+- `platforms/aws/scripts/migrate-rehearse.ts` · 34 matches
+
 ## Read the implementation
 
 Source `fling/platforms/aws/src/servers/index.ts:14`

@@ -26,6 +26,15 @@ flowchart TD
     N0["databend"] --> N1["Selected code"] --> N2["compat.py"]
 ```
 
+## Source coverage
+
+This directory contains 1018 tracked paths outside nested package directories. The index found declarations in 199. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/benchmark/analyze_histogram_bench.py` · 76 matches
+- `scripts/benchmark/meta/cluster.py` · 48 matches
+- `tests/metactl/subcommands/cmd_secured_consumers.py` · 43 matches
+- `tests/fuzz/tlp.py` · 34 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/compat.py:1`

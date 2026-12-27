@@ -22,6 +22,23 @@ flowchart TD
     N0["databend-sqllogictests"] --> N1["async-trait"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+## Source coverage
+
+This directory contains 1432 tracked paths outside nested package directories. The index found declarations in 17. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests/sqllogictests/src/report.rs` · 31 matches
+- `tests/sqllogictests/src/util.rs` · 29 matches
+- `tests/sqllogictests/src/schedule.rs` · 27 matches
+- `tests/sqllogictests/src/main.rs` · 27 matches
+
 ## Read the implementation
 
 Source `databend/tests/sqllogictests/Cargo.toml:1`

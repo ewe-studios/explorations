@@ -30,6 +30,29 @@ flowchart TD
     N0["lastlight-evals"] --> N1["lastlight-shared"] --> N2["@clack/prompts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [lastlight / lastlight-workflow-engine](11-lastlight-workflow-engine.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [lastlight / lastlight-core](05-lastlight-core.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-evals](04-lastlight-evals.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight](08-lastlight.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 22 tracked paths outside nested package directories. The index found declarations in 17. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/shared/src/test-support/fake-github.ts` · 214 matches
+- `packages/shared/src/repo-config-schema.ts` · 115 matches
+- `packages/shared/src/pi-config.ts` · 110 matches
+- `packages/shared/src/config-types.ts` · 101 matches
+
 ## Read the implementation
 
 Source `lastlight/packages/shared/src/index.ts:16`

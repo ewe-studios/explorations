@@ -30,6 +30,31 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/confetti"] --> N2["@usefy/use-isomorphic-layout-effect"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-latest](46-usefy-use-latest.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-page-visibility](60-usefy-use-page-visibility.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-reduced-motion](68-usefy-use-reduced-motion.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 37 tracked paths outside nested package directories. The index found declarations in 24. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/confetti/src/types.ts` · 94 matches
+- `packages/confetti/src/engine/createEngine.test.ts` · 27 matches
+- `packages/confetti/src/presets.ts` · 26 matches
+- `packages/confetti/src/singleton.test.ts` · 21 matches
+
 ## Read the implementation
 
 Source `usefy/packages/confetti/src/index.ts:17`

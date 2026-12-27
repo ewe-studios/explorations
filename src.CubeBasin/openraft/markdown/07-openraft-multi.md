@@ -30,6 +30,30 @@ flowchart TD
     N0["bench-grpc-groups"] --> N1["openraft-multi"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-memstore](46-openraft-memstore.md) · `dev-dependencies` · `../stores/memstore`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../openraft`
+
+### Manifests that reference this package
+
+- [openraft / bench-grpc-groups](18-bench-grpc-groups.md) · `dependencies` · `../../multiraft`
+- [openraft / bench-idle-groups](19-bench-idle-groups.md) · `dependencies` · `../../multiraft`
+- [openraft / multi-raft-kv](27-multi-raft-kv.md) · `dependencies` · `../../multiraft`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `multiraft/src/network.rs` · 27 matches
+- `multiraft/tests/groups/local_members.rs` · 9 matches
+- `multiraft/tests/groups/t50_blocked_state_machine.rs` · 6 matches
+- `multiraft/tests/groups/main.rs` · 6 matches
+
 ## Read the implementation
 
 Source `openraft/multiraft/src/lib.rs:1`

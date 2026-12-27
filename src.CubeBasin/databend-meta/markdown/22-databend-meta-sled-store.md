@@ -30,6 +30,28 @@ flowchart TD
     N0["databend-meta"] --> N1["databend-meta-sled-store"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-storage-types](26-databend-meta-storage-types.md) · `dependencies` · `crates/server/storage-types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/server/sled-store`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/sled-store`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/sled-store/src/sled_tree.rs` · 14 matches
+- `crates/server/sled-store/src/sled_serde.rs` · 13 matches
+- `crates/server/sled-store/src/db.rs` · 10 matches
+- `crates/server/sled-store/src/sled_key_space.rs` · 8 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/sled-store/src/lib.rs:20`

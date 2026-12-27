@@ -26,6 +26,15 @@ flowchart TD
     N0["@mailflare/plugin-sdk"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Source coverage
+
+This directory contains 313 tracked paths outside nested package directories. The index found declarations in 13. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/plugins/sdk/types.d.ts` · 177 matches
+- `src/plugins/sdk/mail-types.d.ts` · 63 matches
+- `src/plugins/sdk/video-types.d.ts` · 22 matches
+- `src/plugins/sdk/ui-types.d.ts` · 22 matches
+
 ## Read the implementation
 
 Source `mailflare/src/plugins/sdk/index.ts:2`
@@ -61,4 +70,4 @@ export type * from "../../lib/aws/aws-types";
 
 ## Continue
 
-[mailflare](00-overview.md) · [Local index](README.md) · [Next chapter](02-mailflare.md)
+[mailflare](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

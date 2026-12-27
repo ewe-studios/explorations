@@ -30,6 +30,40 @@ flowchart TD
     N0["databend-meta-binaries"] --> N1["databend-common-meta-store"] --> N2["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-tracing](29-databend-common-tracing.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-meta-plugin-semaphore](71-databend-meta-plugin-semaphore.md) · `dependencies` · `src/meta/plugins/semaphore`
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/meta/runtime`
+
+### Manifests that reference this package
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/meta/store`
+- [databend / databend-common-management](58-databend-common-management.md) · `dependencies` · `src/meta/store`
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dev-dependencies` · `src/meta/store`
+- [databend / databend-common-meta-schema-api-tests](45-databend-common-meta-schema-api-tests.md) · `dev-dependencies` · `src/meta/store`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/meta/store`
+- [databend / databend-common-storages-basic](77-databend-common-storages-basic.md) · `dependencies` · `src/meta/store`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/meta/store`
+- [databend / databend-enterprise-features](54-databend-enterprise-features.md) · `dependencies` · `src/meta/store`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/meta/store`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/meta/store`
+- [databend / databend-meta-kv-tests](39-databend-meta-kv-tests.md) · `dev-dependencies` · `src/meta/store`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/meta/store`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/store/src/lib.rs` · 24 matches
+- `src/meta/store/src/local.rs` · 21 matches
+- `src/meta/store/tests/it/kv_api.rs` · 5 matches
+- `src/meta/store/tests/it/main.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/store/src/lib.rs:19`

@@ -24,6 +24,12 @@ flowchart TD
     N0["rfspike-db"] --> N1["postgres"]
 ```
 
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `spikes/s3-neon-hyperdrive/worker/index.js` · 1 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/spikes/s3-neon-hyperdrive/worker/index.js:1`

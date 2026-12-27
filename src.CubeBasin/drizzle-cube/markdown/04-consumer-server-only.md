@@ -24,6 +24,13 @@ flowchart TD
     N0["consumer-server-only"] --> N1["drizzle-orm"]
 ```
 
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `consumers/server-only/check.mjs` · 5 matches
+- `consumers/server-only/entry.mjs` · 2 matches
+
 ## Read the implementation
 
 Source `drizzle-cube/consumers/server-only/check.mjs:3`

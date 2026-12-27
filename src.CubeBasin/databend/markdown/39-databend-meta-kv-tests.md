@@ -20,6 +20,23 @@ flowchart TD
     N0["databend-meta-kv-tests"] --> N1["Build inputs"] --> N2["Cargo.toml"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-meta-api](33-databend-common-meta-api.md) · `dev-dependencies` · `src/meta/api`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dev-dependencies` · `src/meta/app`
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dev-dependencies` · `src/meta/store`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/kv-tests/tests/it/test_compress.rs` · 3 matches
+- `src/meta/kv-tests/tests/it/main.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/kv-tests/Cargo.toml:1`

@@ -36,7 +36,9 @@ Test paths include `test/aggregates.test.ts`, `test/client.test.ts`, `test/colum
 
 ```mermaid
 flowchart TD
-    N0["Review drizzle-snowflake"] --> N1["src/client.ts"] --> N2["src/client.ts"]
+    N0["Read source excerpts"] --> N1["src/client.ts:22"]
+    N0 --> N2["src/client.ts:59"]
+    N0 --> N3["src/client.ts:141"]
 ```
 
 ## Entry points

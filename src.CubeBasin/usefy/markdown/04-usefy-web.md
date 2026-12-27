@@ -28,6 +28,41 @@ flowchart TD
     N0["@usefy/web"] --> N1["@usefy/confetti"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/confetti](05-usefy-confetti.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/diff-viewer](06-usefy-diff-viewer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/json-viewer](08-usefy-json-viewer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/memory-monitor](09-usefy-memory-monitor.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/network-indicator](10-usefy-network-indicator.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/qr-code](11-usefy-qr-code.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/qr-scanner](12-usefy-qr-scanner.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/scroll-progress](13-usefy-scroll-progress.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/signature-pad](14-usefy-signature-pad.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/spotlight-tour](15-usefy-spotlight-tour.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-copy-to-clipboard](22-usefy-use-copy-to-clipboard.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-dark-mode](24-usefy-use-dark-mode.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-hover](36-usefy-use-hover.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-intersection-observer](40-usefy-use-intersection-observer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-interval](41-usefy-use-interval.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-merged-refs](54-usefy-use-merged-refs.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-reduced-motion](68-usefy-use-reduced-motion.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-toggle](83-usefy-use-toggle.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/virtual-keyboard](16-usefy-virtual-keyboard.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 69 tracked paths outside nested package directories. The index found declarations in 58. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/web/src/data/types.ts` · 22 matches
+- `apps/web/scripts/build-registry.mjs` · 20 matches
+- `apps/web/src/components/product/product-card.tsx` · 16 matches
+- `apps/web/src/components/hero/hero-switcher.tsx` · 14 matches
+
 ## Read the implementation
 
 Source `usefy/apps/web/next.config.mjs:2`

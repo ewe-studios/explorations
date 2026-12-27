@@ -62,6 +62,8 @@ flowchart TD
     N0["Eligible identities"] --> N1["Ordered checkout"] --> N2["Paid within window"] --> N3["Conversion rate"]
 ```
 
+The local 0.10.1 compiler emitted a conditional count, a separate sum and a separate average for the three measures in one load. Only the count contained the Purchase Completed condition. The average expression used a zero fallback. For the sample, the three numeric entries give an average of 40. Show the number of qualifying values beside an average to distinguish a measured zero from no observations.
+
 **Key insight.** Counting distinct identifiers repairs only a count. It leaves a duplicated sum unchanged. A distinct sum also loses separate payments of equal value. Produce one authoritative row per payment transition and then sum it.
 
 ## Proposed event contract

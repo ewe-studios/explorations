@@ -26,6 +26,22 @@ flowchart TD
     N0["databend-common-building"] --> N1["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-common-version](31-databend-common-version.md) · `build-dependencies` · `src/common/building`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/building/src/lib.rs` · 19 matches
+- `src/common/building/src/license.rs` · 18 matches
+- `src/common/building/src/git.rs` · 5 matches
+
 ## Read the implementation
 
 Source `databend/src/common/building/src/lib.rs:18`

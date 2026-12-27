@@ -30,6 +30,27 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-raf-state"] --> N2["@usefy/use-unmount"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-unmount](84-usefy-use-unmount.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/json-viewer](08-usefy-json-viewer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-raf-state/src/useRafState.test.ts` · 6 matches
+- `packages/hooks/use-raf-state/src/useRafState.ts` · 3 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-raf-state/tsup.config.ts:1`

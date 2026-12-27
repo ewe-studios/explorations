@@ -42,7 +42,9 @@ Test paths include `tests/CLAUDE.md`, `tests/connection-masking.test.ts`, `tests
 
 ```mermaid
 flowchart TD
-    N0["Review drizby"] --> N1["app.ts"] --> N2["app.ts"]
+    N0["Read source excerpts"] --> N1["app.ts:230"]
+    N0 --> N2["app.ts:279"]
+    N0 --> N3["app.ts:314"]
 ```
 
 ## Entry points

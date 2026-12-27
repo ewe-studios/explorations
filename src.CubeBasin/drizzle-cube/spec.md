@@ -33,6 +33,8 @@ markdown/
     08-consumer-vite-runtime.md
     09-consumer-webpack-full-peers.md
     10-consumer-webpack-minimal.md
+    11-plan.md
+    12-cache.md
     README.md
 html/
     index.html
@@ -55,10 +57,30 @@ html/
 | Publish | [08-consumer-vite-runtime.md](markdown/08-consumer-vite-runtime.md) | DONE |
 | Publish | [09-consumer-webpack-full-peers.md](markdown/09-consumer-webpack-full-peers.md) | DONE |
 | Publish | [10-consumer-webpack-minimal.md](markdown/10-consumer-webpack-minimal.md) | DONE |
+| Publish | [11-plan.md](markdown/11-plan.md) | DONE |
+| Publish | [12-cache.md](markdown/12-cache.md) | DONE |
 | Publish | [README.md](markdown/README.md) | DONE |
 
 ## Review and resume
 
 Run `python3 build.py` from `src.CubeBasin` with Python 3.11 or later. The parent repository supplies the converter and theme. Diagrams load Mermaid from a content delivery network.
 
-Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Verify source names, values and flow before expanding coverage. Publication status tracks generated pages only. The package references sample declarations. Exhaustive private function, failure path and field review remains open. Resume at the pinned source lines. Recheck the related consumer after version changes.
+Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Publication status records rendered pages.
+
+## Source review
+
+The size check reports 13/25 numbered chapters and 3369/50000 words outside fenced blocks against the source-size targets. The count includes tables and link text. It is an upper estimate of explanatory prose.
+
+The audit matched 9 package or workspace pages to the pinned tree. It checked 60 excerpts from this repository across the library, including any quoted in the product guide. Open the source search from the HTML edition to find a file by path or a declaration by name.
+
+| Index result | Files |
+|---|---|
+| Parsed syntax | 1246 |
+| Partial syntax | 22 |
+| Pattern matches | 21 |
+| Path only | 154 |
+| Total | 1443 |
+
+The index contains 13956 declaration matches. A declaration can appear more than once. Compare partial matches and pattern matches with the original files before relying on them. Path-only entries have no extracted declarations.
+
+The [audit procedure](../README.md) checks package inventory, selected spellings, quoted source and tracked counts. The remaining review covers unquoted defaults, execution branches, omissions in declarations and independent reading of each chapter. Publication alone does not certify those checks.

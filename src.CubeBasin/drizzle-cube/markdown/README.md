@@ -9,6 +9,11 @@ Drizzle Cube translates business names into database operations. The host suppli
 - [Start here — How a named measure becomes a query](00-overview.md)
 - [Source map and tests](01-architecture.md)
 
+## Walkthroughs
+
+- [When can two facts share a result?](11-plan.md)
+- [What makes an answer reusable?](12-cache.md)
+
 ## Packages and workspaces
 
 - [drizzle-cube](02-drizzle-cube.md) — `package.json`

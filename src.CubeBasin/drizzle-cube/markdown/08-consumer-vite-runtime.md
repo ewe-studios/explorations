@@ -26,6 +26,14 @@ flowchart TD
     N0["consumer-vite-runtime"] --> N1["react"]
 ```
 
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `consumers/vite-runtime/check.mjs` · 12 matches
+- `consumers/vite-runtime/src/Dashboard.tsx` · 4 matches
+- `consumers/vite-runtime/src/main.tsx` · 1 matches
+
 ## Read the implementation
 
 Source `drizzle-cube/consumers/vite-runtime/src/main.tsx:2`

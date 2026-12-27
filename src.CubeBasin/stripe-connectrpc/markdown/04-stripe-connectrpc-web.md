@@ -26,6 +26,15 @@ flowchart TD
     N0["stripe-connectrpc-web"] --> N1["@joeblew999/kumo-connectrpc-kit"]
 ```
 
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `service/web/gen/stripe/v1/checkout_pb.ts` · 13 matches
+- `service/web/src/client.ts` · 6 matches
+- `service/web/src/main.tsx` · 2 matches
+- `service/web/src/LoginCard.tsx` · 2 matches
+
 ## Read the implementation
 
 Source `stripe-connectrpc/service/web/src/main.tsx:1`

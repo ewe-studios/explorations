@@ -28,6 +28,20 @@ flowchart TD
     N0["openraft-metrics-otel"] --> N1["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../openraft`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `metrics-otel/src/lib.rs` · 33 matches
+
 ## Read the implementation
 
 Source `openraft/metrics-otel/src/lib.rs:94`

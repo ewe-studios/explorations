@@ -30,6 +30,28 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/network-indicator"] --> N2["@usefy/use-event-callback"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-event-callback](29-usefy-use-event-callback.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-network-state](57-usefy-use-network-state.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-timeout](81-usefy-use-timeout.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/network-indicator/src/NetworkIndicator.tsx` · 20 matches
+- `packages/network-indicator/src/NetworkIndicator.test.tsx` · 4 matches
+
 ## Read the implementation
 
 Source `usefy/packages/network-indicator/src/index.ts:1`

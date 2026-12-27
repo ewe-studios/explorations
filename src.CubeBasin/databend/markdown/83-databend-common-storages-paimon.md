@@ -30,6 +30,38 @@ flowchart TD
     N0["databend-query"] --> N1["databend-common-storages-paimon"] --> N2["arrow-array"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/query/pipeline/transforms`
+- [databend / databend-common-pipeline](59-databend-common-pipeline.md) · `dependencies` · `src/query/pipeline`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/query/users`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-common-storages-factory](78-databend-common-storages-factory.md) · `dependencies` · `src/query/storages/paimon`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storages/paimon`
+
+## Source coverage
+
+This directory contains 40 tracked paths outside nested package directories. The index found declarations in 39. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/paimon/src/catalog.rs` · 66 matches
+- `src/query/storages/paimon/src/system/mod.rs` · 49 matches
+- `src/query/storages/paimon/src/table.rs` · 44 matches
+- `src/query/storages/paimon/src/system/table.rs` · 32 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/paimon/src/lib.rs:15`

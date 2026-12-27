@@ -25,6 +25,9 @@ markdown/
     00-overview.md
     01-architecture.md
     02-basin-cube.md
+    03-request.md
+    04-fixtures.md
+    05-deployment.md
     README.md
 html/
     index.html
@@ -39,10 +42,31 @@ html/
 | Publish | [00-overview.md](markdown/00-overview.md) | DONE |
 | Publish | [01-architecture.md](markdown/01-architecture.md) | DONE |
 | Publish | [02-basin-cube.md](markdown/02-basin-cube.md) | DONE |
+| Publish | [03-request.md](markdown/03-request.md) | DONE |
+| Publish | [04-fixtures.md](markdown/04-fixtures.md) | DONE |
+| Publish | [05-deployment.md](markdown/05-deployment.md) | DONE |
 | Publish | [README.md](markdown/README.md) | DONE |
 
 ## Review and resume
 
 Run `python3 build.py` from `src.CubeBasin` with Python 3.11 or later. The parent repository supplies the converter and theme. Diagrams load Mermaid from a content delivery network.
 
-Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Verify source names, values and flow before expanding coverage. Publication status tracks generated pages only. The package references sample declarations. Exhaustive private function, failure path and field review remains open. Resume at the pinned source lines. Recheck the related consumer after version changes.
+Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Publication status records rendered pages.
+
+## Source review
+
+The size check reports 6/6 numbered chapters and 3830/5000 words outside fenced blocks against the source-size targets. The count includes tables and link text. It is an upper estimate of explanatory prose.
+
+The audit matched 1 package or workspace pages to the pinned tree. It checked 53 excerpts from this repository across the library, including any quoted in the product guide. Open the source search from the HTML edition to find a file by path or a declaration by name.
+
+| Index result | Files |
+|---|---|
+| Parsed syntax | 9 |
+| Partial syntax | 0 |
+| Pattern matches | 5 |
+| Path only | 53 |
+| Total | 67 |
+
+The index contains 62 declaration matches. A declaration can appear more than once. Compare partial matches and pattern matches with the original files before relying on them. Path-only entries have no extracted declarations.
+
+The [audit procedure](../README.md) checks package inventory, selected spellings, quoted source and tracked counts. The remaining review covers unquoted defaults, execution branches, omissions in declarations and independent reading of each chapter. Publication alone does not certify those checks.

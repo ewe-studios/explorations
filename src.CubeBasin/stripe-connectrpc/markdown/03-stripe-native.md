@@ -28,6 +28,21 @@ flowchart TD
     N0["stripe-native"] --> N1["stripe-connectrpc"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [stripe-connectrpc / stripe-connectrpc](06-stripe-connectrpc.md) · `dependencies` · `../crates/connectrpc`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `service/native/src/sigma.rs` · 11 matches
+- `service/native/src/main.rs` · 4 matches
+
 ## Read the implementation
 
 Source `stripe-connectrpc/service/native/src/main.rs:9`

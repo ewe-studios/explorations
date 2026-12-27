@@ -28,6 +28,23 @@ flowchart TD
     N0["@launch/cli"] --> N1["@launch/shared"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [rocketflare-launch / @launch/shared](06-launch-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 114 tracked paths outside nested package directories. The index found declarations in 105. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/cli/src/commands/api.ts` · 103 matches
+- `apps/cli/src/config.ts` · 56 matches
+- `apps/cli/src/commands/sessions-debug.ts` · 55 matches
+- `apps/cli/src/commands/agents.ts` · 53 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/apps/cli/src/cli.ts:8`

@@ -22,6 +22,24 @@ flowchart TD
     N0["raft-kv-rkyv"] --> N1["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../../openraft`
+
+## Source coverage
+
+This directory contains 18 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/raft-kv-rkyv/src/main.rs` · 23 matches
+- `examples/raft-kv-rkyv/src/log_store.rs` · 19 matches
+- `examples/raft-kv-rkyv/src/cluster.rs` · 18 matches
+- `examples/raft-kv-rkyv/src/state_machine.rs` · 14 matches
+
 ## Read the implementation
 
 Source `openraft/examples/raft-kv-rkyv/Cargo.toml:1`

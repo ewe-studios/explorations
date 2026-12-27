@@ -26,6 +26,15 @@ flowchart TD
     N0["@cliftonc/finius"] --> N1["@clack/prompts"]
 ```
 
+## Source coverage
+
+This directory contains 165 tracked paths outside nested package directories. The index found declarations in 125. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/server/types.ts` · 105 matches
+- `src/shared/api-types.ts` · 97 matches
+- `src/server/otel.ts` · 68 matches
+- `src/server/storage/adapter.ts` · 66 matches
+
 ## Read the implementation
 
 Source `finius/src/cli/index.ts:2`
@@ -65,4 +74,4 @@ Declared script names include `dev`, `dev:server`, `dev:client`, `build`, `copy:
 
 ## Continue
 
-[finius](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[finius](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

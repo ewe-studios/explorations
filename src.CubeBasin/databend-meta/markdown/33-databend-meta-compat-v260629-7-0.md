@@ -22,6 +22,12 @@ flowchart TD
     N0["databend-meta-compat-v260629-7-0"] --> N1["anyhow"]
 ```
 
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/tests/raft-protocol-compat/bin-v260629.7.0/src/main.rs` · 68 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/tests/raft-protocol-compat/bin-v260629.7.0/Cargo.toml:1`
@@ -59,4 +65,4 @@ Start with `crates/tests/raft-protocol-compat/bin-v260629.7.0/Cargo.lock`, `crat
 
 ## Continue
 
-[databend-meta](00-overview.md) · [Local index](README.md) · [Next chapter](02-databend-meta.md)
+[databend-meta](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

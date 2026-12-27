@@ -30,6 +30,33 @@ flowchart TD
     N0["databend-meta-leveled-store"] --> N1["databend-meta-snapshot-db"] --> N2["bincode"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-storage-types](26-databend-meta-storage-types.md) · `dependencies` · `crates/server/storage-types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dev-dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-leveled-store](16-databend-meta-leveled-store.md) · `dependencies` · `crates/server/snapshot-db`
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/server/snapshot-db`
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dependencies` · `crates/server/snapshot-db`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/server/snapshot-db`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/snapshot-db`
+
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 11. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/snapshot-db/src/lib.rs` · 42 matches
+- `crates/server/snapshot-db/src/rotbl_codec.rs` · 7 matches
+- `crates/server/snapshot-db/src/map_api.rs` · 7 matches
+- `crates/server/snapshot-db/src/key_spaces_impl.rs` · 7 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/snapshot-db/src/lib.rs:17`

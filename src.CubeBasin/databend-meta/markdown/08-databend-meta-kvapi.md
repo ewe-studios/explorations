@@ -30,6 +30,30 @@ flowchart TD
     N0["databend-meta-client"] --> N1["databend-meta-kvapi"] --> N2["async-trait"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-client-types](09-databend-meta-client-types.md) · `dependencies` · `crates/client/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dependencies` · `crates/client/kvapi`
+- [databend-meta / databend-meta-kvapi-test-suite](06-databend-meta-kvapi-test-suite.md) · `dependencies` · `crates/client/kvapi`
+- [databend-meta / databend-meta-kvapi-tests](07-databend-meta-kvapi-tests.md) · `dev-dependencies` · `crates/client/kvapi`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dev-dependencies` · `crates/client/kvapi`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 11. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/client/kvapi/src/pair.rs` · 23 matches
+- `crates/client/kvapi/src/message.rs` · 15 matches
+- `crates/client/kvapi/src/api.rs` · 15 matches
+- `crates/client/kvapi/src/lib.rs` · 10 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/client/kvapi/src/lib.rs:17`

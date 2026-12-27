@@ -26,6 +26,14 @@ flowchart TD
     N0["daterange"] --> N1["Selected code"] --> N2["lint.mjs"]
 ```
 
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/evals/datasets/code-fix/repos/codefix__date-range-off-by-one/src/date-range.ts` · 3 matches
+- `apps/evals/datasets/code-fix/repos/codefix__date-range-off-by-one/scripts/lint.mjs` · 2 matches
+- `apps/evals/datasets/code-fix/repos/codefix__date-range-off-by-one/test/date-range.test.ts` · 1 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/evals/datasets/code-fix/repos/codefix__date-range-off-by-one/scripts/lint.mjs:7`

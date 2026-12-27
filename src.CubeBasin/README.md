@@ -69,3 +69,61 @@ Run `python3 build.py` here with Python 3.11 or later. The builder uses the repo
 Run `node verify.mjs` with Node.js 26 and the trusted source checkout to check the booking fixture and pure event and driver functions. See the [verification guide](markdown/10-verification.md) for scope and release tests.
 
 The 476 package and workspace pages include consumer fixtures, examples, build manifests and the Prime library. The repository overviews explain the product connection. The package pages identify source files, selected declarations and declared dependencies. They sample the implementation. They do not provide an exhaustive reference for every private function.
+
+## Source review across the collection
+
+From this directory run the following commands against the pinned source checkouts. The first rebuilds the source indexes with Python 3.13 and the listed Tree-sitter parsers. It requires uv and may download dependencies. Skip it when verifying an existing publication. The audit reads the existing indexes. It stops on a changed checkout, missing package page, incorrect tracked count, missing selected name or changed numbered excerpt.
+
+```sh
+uv run --no-project source_index.py
+python3 audit.py
+python3 build.py
+```
+
+Open a repository in the HTML library and select **Search source and fields**. Start with a file name. Add a field or method name to narrow the rows. Package pages prefill their directory. Clear the input to see files elsewhere in the same repository. Line links go to the recorded revision and require access to that repository. The local index works without GitHub.
+
+The table counts manifest pages, tracked paths, declaration matches and excerpts quoted anywhere in the collection. The last column links to each review record and counts files with syntax errors or unsupported constructs. A zero can still leave files scanned by pattern or listed only by path. The spelling check searches for selected names within their repository. It cannot prove the declaring package, semantic meaning or execution order.
+
+| Repository | Packages | Paths | Declarations | Excerpts | Partial parses |
+|---|---|---|---|---|---|
+| [basin-cube](basin-cube/markdown/README.md) | 1 | 67 | 62 | 53 | [0](basin-cube/spec.md) |
+| [bendsql](bendsql/markdown/README.md) | 19 | 354 | 3564 | 63 | [0](bendsql/spec.md) |
+| [cfld](cfld/markdown/README.md) | 1 | 55 | 389 | 9 | [0](cfld/spec.md) |
+| [databend](databend/markdown/README.md) | 101 | 7584 | 86244 | 309 | [17](databend/spec.md) |
+| [databend-aiserver](databend-aiserver/markdown/README.md) | 1 | 33 | 169 | 9 | [0](databend-aiserver/spec.md) |
+| [databend-docs](databend-docs/markdown/README.md) | 1 | 3984 | 455 | 9 | [0](databend-docs/spec.md) |
+| [databend-meta](databend-meta/markdown/README.md) | 32 | 604 | 6598 | 102 | [0](databend-meta/spec.md) |
+| [databend-udf](databend-udf/markdown/README.md) | 1 | 28 | 250 | 9 | [0](databend-udf/spec.md) |
+| [drizby](drizby/markdown/README.md) | 1 | 203 | 1385 | 9 | [3](drizby/spec.md) |
+| [drizzle-cube](drizzle-cube/markdown/README.md) | 9 | 1443 | 13956 | 60 | [22](drizzle-cube/spec.md) |
+| [drizzle-cube-express](drizzle-cube-express/markdown/README.md) | 1 | 34 | 32 | 9 | [0](drizzle-cube-express/spec.md) |
+| [drizzle-cube-fastify](drizzle-cube-fastify/markdown/README.md) | 1 | 34 | 31 | 9 | [0](drizzle-cube-fastify/spec.md) |
+| [drizzle-cube-help](drizzle-cube-help/markdown/README.md) | 1 | 1628 | 81 | 9 | [0](drizzle-cube-help/spec.md) |
+| [drizzle-cube-hono](drizzle-cube-hono/markdown/README.md) | 1 | 42 | 75 | 9 | [0](drizzle-cube-hono/spec.md) |
+| [drizzle-cube-nextjs](drizzle-cube-nextjs/markdown/README.md) | 1 | 36 | 46 | 9 | [0](drizzle-cube-nextjs/spec.md) |
+| [drizzle-cube-plugin](drizzle-cube-plugin/markdown/README.md) | 2 | 65 | 1181 | 12 | [0](drizzle-cube-plugin/spec.md) |
+| [drizzle-cube-try-site](drizzle-cube-try-site/markdown/README.md) | 1 | 112 | 297 | 9 | [0](drizzle-cube-try-site/spec.md) |
+| [drizzle-databend](drizzle-databend/markdown/README.md) | 1 | 79 | 620 | 9 | [0](drizzle-databend/spec.md) |
+| [drizzle-snowflake](drizzle-snowflake/markdown/README.md) | 1 | 73 | 604 | 9 | [0](drizzle-snowflake/spec.md) |
+| [echo](echo/markdown/README.md) | 21 | 3415 | 38160 | 69 | [24](echo/spec.md) |
+| [finius](finius/markdown/README.md) | 1 | 165 | 1405 | 9 | [0](finius/spec.md) |
+| [fling](fling/markdown/README.md) | 20 | 1040 | 11167 | 66 | [0](fling/spec.md) |
+| [git-diff-view](git-diff-view/markdown/README.md) | 22 | 599 | 2986 | 72 | [5](git-diff-view/spec.md) |
+| [hemocube](hemocube/markdown/README.md) | 10 | 103 | 484 | 36 | [0](hemocube/spec.md) |
+| [houston](houston/markdown/README.md) | 3 | 467 | 9130 | 18 | [1](houston/spec.md) |
+| [icelight](icelight/markdown/README.md) | 6 | 174 | 1251 | 109 | [1](icelight/spec.md) |
+| [lastlight](lastlight/markdown/README.md) | 25 | 2246 | 23240 | 81 | [45](lastlight/spec.md) |
+| [launch-kit](launch-kit/markdown/README.md) | 2 | 91 | 413 | 12 | [0](launch-kit/spec.md) |
+| [leo](leo/markdown/README.md) | 1 | 14 | 89 | 9 | [0](leo/spec.md) |
+| [mailflare](mailflare/markdown/README.md) | 3 | 2747 | 19576 | 15 | [47](mailflare/spec.md) |
+| [openraft](openraft/markdown/README.md) | 46 | 2107 | 16012 | 144 | [1](openraft/spec.md) |
+| [prime](prime/markdown/README.md) | 1 | 223 | 337 | 9 | [0](prime/spec.md) |
+| [rocketflare](rocketflare/markdown/README.md) | 20 | 3824 | 42942 | 66 | [38](rocketflare/spec.md) |
+| [rocketflare-launch](rocketflare-launch/markdown/README.md) | 11 | 1898 | 24895 | 40 | [34](rocketflare-launch/spec.md) |
+| [rocketflare-plugins](rocketflare-plugins/markdown/README.md) | 10 | 678 | 3081 | 41 | [1](rocketflare-plugins/spec.md) |
+| [rocketflare-www](rocketflare-www/markdown/README.md) | 2 | 318 | 4477 | 12 | [0](rocketflare-www/spec.md) |
+| [shadcn-places](shadcn-places/markdown/README.md) | 2 | 107 | 528 | 12 | [0](shadcn-places/spec.md) |
+| [state-machine-api](state-machine-api/markdown/README.md) | 1 | 14 | 68 | 9 | [0](state-machine-api/spec.md) |
+| [stripe-connectrpc](stripe-connectrpc/markdown/README.md) | 5 | 89 | 205 | 21 | [0](stripe-connectrpc/spec.md) |
+| [usefy](usefy/markdown/README.md) | 86 | 1626 | 6296 | 264 | [11](usefy/spec.md) |
+| [wise-bank](wise-bank/markdown/README.md) | 1 | 36 | 464 | 9 | [0](wise-bank/spec.md) |

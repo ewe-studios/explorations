@@ -26,6 +26,15 @@ flowchart TD
     N0["bendsql"] --> N1["Selected code"] --> N2["bump_version.py"]
 ```
 
+## Source coverage
+
+This directory contains 57 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/bump_version.py` · 12 matches
+- `.github/scripts/retry_runner_loss.js` · 7 matches
+- `bindings/tests/cloud_dsn.py` · 6 matches
+- `.github/scripts/retry_runner_loss.test.js` · 6 matches
+
 ## Read the implementation
 
 Source `bendsql/scripts/bump_version.py:16`

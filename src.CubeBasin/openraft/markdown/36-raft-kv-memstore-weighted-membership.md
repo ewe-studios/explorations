@@ -22,6 +22,29 @@ flowchart TD
     N0["raft-kv-memstore-weighted-membership"] --> N1["app-http"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / app-http](21-app-http.md) · `dependencies` · `../app-http`
+- [openraft / log-mem](24-log-mem.md) · `dependencies` · `../log-mem`
+- [openraft / network-v2-http](29-network-v2-http.md) · `dependencies` · `../network-v2-http`
+- [openraft / openraft-membership](05-openraft-membership.md) · `dependencies` · `../../membership`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / sm-mem](41-sm-mem.md) · `dependencies` · `../sm-mem`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../types-kv`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 9. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/raft-kv-memstore-weighted-membership/src/lib.rs` · 12 matches
+- `examples/raft-kv-memstore-weighted-membership/tests/cluster/nodes.rs` · 11 matches
+- `examples/raft-kv-memstore-weighted-membership/src/membership_api.rs` · 10 matches
+- `examples/raft-kv-memstore-weighted-membership/src/bin/main.rs` · 5 matches
+
 ## Read the implementation
 
 Source `openraft/examples/raft-kv-memstore-weighted-membership/Cargo.toml:1`

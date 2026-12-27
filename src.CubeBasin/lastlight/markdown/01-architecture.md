@@ -66,7 +66,9 @@ Test paths include `apps/evals/dashboard/src/lib/format.test.ts`, `apps/evals/da
 
 ```mermaid
 flowchart TD
-    N0["Review lastlight"] --> N1["apps/server/src/engine/dispatcher.ts"] --> N2["apps/server/src/engine/dispatcher.ts"]
+    N0["Read source excerpts"] --> N1["apps/server/src/engine/dispatcher.ts:76"]
+    N0 --> N2["apps/server/src/engine/dispatcher.ts:145"]
+    N0 --> N3["apps/server/src/engine/dispatcher.ts:173"]
 ```
 
 ## Entry points

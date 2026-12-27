@@ -24,6 +24,31 @@ flowchart TD
     N0["raft-kv-rocksdb"] --> N1["log-rocks"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-memstore](46-openraft-memstore.md) · `dev-dependencies` · `../../stores/memstore`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../../openraft`
+
+### Manifests that reference this package
+
+- [openraft / openraft-jepsen-app](44-openraft-jepsen-app.md) · `dependencies` · `../../examples/log-rocks`
+- [openraft / raft-kv-rocksdb](39-raft-kv-rocksdb.md) · `dependencies` · `../log-rocks`
+- [openraft / sm-rocks](42-sm-rocks.md) · `dev-dependencies` · `../log-rocks`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/log-rocks/src/lib.rs` · 27 matches
+- `examples/log-rocks/benches/entries_stream.rs` · 27 matches
+- `examples/log-rocks/src/test.rs` · 18 matches
+- `examples/log-rocks/src/range_entries.rs` · 8 matches
+
 ## Read the implementation
 
 Source `openraft/examples/log-rocks/Cargo.toml:1`

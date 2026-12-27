@@ -30,6 +30,57 @@ flowchart TD
     N0["databend-common-management"] --> N1["databend-common-functions"] --> N2["ahash"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-column](16-databend-common-column.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression-test-support](74-databend-common-expression-test-support.md) · `dev-dependencies` · `src/query/expression/test-support`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-hashtable](21-databend-common-hashtable.md) · `dependencies` · `src/common/hashtable`
+- [databend / databend-common-io](23-databend-common-io.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-statistics](26-databend-common-statistics.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-timezone](28-databend-common-timezone.md) · `dependencies` · `src/common/timezone`
+- [databend / databend-common-vector](30-databend-common-vector.md) · `dependencies` · `src/common/vector`
+- [databend / databend-functions-scalar-arithmetic](96-databend-functions-scalar-arithmetic.md) · `dependencies` · `src/query/functions/src/scalars/arithmetic`
+- [databend / databend-functions-scalar-datetime](102-databend-functions-scalar-datetime.md) · `dependencies` · `src/query/functions/src/scalars/timestamp`
+- [databend / databend-functions-scalar-decimal](97-databend-functions-scalar-decimal.md) · `dependencies` · `src/query/functions/src/scalars/decimal`
+- [databend / databend-functions-scalar-geo](98-databend-functions-scalar-geo.md) · `dependencies` · `src/query/functions/src/scalars/geographic`
+- [databend / databend-functions-scalar-integer-basic-arithmetic](99-databend-functions-scalar-integer-basic-arithmetic.md) · `dependencies` · `src/query/functions/src/scalars/integer_arithmetic`
+- [databend / databend-functions-scalar-math](100-databend-functions-scalar-math.md) · `dependencies` · `src/query/functions/src/scalars/mathematics`
+- [databend / databend-functions-scalar-numeric-basic-arithmetic](101-databend-functions-scalar-numeric-basic-arithmetic.md) · `dependencies` · `src/query/functions/src/scalars/numeric_basic_arithmetic`
+
+### Manifests that reference this package
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dev-dependencies` · `src/query/functions`
+- [databend / databend-common-management](58-databend-common-management.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-storages-orc](82-databend-common-storages-orc.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/query/functions`
+- [databend / databend-query-task-support](66-databend-query-task-support.md) · `dependencies` · `src/query/functions`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/functions`
+- [databend / databend-storages-common-index](90-databend-storages-common-index.md) · `dependencies` · `src/query/functions`
+- [databend / databend-storages-common-pruner](92-databend-storages-common-pruner.md) · `dependencies` · `src/query/functions`
+- [databend / databend-storages-common-stage](94-databend-storages-common-stage.md) · `dependencies` · `src/query/functions`
+
+## Source coverage
+
+This directory contains 311 tracked paths outside nested package directories. The index found declarations in 171. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/functions/src/scalars/comparison.rs` · 124 matches
+- `src/query/functions/src/aggregates/function_impl/adaptors/name_route.rs` · 114 matches
+- `src/query/functions/src/aggregates/function_impl/bitmap.rs` · 112 matches
+- `src/query/functions/src/aggregates/function_impl/uniq.rs` · 87 matches
+
 ## Read the implementation
 
 Source `databend/src/query/functions/src/lib.rs:18`

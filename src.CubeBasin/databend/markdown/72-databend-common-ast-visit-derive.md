@@ -28,6 +28,20 @@ flowchart TD
     N0["databend-common-ast"] --> N1["databend-common-ast-visit-derive"] --> N2["proc-macro2"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast/visit_derive`
+
+## Source coverage
+
+This directory contains 2 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/ast/visit_derive/src/lib.rs` · 9 matches
+
 ## Read the implementation
 
 Source `databend/src/query/ast/visit_derive/src/lib.rs:15`

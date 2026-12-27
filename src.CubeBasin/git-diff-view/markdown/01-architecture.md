@@ -60,7 +60,9 @@ Test paths include `packages/cli/test/code.mjs`, `packages/cli/test/file.mjs`, `
 
 ```mermaid
 flowchart TD
-    N0["Review git-diff-view"] --> N1["packages/core/src/index.ts"] --> N2["packages/core/src/diff-file.ts"]
+    N0["Read source excerpts"] --> N1["packages/core/src/index.ts:1"]
+    N0 --> N2["packages/core/src/diff-file.ts:23"]
+    N0 --> N3["packages/core/src/diff-file.ts:94"]
 ```
 
 ## Entry points

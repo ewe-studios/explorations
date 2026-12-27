@@ -30,6 +30,52 @@ flowchart TD
     N0["databend-common-exception"] --> N1["databend-common-ast"] --> N2["databend-common-ast-visit-derive"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast-visit-derive](72-databend-common-ast-visit-derive.md) · `dependencies` · `src/query/ast/visit_derive`
+
+### Manifests that reference this package
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-expression-test-support](74-databend-common-expression-test-support.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-management](58-databend-common-management.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-script](60-databend-common-script.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-settings](63-databend-common-settings.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-iceberg](80-databend-common-storages-iceberg.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-information-schema](81-databend-common-storages-information-schema.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-paimon](83-databend-common-storages-paimon.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/query/ast`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/query/ast`
+- [databend / databend-planner-replay](68-databend-planner-replay.md) · `dependencies` · `src/query/ast`
+- [databend / databend-query-task-support](66-databend-query-task-support.md) · `dependencies` · `src/query/ast`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/ast`
+- [databend / databend-storages-common-index](90-databend-storages-common-index.md) · `dependencies` · `src/query/ast`
+- [databend / databend-storages-common-stage](94-databend-storages-common-stage.md) · `dependencies` · `src/query/ast`
+
+## Source coverage
+
+This directory contains 128 tracked paths outside nested package directories. The index found declarations in 111. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/ast/src/parser/token.rs` · 746 matches
+- `src/query/ast/src/ast/statements/statement.rs` · 258 matches
+- `src/query/ast/src/ast/expr.rs` · 255 matches
+- `src/query/ast/src/ast/statements/table.rs` · 245 matches
+
 ## Read the implementation
 
 Source `databend/src/query/ast/src/lib.rs:18`

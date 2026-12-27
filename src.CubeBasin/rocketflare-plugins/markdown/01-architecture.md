@@ -46,7 +46,9 @@ Test paths include `plugins/analytics/scaffold/apps/web/src/plugins/analytics/te
 
 ```mermaid
 flowchart TD
-    N0["Review rocketflare-plugins"] --> N1["plugins/analytics/src/services/cube-api.ts"] --> N2["plugins/analytics/src/testing.ts"]
+    N0["Read source excerpts"] --> N1["plugins/analytics/src/services/cube-api.ts:32"]
+    N0 --> N2["plugins/analytics/src/services/cube-api.ts:45"]
+    N0 --> N3["plugins/analytics/src/testing.ts:15"]
 ```
 
 ## Entry points

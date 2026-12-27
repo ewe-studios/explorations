@@ -28,6 +28,27 @@ flowchart TD
     N0["@fling/edge"] --> N1["@fling/shared"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [fling / @fling/api](04-fling-api.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 9. The following files have the most matches. Counts include fields and test helpers.
+
+- `edge/index.d.mts` · 35 matches
+- `edge/build.mjs` · 20 matches
+- `edge/tests/site-router.test.ts` · 16 matches
+- `edge/tests/legacy-parity.test.ts` · 16 matches
+
 ## Read the implementation
 
 Source `fling/edge/index.mjs:6`

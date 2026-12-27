@@ -30,6 +30,42 @@ flowchart TD
     N0["databend-query"] --> N1["databend-common-storages-basic"] --> N2["arrow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dependencies` · `src/meta/store`
+- [databend / databend-common-pipeline](59-databend-common-pipeline.md) · `dependencies` · `src/query/pipeline`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/query/storages/parquet`
+- [databend / databend-storages-common-blocks](88-databend-storages-common-blocks.md) · `dependencies` · `src/query/storages/common/blocks`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/storages/basic`
+- [databend / databend-common-storages-factory](78-databend-common-storages-factory.md) · `dependencies` · `src/query/storages/basic`
+- [databend / databend-common-storages-information-schema](81-databend-common-storages-information-schema.md) · `dependencies` · `src/query/storages/basic`
+- [databend / databend-common-storages-system](87-databend-common-storages-system.md) · `dependencies` · `src/query/storages/basic`
+- [databend / databend-query-task-support](66-databend-query-task-support.md) · `dependencies` · `src/query/storages/basic`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storages/basic`
+
+## Source coverage
+
+This directory contains 22 tracked paths outside nested package directories. The index found declarations in 21. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/basic/src/memory_table.rs` · 40 matches
+- `src/query/storages/basic/src/recursive_cte_memory_table.rs` · 31 matches
+- `src/query/storages/basic/src/result_cache/common.rs` · 21 matches
+- `src/query/storages/basic/src/random/random_table.rs` · 18 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/basic/src/lib.rs:18`

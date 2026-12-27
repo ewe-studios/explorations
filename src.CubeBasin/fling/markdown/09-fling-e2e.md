@@ -28,6 +28,24 @@ flowchart TD
     N0["@fling/e2e"] --> N1["@fling/doc"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/doc](08-fling-doc.md) · `dependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/e2e/src/scenario.ts` · 150 matches
+- `packages/e2e/src/local.ts` · 24 matches
+- `packages/e2e/src/cli.ts` · 9 matches
+- `packages/e2e/src/sign-in.ts` · 8 matches
+
 ## Read the implementation
 
 Source `fling/packages/e2e/src/cli.ts:6`

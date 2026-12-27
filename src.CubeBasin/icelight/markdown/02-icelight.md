@@ -60,6 +60,15 @@ flowchart TD
     N0["icelight"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Source coverage
+
+This directory contains 80 tracked paths outside nested package directories. The index found declarations in 57. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/setup/core/types.ts` · 54 matches
+- `scripts/teardown/core/types.ts` · 40 matches
+- `scripts/setup/core/wrangler.ts` · 27 matches
+- `scripts/reseed/App.tsx` · 26 matches
+
 ## Read the implementation
 
 Source `icelight/scripts/setup/index.ts:11`

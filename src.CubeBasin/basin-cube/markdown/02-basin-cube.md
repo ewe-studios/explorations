@@ -71,6 +71,23 @@ flowchart TD
     N0["basin-cube"] --> N1["@nivo/heatmap"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `0.12.2`
+
+## Source coverage
+
+This directory contains 15 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `workers/app/test/checks.ts` · 12 matches
+- `workers/app/ui/src/App.tsx` · 3 matches
+- `workers/app/src/app.ts` · 3 matches
+- `workers/app/src/worker.ts` · 2 matches
+
 ## Read the implementation
 
 Source `basin-cube/workers/app/src/app.ts:2`
@@ -108,4 +125,4 @@ Start with `workers/app/test/checks.ts`.
 
 ## Continue
 
-[basin-cube](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[basin-cube](00-overview.md) · [Local index](README.md) · [Next chapter](03-request.md)

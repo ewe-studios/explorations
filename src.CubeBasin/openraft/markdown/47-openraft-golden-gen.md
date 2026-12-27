@@ -20,6 +20,14 @@ flowchart TD
     N0["openraft-golden-gen"] --> N1["bincode"]
 ```
 
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `tests/golden/gen/src/v0_10_2.rs` · 5 matches
+- `tests/golden/gen/src/v0_9_26.rs` · 4 matches
+- `tests/golden/gen/src/main.rs` · 4 matches
+
 ## Read the implementation
 
 Source `openraft/tests/golden/gen/Cargo.toml:1`
@@ -57,4 +65,4 @@ Start with `tests/golden/gen/Cargo.toml`, `tests/golden/gen/src/main.rs`, `tests
 
 ## Continue
 
-[openraft](00-overview.md) · [Local index](README.md) · [Next chapter](02-openraft.md)
+[openraft](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

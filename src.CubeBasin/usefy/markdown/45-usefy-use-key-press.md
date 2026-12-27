@@ -27,6 +27,24 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-key-press"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-key-press/src/types.ts` · 24 matches
+- `packages/hooks/use-key-press/src/utils.ts` · 15 matches
+- `packages/hooks/use-key-press/src/useKeyPress.ts` · 4 matches
+- `packages/hooks/use-key-press/src/useKeyPress.test.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-key-press/src/index.ts:1`

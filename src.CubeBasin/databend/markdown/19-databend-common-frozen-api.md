@@ -28,6 +28,24 @@ flowchart TD
     N0["databend-common-expression"] --> N1["databend-common-frozen-api"] --> N2["hex"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/frozen_api`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/common/frozen_api`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/frozen_api/tests/ui/pass_all_cases.rs` · 26 matches
+- `src/common/frozen_api/tests/ui/errors/missing_derive.rs` · 10 matches
+- `src/common/frozen_api/tests/ui/pass_transitive_update.rs` · 8 matches
+- `src/common/frozen_api/tests/ui/errors/transitive_change.rs` · 8 matches
+
 ## Read the implementation
 
 Source `databend/src/common/frozen_api/src/lib.rs:50`

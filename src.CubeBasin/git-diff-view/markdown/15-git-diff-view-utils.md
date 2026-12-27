@@ -26,6 +26,23 @@ flowchart TD
     N0["@git-diff-view/utils"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [git-diff-view / git-diff-view](02-git-diff-view.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/utils/src/color.ts` · 22 matches
+- `packages/utils/src/highlightAST.ts` · 15 matches
+- `packages/utils/index.d.ts` · 14 matches
+- `packages/utils/src/textMeasure.ts` · 10 matches
+
 ## Read the implementation
 
 Source `git-diff-view/packages/utils/src/index.ts:1`

@@ -49,7 +49,9 @@ Test paths include `cli/src/api.test.ts`, `cli/src/commands/cube.test.ts`, `cli/
 
 ```mermaid
 flowchart TD
-    N0["Review houston"] --> N1["worker/cube.ts"] --> N2["worker/lib/cube/scope.ts"]
+    N0["Read source excerpts"] --> N1["worker/cube.ts:28"]
+    N0 --> N2["shared/signals.ts:38"]
+    N0 --> N3["worker/lib/cube/scope.ts:21"]
 ```
 
 ## Entry points

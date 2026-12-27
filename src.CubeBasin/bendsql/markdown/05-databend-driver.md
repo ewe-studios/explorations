@@ -30,6 +30,31 @@ flowchart TD
     N0["databend-nodejs"] --> N1["databend-driver"] --> N2["chrono"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [bendsql / databend-client](04-databend-client.md) · `dependencies` · `core`
+- [bendsql / databend-driver-core](08-databend-driver-core.md) · `dependencies` · `sql`
+- [bendsql / databend-driver-macros](07-databend-driver-macros.md) · `dependencies` · `macros`
+
+### Manifests that reference this package
+
+- [bendsql / bendsql](03-bendsql.md) · `dependencies` · `driver`
+- [bendsql / databend-nodejs](09-databend-nodejs.md) · `dependencies` · `driver`
+- [bendsql / databend-python](11-databend-python.md) · `dependencies` · `driver`
+
+## Source coverage
+
+This directory contains 22 tracked paths outside nested package directories. The index found declarations in 19. The following files have the most matches. Counts include fields and test helpers.
+
+- `driver/src/client.rs` · 59 matches
+- `driver/tests/driver/orm.rs` · 41 matches
+- `driver/src/rest_api.rs` · 40 matches
+- `driver/src/params.rs` · 36 matches
+
 ## Read the implementation
 
 Source `bendsql/driver/src/lib.rs:15`

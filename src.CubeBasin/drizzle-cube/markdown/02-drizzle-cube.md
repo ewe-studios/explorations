@@ -96,6 +96,42 @@ flowchart TD
     N0["drizzle-cube"] --> N1["@iconify/types"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [bendsql / databend-driver](../../bendsql/markdown/10-databend-driver.md) · `devDependencies` · `^0.35.0`
+- [drizzle-databend / drizzle-databend](../../drizzle-databend/markdown/02-drizzle-databend.md) · `devDependencies` · `^0.1.12`
+- [drizzle-snowflake / drizzle-snowflake](../../drizzle-snowflake/markdown/02-drizzle-snowflake.md) · `devDependencies` · `^0.1.13`
+
+### Manifests that reference this package
+
+- [basin-cube / basin-cube](../../basin-cube/markdown/02-basin-cube.md) · `dependencies` · `0.12.2`
+- [drizby / drizby](../../drizby/markdown/02-drizby.md) · `dependencies` · `^0.15.3`
+- [drizzle-cube-express / drizzle-cube-express-example](../../drizzle-cube-express/markdown/02-drizzle-cube-express-example.md) · `dependencies` · `^0.19.0`
+- [drizzle-cube-fastify / drizzle-cube-fastify-example](../../drizzle-cube-fastify/markdown/02-drizzle-cube-fastify-example.md) · `dependencies` · `^0.19.0`
+- [drizzle-cube-help / drizzle-cube-help-site-starlight](../../drizzle-cube-help/markdown/02-drizzle-cube-help-site-starlight.md) · `dependencies` · `^0.15.3`
+- [drizzle-cube-hono / drizzle-cube-hono](../../drizzle-cube-hono/markdown/02-drizzle-cube-hono.md) · `dependencies` · `^0.19.0`
+- [drizzle-cube-nextjs / drizzle-cube-nextjs-example](../../drizzle-cube-nextjs/markdown/02-drizzle-cube-nextjs-example.md) · `dependencies` · `^0.15.0`
+- [drizzle-cube-plugin / drizzle-cube-plugin-eval-fixture](../../drizzle-cube-plugin/markdown/03-drizzle-cube-plugin-eval-fixture.md) · `dependencies` · `^0.13.0`
+- [drizzle-cube-try-site / drizzle-cube-try-site](../../drizzle-cube-try-site/markdown/02-drizzle-cube-try-site.md) · `dependencies` · `^0.17.0`
+- [houston / houston](../../houston/markdown/02-houston.md) · `dependencies` · `^0.15.5`
+- [icelight / query-api-ui](../../icelight/markdown/07-query-api-ui.md) · `dependencies` · `^0.10.1`
+- [icelight / query-api](../../icelight/markdown/06-query-api.md) · `dependencies` · `^0.10.1`
+- [rocketflare-launch / @launch/web](../../rocketflare-launch/markdown/05-launch-web.md) · `dependencies` · `0.8.3`
+- [rocketflare-plugins / @rocketflare/plugin-analytics](../../rocketflare-plugins/markdown/03-rocketflare-plugin-analytics.md) · `dependencies` · `0.17.2`
+
+## Source coverage
+
+This directory contains 1425 tracked paths outside nested package directories. The index found declarations in 1051. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/client/types.ts` · 504 matches
+- `src/client/components/AnalysisBuilder/types.ts` · 353 matches
+- `src/client/stores/analysisBuilderStore.tsx` · 223 matches
+- `src/server/types/cube.ts` · 140 matches
+
 ## Read the implementation
 
 Source `drizzle-cube/src/cli/index.ts:15`

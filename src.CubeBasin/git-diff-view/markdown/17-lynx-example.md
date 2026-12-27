@@ -28,6 +28,24 @@ flowchart TD
     N0["lynx-example"] --> N1["@git-diff-view/lezer"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/lezer](08-git-diff-view-lezer.md) · `dependencies` · `workspace:*`
+- [git-diff-view / @git-diff-view/lynx](10-git-diff-view-lynx.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `ui/lynx-example/lynx.config.ts` · 7 matches
+- `ui/lynx-example/src/data.ts` · 6 matches
+- `ui/lynx-example/tailwind.config.js` · 1 matches
+- `ui/lynx-example/src/App.tsx` · 1 matches
+
 ## Read the implementation
 
 Source `git-diff-view/ui/lynx-example/src/index.tsx:1`

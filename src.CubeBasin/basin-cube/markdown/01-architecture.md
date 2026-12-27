@@ -37,7 +37,9 @@ Test paths include `workers/app/test/checks.ts`.
 
 ```mermaid
 flowchart TD
-    N0["Review basin-cube"] --> N1["workers/app/src/app.ts"] --> N2["workers/app/test/checks.ts"]
+    N0["Read source excerpts"] --> N1["workers/app/src/app.ts:7"]
+    N0 --> N2["workers/app/src/cubes.ts:6"]
+    N0 --> N3["workers/app/test/checks.ts:39"]
 ```
 
 ## Entry points

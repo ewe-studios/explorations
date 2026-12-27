@@ -28,6 +28,25 @@ flowchart TD
     N0["@launch/web"] --> N1["@ag-ui/core"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [cfld / @cliftonc/cfld](../../cfld/markdown/02-cliftonc-cfld.md) · `devDependencies` · `^0.2.5`
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `0.8.3`
+- [rocketflare-launch / @launch/shared](06-launch-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 1485 tracked paths outside nested package directories. The index found declarations in 1275. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/web/worker-configuration.d.ts` · 3982 matches
+- `apps/web/src/api/services/launch/github-app.ts` · 244 matches
+- `apps/web/tests/helpers/fake-cloud/github.ts` · 196 matches
+- `apps/web/src/api/services/sessions/kit-dev.ts` · 152 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/apps/web/src/worker.ts:26`

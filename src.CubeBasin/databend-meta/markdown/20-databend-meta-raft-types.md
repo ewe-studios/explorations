@@ -30,6 +30,32 @@ flowchart TD
     N0["databend-meta-test-harness"] --> N1["databend-meta-raft-types"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-proto](10-databend-meta-proto.md) · `dev-dependencies` · `crates/common/proto`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dev-dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-grpc-types](15-databend-meta-grpc-types.md) · `dev-dependencies` · `crates/server/raft-types`
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/server/raft-types`
+- [databend-meta / databend-meta-test-harness](12-databend-meta-test-harness.md) · `dependencies` · `crates/server/raft-types`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/raft-types`
+
+## Source coverage
+
+This directory contains 55 tracked paths outside nested package directories. The index found declarations in 46. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/raft-types/src/txn_request.rs` · 94 matches
+- `crates/server/raft-types/src/openraft_error.rs` · 61 matches
+- `crates/server/raft-types/src/kv_transaction/operation.rs` · 51 matches
+- `crates/server/raft-types/src/txn_reply.rs` · 49 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/raft-types/src/lib.rs:42`

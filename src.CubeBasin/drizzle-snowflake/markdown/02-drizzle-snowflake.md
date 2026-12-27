@@ -26,6 +26,24 @@ flowchart TD
     N0["drizzle-snowflake"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [drizby / drizby](../../drizby/markdown/02-drizby.md) · `dependencies` · `^0.1.13`
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `devDependencies` · `^0.1.13`
+
+## Source coverage
+
+This directory contains 73 tracked paths outside nested package directories. The index found declarations in 47. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/snowflake-core/query-builders/select.ts` · 62 matches
+- `src/session.ts` · 41 matches
+- `src/snowflake-core/columns/common.ts` · 37 matches
+- `src/driver.ts` · 23 matches
+
 ## Read the implementation
 
 Source `drizzle-snowflake/src/index.ts:1`
@@ -65,4 +83,4 @@ Declared script names include `build`, `build:declarations`, `test`, `typecheck`
 
 ## Continue
 
-[drizzle-snowflake](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-snowflake](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

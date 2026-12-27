@@ -10,7 +10,7 @@ flowchart TD
 | Source | Declared Drizzle Cube version | Implication |
 |---|---|---|
 | D1 Worker | 0.12.2 | Reproduce the booking fixture on this release |
-| Icelight query Worker | ^0.10.1 | Resolve its lockfile before changing the adapter |
+| Icelight query Worker | ^0.10.1 | The lock resolves 0.10.1 |
 | Library source | 0.19.0 | Treat newer handlers as candidates until tested |
 
 
@@ -51,6 +51,8 @@ Source `drizzle-cube/package.json:1`
   "types": "./dist/server/index.d.ts",
   "type": "module",
 ```
+
+The application locks resolve different database libraries too. The booking app uses Drizzle ORM 0.45.4 with Hono 4.13.13. Icelight uses Drizzle ORM 0.45.3 with Hono 4.11.4. ORM means object-relational mapper. Check `basin-cube/workers/app/aube-lock.yaml:14` and `icelight/pnpm-lock.yaml:100`. The comment about 0.44.x in `icelight/workers/query-api/src/query/cubes/events.ts:8` is stale for this checkout.
 
 Separate repositories on disk do not link themselves. An application that imports a package by name can run a published version. Inspect the resolved dependency and its type declarations in that application. Test an upgrade in one host at a time. An assertion such as `as any` removes a type check. It cannot reconcile incompatible result shapes.
 

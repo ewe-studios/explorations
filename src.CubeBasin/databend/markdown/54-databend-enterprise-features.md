@@ -30,6 +30,35 @@ flowchart TD
     N0["databend-enterprise-query"] --> N1["databend-enterprise-features"] --> N2["async-trait"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-license](24-databend-common-license.md) · `dependencies` · `src/common/license`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dependencies` · `src/meta/store`
+
+### Manifests that reference this package
+
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/ee_features`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/query/ee_features`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/query/ee_features`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/ee_features`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 9. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/ee_features/src/data_sharing/types.rs` · 66 matches
+- `src/query/ee_features/src/data_sharing/handler.rs` · 51 matches
+- `src/query/ee_features/src/vacuum.rs` · 11 matches
+- `src/query/ee_features/src/row_access_policy.rs` · 7 matches
+
 ## Read the implementation
 
 Source `databend/src/query/ee_features/src/lib.rs:15`

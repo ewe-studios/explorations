@@ -28,6 +28,24 @@ flowchart TD
     N0["bendsql"] --> N1["chrono"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [bendsql / databend-client](04-databend-client.md) · `dependencies` · `core`
+- [bendsql / databend-driver](05-databend-driver.md) · `dependencies` · `driver`
+
+## Source coverage
+
+This directory contains 106 tracked paths outside nested package directories. The index found declarations in 47. The following files have the most matches. Counts include fields and test helpers.
+
+- `cli/src/config.rs` · 96 matches
+- `cli/src/display.rs` · 56 matches
+- `cli/src/agent/llm.rs` · 56 matches
+- `cli/tests/agent_repl.py` · 55 matches
+
 ## Read the implementation
 
 Source `bendsql/cli/src/main.rs:17`

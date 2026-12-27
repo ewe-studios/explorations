@@ -26,6 +26,23 @@ flowchart TD
     N0["@lastlight/evals-dashboard"] --> N1["@tanstack/react-query"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [lastlight / lastlight-core](05-lastlight-core.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 78 tracked paths outside nested package directories. The index found declarations in 64. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/evals/dashboard/src/types.ts` · 112 matches
+- `apps/evals/dashboard/src/lib/pipelineArtifacts.ts` · 100 matches
+- `apps/evals/dashboard/src/components/MicroSurvey.tsx` · 44 matches
+- `apps/evals/dashboard/src/lib/repeats.ts` · 40 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/evals/dashboard/src/main.tsx:1`

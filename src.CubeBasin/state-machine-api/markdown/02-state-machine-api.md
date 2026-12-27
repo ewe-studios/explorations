@@ -26,6 +26,15 @@ flowchart TD
     N0["state-machine-api"] --> N1["async-trait"]
 ```
 
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/kv_meta.rs` · 19 matches
+- `src/state_machine_api.rs` · 13 matches
+- `src/user_key.rs` · 10 matches
+- `src/lib.rs` · 8 matches
+
 ## Read the implementation
 
 Source `state-machine-api/src/lib.rs:15`
@@ -61,4 +70,4 @@ pub use expire_key::ExpireKey;
 
 ## Continue
 
-[state-machine-api](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[state-machine-api](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

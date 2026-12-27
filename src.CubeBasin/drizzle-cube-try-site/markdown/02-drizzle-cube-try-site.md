@@ -26,6 +26,23 @@ flowchart TD
     N0["drizzle-cube-try-site"] --> N1["@anthropic-ai/sdk"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.17.0`
+
+## Source coverage
+
+This directory contains 112 tracked paths outside nested package directories. The index found declarations in 33. The following files have the most matches. Counts include fields and test helpers.
+
+- `client/src/types/index.ts` · 40 matches
+- `src/seed-utils.ts` · 35 matches
+- `src/ai-routes.ts` · 26 matches
+- `src/worker.ts` · 25 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-try-site/app.ts:6`
@@ -62,4 +79,4 @@ Declared script names include `preinstall`, `dev`, `dev:server`, `dev:worker`, `
 
 ## Continue
 
-[drizzle-cube-try-site](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-cube-try-site](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

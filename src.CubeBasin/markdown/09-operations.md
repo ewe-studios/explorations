@@ -37,7 +37,7 @@ The query application asks for a default cache lifetime of 3600000 milliseconds 
 
 ## Separate demo and product traffic
 
-The Icelight configuration in `icelight/workers/query-api/wrangler.jsonc:49` requests a daily 02:00 run in Coordinated Universal Time. The [scheduled handler](../icelight/markdown/06-query-api.md) generates sample traffic and resets the default dashboard. Inspect actual triggers and disable the demo job before accepting customer events.
+The Icelight configuration in `icelight/workers/query-api/wrangler.jsonc:49` requests a daily 02:00 run in Coordinated Universal Time. The [scheduled handler](../icelight/markdown/06-query-api.md) generates sample traffic and attempts to reset the built-in dashboard by fixed identifier. Inspect actual triggers and disable the demo job before accepting customer events.
 
 ## Diagnose a missing row
 

@@ -39,7 +39,9 @@ Test paths include `oauth_test.go`.
 
 ```mermaid
 flowchart TD
-    N0["Review wise-bank"] --> N1["client.go"] --> N2["client.go"]
+    N0["Read source excerpts"] --> N1["client.go:58"]
+    N0 --> N2["client.go:72"]
+    N0 --> N3["client.go:97"]
 ```
 
 ## Entry points

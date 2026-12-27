@@ -30,6 +30,32 @@ flowchart TD
     N0["databend-meta-runtime"] --> N1["databend-common-grpc"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-config](51-databend-common-config.md) · `dependencies` · `src/common/grpc`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/grpc`
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/common/grpc`
+- [databend / databend-query-script-udf-support](61-databend-query-script-udf-support.md) · `dependencies` · `src/common/grpc`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/grpc`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/grpc/src/dns_resolver.rs` · 33 matches
+- `src/common/grpc/src/client_conf.rs` · 6 matches
+- `src/common/grpc/src/lib.rs` · 2 matches
+- `src/common/grpc/tests/it/main.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend/src/common/grpc/src/lib.rs:17`

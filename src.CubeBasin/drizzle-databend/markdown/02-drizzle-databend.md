@@ -26,6 +26,29 @@ flowchart TD
     N0["drizzle-databend"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [bendsql / databend-driver](../../bendsql/markdown/10-databend-driver.md) · `devDependencies` · `^0.34.0`
+- [bendsql / databend-driver](../../bendsql/markdown/10-databend-driver.md) · `peerDependencies` · `>=0.34.0`
+
+### Manifests that reference this package
+
+- [drizby / drizby](../../drizby/markdown/02-drizby.md) · `dependencies` · `^0.1.14`
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `devDependencies` · `^0.1.12`
+
+## Source coverage
+
+This directory contains 79 tracked paths outside nested package directories. The index found declarations in 52. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/databend-core/query-builders/select.ts` · 57 matches
+- `src/session.ts` · 35 matches
+- `src/databend-core/columns/custom.ts` · 26 matches
+- `src/databend-core/columns/common.ts` · 26 matches
+
 ## Read the implementation
 
 Source `drizzle-databend/src/index.ts:1`
@@ -65,4 +88,4 @@ Declared script names include `build`, `build:declarations`, `test`, `db:up`, `d
 
 ## Continue
 
-[drizzle-databend](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-databend](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

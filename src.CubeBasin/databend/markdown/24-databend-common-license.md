@@ -30,6 +30,37 @@ flowchart TD
     N0["databend-bendsave"] --> N1["databend-common-license"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-bendsave](06-databend-bendsave.md) · `dependencies` · `src/common/license`
+- [databend / databend-binaries](07-databend-binaries.md) · `dependencies` · `src/common/license`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/common/license`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/common/license`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/license`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/license`
+- [databend / databend-common-storages-stream](86-databend-common-storages-stream.md) · `dependencies` · `src/common/license`
+- [databend / databend-enterprise-features](54-databend-enterprise-features.md) · `dependencies` · `src/common/license`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/common/license`
+- [databend / databend-query-task-support](66-databend-query-task-support.md) · `dependencies` · `src/common/license`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/license`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/license/src/license.rs` · 50 matches
+- `src/common/license/src/license_manager.rs` · 19 matches
+- `src/common/license/src/lib.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend/src/common/license/src/license.rs:15`

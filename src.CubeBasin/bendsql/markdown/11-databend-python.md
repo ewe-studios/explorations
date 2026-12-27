@@ -22,6 +22,24 @@ flowchart TD
     N0["databend-python"] --> N1["chrono"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [bendsql / databend-driver-core](08-databend-driver-core.md) · `dependencies` · `sql`
+- [bendsql / databend-driver](05-databend-driver.md) · `dependencies` · `driver`
+
+## Source coverage
+
+This directory contains 28 tracked paths outside nested package directories. The index found declarations in 17. The following files have the most matches. Counts include fields and test helpers.
+
+- `bindings/python/src/types.rs` · 60 matches
+- `bindings/python/package/databend_driver/local.py` · 58 matches
+- `bindings/python/src/blocking.rs` · 48 matches
+- `bindings/python/tests/blocking/steps/binding.py` · 32 matches
+
 ## Read the implementation
 
 Source `bendsql/bindings/python/Cargo.toml:1`

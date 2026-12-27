@@ -26,6 +26,23 @@ flowchart TD
     N0["drizzle-cube-fastify-example"] --> N1["@fastify/cors"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.19.0`
+
+## Source coverage
+
+This directory contains 34 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `schema.ts` · 9 matches
+- `server.ts` · 7 matches
+- `scripts/seed.ts` · 6 matches
+- `cubes.ts` · 4 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-fastify/server.ts:5`
@@ -63,4 +80,4 @@ Declared script names include `dev`, `dev:server`, `dev:client`, `build`, `build
 
 ## Continue
 
-[drizzle-cube-fastify](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-cube-fastify](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

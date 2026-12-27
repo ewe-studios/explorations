@@ -28,6 +28,25 @@ flowchart TD
     N0["lynx-example"] --> N1["@git-diff-view/lezer"] --> N2["@lezer/common"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [git-diff-view / git-diff-view](02-git-diff-view.md) · `devDependencies` · `workspace:*`
+- [git-diff-view / lynx-example](17-lynx-example.md) · `dependencies` · `workspace:*`
+- [git-diff-view / react-example](20-react-example.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/lezer/index.d.ts` · 43 matches
+- `packages/lezer/src/parsers.ts` · 27 matches
+- `packages/lezer/src/index.ts` · 26 matches
+- `packages/lezer/src/theme.ts` · 19 matches
+
 ## Read the implementation
 
 Source `git-diff-view/packages/lezer/src/index.ts:1`

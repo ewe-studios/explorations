@@ -30,6 +30,47 @@ flowchart TD
     N0["databend-meta-test-harness"] --> N1["databend-meta-types"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-base](14-databend-meta-base.md) · `dependencies` · `crates/server/base`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-compat-new](29-databend-meta-compat-new.md) · `dependencies` · `../../../server/types`
+- [databend-meta / databend-meta-grpc-types](15-databend-meta-grpc-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-grpc-types](15-databend-meta-grpc-types.md) · `dev-dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-leveled-store](16-databend-meta-leveled-store.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-metrics](17-databend-meta-metrics.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-raft-config](18-databend-meta-raft-config.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-raft-log](19-databend-meta-raft-log.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-raft-log](19-databend-meta-raft-log.md) · `dev-dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-raft-types](20-databend-meta-raft-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-raft-types](20-databend-meta-raft-types.md) · `dev-dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-snapshot-db](23-databend-meta-snapshot-db.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-snapshot-db](23-databend-meta-snapshot-db.md) · `dev-dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-storage-types](26-databend-meta-storage-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-storage-types](26-databend-meta-storage-types.md) · `dev-dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dev-dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-test-harness](12-databend-meta-test-harness.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dev-dependencies` · `crates/server/types`
+
+## Source coverage
+
+This directory contains 34 tracked paths outside nested package directories. The index found declarations in 32. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/types/src/kv_transaction/mod.rs` · 81 matches
+- `crates/server/types/src/txn_request/mod.rs` · 75 matches
+- `crates/server/types/src/raft_types.rs` · 60 matches
+- `crates/server/types/src/kv_transaction/operation.rs` · 47 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/types/src/lib.rs:21`

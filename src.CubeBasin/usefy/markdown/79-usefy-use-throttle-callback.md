@@ -30,6 +30,25 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-throttle-callback"] --> N2["@usefy/use-debounce-callback"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-debounce-callback](25-usefy-use-debounce-callback.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-throttle-callback/src/useThrottleCallback.ts` · 5 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-throttle-callback/src/index.ts:1`

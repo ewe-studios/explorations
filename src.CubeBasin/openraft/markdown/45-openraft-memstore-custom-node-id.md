@@ -28,6 +28,22 @@ flowchart TD
     N0["openraft-memstore-custom-node-id"] --> N1["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../../openraft`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `stores/memstore-custom-node-id/src/lib.rs` · 42 matches
+- `stores/memstore-custom-node-id/src/test.rs` · 5 matches
+
 ## Read the implementation
 
 Source `openraft/stores/memstore-custom-node-id/src/lib.rs:3`

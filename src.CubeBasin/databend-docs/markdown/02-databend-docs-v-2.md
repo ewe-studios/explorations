@@ -26,6 +26,15 @@ flowchart TD
     N0["databend-docs-v-2"] --> N1["@ant-design/icons"]
 ```
 
+## Source coverage
+
+This directory contains 3984 tracked paths outside nested package directories. The index found declarations in 90. The following files have the most matches. Counts include fields and test helpers.
+
+- `generate-release-index.js` · 29 matches
+- `src/webmcp/loader.ts` · 28 matches
+- `src/types/download.ts` · 28 matches
+- `src/plugins/fetch-databend-releases.js` · 26 matches
+
 ## Read the implementation
 
 Source `databend-docs/src/api/index.tsx:1`
@@ -65,4 +74,4 @@ Declared script names include `docusaurus`, `start`, `generate-release-index`, `
 
 ## Continue
 
-[databend-docs](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[databend-docs](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

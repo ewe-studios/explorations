@@ -24,6 +24,34 @@ flowchart TD
     N0["bench-durable"] --> N1["app-http"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+
+### Manifests that reference this package
+
+- [openraft / bench-durable](17-bench-durable.md) · `dependencies` · `../../examples/app-http`
+- [openraft / openraft-jepsen-app](44-openraft-jepsen-app.md) · `dependencies` · `../../examples/app-http`
+- [openraft / raft-kv-log-wal-sm-mem](30-raft-kv-log-wal-sm-mem.md) · `dependencies` · `../app-http`
+- [openraft / raft-kv-memstore-dedup](31-raft-kv-memstore-dedup.md) · `dependencies` · `../app-http`
+- [openraft / raft-kv-memstore-network-v1](33-raft-kv-memstore-network-v1.md) · `dependencies` · `../app-http`
+- [openraft / raft-kv-memstore-weighted-membership](36-raft-kv-memstore-weighted-membership.md) · `dependencies` · `../app-http`
+- [openraft / raft-kv-memstore](37-raft-kv-memstore.md) · `dependencies` · `../app-http`
+- [openraft / raft-kv-rocksdb](39-raft-kv-rocksdb.md) · `dependencies` · `../app-http`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/app-http/src/client.rs` · 35 matches
+- `examples/app-http/src/server.rs` · 29 matches
+- `examples/app-http/src/client/client_test.rs` · 28 matches
+- `examples/app-http/src/app.rs` · 27 matches
+
 ## Read the implementation
 
 Source `openraft/examples/app-http/Cargo.toml:1`

@@ -30,6 +30,28 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-infinite-scroll"] --> N2["@usefy/use-intersection-observer"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-intersection-observer](40-usefy-use-intersection-observer.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-infinite-scroll/vitest.setup.ts` · 27 matches
+- `packages/hooks/use-infinite-scroll/src/types.ts` · 9 matches
+- `packages/hooks/use-infinite-scroll/src/useInfiniteScroll.test.ts` · 5 matches
+- `packages/hooks/use-infinite-scroll/src/useInfiniteScroll.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-infinite-scroll/src/index.ts:1`

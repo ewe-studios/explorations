@@ -24,6 +24,12 @@ flowchart TD
     N0["lastlight-monorepo"] --> N1["Selected code"] --> N2["lint-import-boundaries.mjs"]
 ```
 
+## Source coverage
+
+This directory contains 189 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/lint-import-boundaries.mjs` · 8 matches
+
 ## Read the implementation
 
 Source `lastlight/scripts/lint-import-boundaries.mjs:21`

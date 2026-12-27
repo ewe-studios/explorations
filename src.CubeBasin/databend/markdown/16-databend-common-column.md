@@ -30,6 +30,37 @@ flowchart TD
     N0["databend-common-expression"] --> N1["databend-common-column"] --> N2["borsh"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-formats](56-databend-common-formats.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/common/column`
+- [databend / databend-functions-scalar-datetime](102-databend-functions-scalar-datetime.md) · `dependencies` · `src/common/column`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/column`
+- [databend / databend-storages-common-index](90-databend-storages-common-index.md) · `dependencies` · `src/common/column`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/common/column`
+
+## Source coverage
+
+This directory contains 59 tracked paths outside nested package directories. The index found declarations in 56. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/column/src/types/native.rs` · 97 matches
+- `src/common/column/src/binview/mod.rs` · 87 matches
+- `src/common/column/src/bitmap/immutable.rs` · 57 matches
+- `src/common/column/src/bitmap/mutable.rs` · 54 matches
+
 ## Read the implementation
 
 Source `databend/src/common/column/src/lib.rs:22`

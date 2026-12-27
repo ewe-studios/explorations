@@ -24,6 +24,26 @@ flowchart TD
     N0["databend-meta-kvapi-tests"] --> N1["Selected code"] --> N2["lib.rs"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-client](05-databend-meta-client.md) · `dev-dependencies` · `crates/client/client`
+- [databend-meta / databend-meta-kvapi-test-suite](06-databend-meta-kvapi-test-suite.md) · `dev-dependencies` · `crates/client/kvapi-test-suite`
+- [databend-meta / databend-meta-kvapi](08-databend-meta-kvapi.md) · `dev-dependencies` · `crates/client/kvapi`
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dev-dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-test-harness](12-databend-meta-test-harness.md) · `dev-dependencies` · `crates/common/test-harness`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/client/kvapi-tests/tests/it/metasrv_builder.rs` · 8 matches
+- `crates/client/kvapi-tests/tests/it/main.rs` · 2 matches
+- `crates/client/kvapi-tests/tests/it/test_kv_api.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/client/kvapi-tests/Cargo.toml:1`

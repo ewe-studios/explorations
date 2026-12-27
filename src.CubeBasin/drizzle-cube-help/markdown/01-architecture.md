@@ -38,7 +38,9 @@ Test paths include `src/data/chartDemoRegistry.test.ts`, `src/lib/llms.test.ts`,
 
 ```mermaid
 flowchart TD
-    N0["Review drizzle-cube-help"] --> N1["src/worker.ts"] --> N2["src/worker.ts"]
+    N0["Read source excerpts"] --> N1["src/worker.ts:10"]
+    N0 --> N2["src/worker.ts:16"]
+    N0 --> N3["src/worker.ts:24"]
 ```
 
 ## Entry points

@@ -30,6 +30,36 @@ flowchart TD
     N0["@fling/conformance"] --> N1["@fling/api"] --> N2["@fling/doc"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/doc](08-fling-doc.md) · `dependencies` · `workspace:*`
+- [fling / @fling/edge](03-fling-edge.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [fling / @fling/conformance](07-fling-conformance.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-aws](11-fling-platform-aws.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-azure](12-fling-platform-azure.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-cloudflare](13-fling-platform-cloudflare.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-gcp](14-fling-platform-gcp.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-node](15-fling-platform-node.md) · `dependencies` · `workspace:*`
+- [fling / @fling/platform-s3](16-fling-platform-s3.md) · `dependencies` · `workspace:*`
+- [fling / @nearform/fling](05-nearform-fling.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 213 tracked paths outside nested package directories. The index found declarations in 207. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/api/src/store/types.ts` · 617 matches
+- `apps/api/src/store/records.ts` · 215 matches
+- `apps/api/src/servers/site-data/store.ts` · 172 matches
+- `apps/api/src/config.ts` · 136 matches
+
 ## Read the implementation
 
 Source `fling/apps/api/src/app.ts:2`

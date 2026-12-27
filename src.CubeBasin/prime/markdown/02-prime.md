@@ -24,6 +24,15 @@ flowchart TD
     N0["prime"] --> N1["Selected code"] --> N2["row.ultra"]
 ```
 
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `lib/prime/sql.ultra` · 2 matches
+- `lib/prime/lib.ultra` · 2 matches
+- `lib/prime/wire.ultra` · 1 matches
+- `lib/prime/scram.ultra` · 1 matches
+
 ## Read the implementation
 
 Source `prime/lib/prime/sql.ultra:6`
@@ -59,4 +68,4 @@ const ROUND = [
 
 ## Continue
 
-[prime](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[prime](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

@@ -22,6 +22,23 @@ flowchart TD
     N0["databend-planner-replay"] --> N1["databend-common-ast"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/query/sql/test-support`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/sql`
+
+## Source coverage
+
+This directory contains 2 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/tests/planner_replay/src/main.rs` · 19 matches
+
 ## Read the implementation
 
 Source `databend/src/tests/planner_replay/Cargo.toml:1`

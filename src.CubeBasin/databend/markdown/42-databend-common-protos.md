@@ -28,6 +28,24 @@ flowchart TD
     N0["databend-common-proto-conv"] --> N1["databend-common-protos"] --> N2["num-derive"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend / databend-common-meta-schema-api-test-suite](44-databend-common-meta-schema-api-test-suite.md) · `dependencies` · `src/meta/protos`
+- [databend / databend-common-proto-conv](41-databend-common-proto-conv.md) · `dependencies` · `src/meta/protos`
+
+## Source coverage
+
+This directory contains 40 tracked paths outside nested package directories. The index found declarations in 38. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/protos/proto/datatype.proto` · 24 matches
+- `src/meta/protos/proto/config.proto` · 16 matches
+- `src/meta/protos/proto/file_format.proto` · 15 matches
+- `src/meta/protos/proto/table.proto` · 12 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/protos/src/lib.rs:20`

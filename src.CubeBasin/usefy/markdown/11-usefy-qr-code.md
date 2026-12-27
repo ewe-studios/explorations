@@ -30,6 +30,30 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/qr-code"] --> N2["@usefy/use-isomorphic-layout-effect"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-latest](46-usefy-use-latest.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/qr-scanner](12-usefy-qr-scanner.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 70 tracked paths outside nested package directories. The index found declarations in 47. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/qr-code/src/types.ts` · 71 matches
+- `packages/qr-code/src/render/style.ts` · 31 matches
+- `packages/qr-code/src/render/geometry.ts` · 23 matches
+- `packages/qr-code/src/QRCode.tsx` · 20 matches
+
 ## Read the implementation
 
 Source `usefy/packages/qr-code/src/index.ts:10`

@@ -30,6 +30,43 @@ flowchart TD
     N0["databend-common-meta-app"] --> N1["databend-common-io"] --> N2["base64"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-timezone](28-databend-common-timezone.md) · `dependencies` · `src/common/timezone`
+
+### Manifests that reference this package
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-formats](56-databend-common-formats.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-proto-conv](41-databend-common-proto-conv.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-settings](63-databend-common-settings.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/common/io`
+- [databend / databend-functions-scalar-geo](98-databend-functions-scalar-geo.md) · `dependencies` · `src/common/io`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/io`
+- [databend / databend-storages-common-index](90-databend-storages-common-index.md) · `dependencies` · `src/common/io`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/common/io`
+
+## Source coverage
+
+This directory contains 40 tracked paths outside nested package directories. The index found declarations in 38. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/io/src/bitmap.rs` · 141 matches
+- `src/common/io/src/number.rs` · 130 matches
+- `src/common/io/src/bitmap/reader.rs` · 102 matches
+- `src/common/io/src/geometry.rs` · 80 matches
+
 ## Read the implementation
 
 Source `databend/src/common/io/src/lib.rs:22`

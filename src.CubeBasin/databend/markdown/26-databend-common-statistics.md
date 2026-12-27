@@ -30,6 +30,37 @@ flowchart TD
     N0["databend-common-catalog"] --> N1["databend-common-statistics"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-sql-test-support](76-databend-common-sql-test-support.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-storages-iceberg](80-databend-common-storages-iceberg.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/statistics`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/common/statistics`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 11. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/statistics/src/typed_histogram.rs` · 112 matches
+- `src/common/statistics/src/histogram.rs` · 75 matches
+- `src/common/statistics/src/kll_sketch.rs` · 61 matches
+- `src/common/statistics/src/stat_estimate.rs` · 53 matches
+
 ## Read the implementation
 
 Source `databend/src/common/statistics/src/lib.rs:15`

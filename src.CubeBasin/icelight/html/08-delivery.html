@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decide whether a write can be retried · icelight</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/icelight/docs</span>
+    <div class="nav-actions"><a class="nav-btn" href="../../html/index.html">All repositories</a>
+      <a class="nav-breadcrumb" href="05-event-ingest.html">event-ingest</a><a class="nav-breadcrumb" href="06-query-api.html">query-api</a><a class="nav-breadcrumb" href="07-query-api-ui.html">query-api-ui</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a class="nav-btn" href="07-query-api-ui.html">← prev</a>
+      <a class="nav-btn nav-btn-next" href="09-read-contract.html">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<a class="nav-btn" href="source.html">Search source and fields</a><h1>Decide whether a write can be retried</h1>
+<p>An acknowledgement means the ingest Worker finished a call to the stream binding. Validation, delivery and visibility have separate failure modes. A sender needs a stable key and a record of which stage succeeded.</p>
+<h2>The write surface</h2>
+<p>Source <code>icelight/workers/event-ingest/src/index.ts:1</code></p>
+<pre><code class="language-ts">import { createIngestApp } from &#x27;./handler.js&#x27;;
+
+export default createIngestApp();
+</code></pre>
+<p>The entry file exports the application created by the handler. The environment arrives with each request. The runtime therefore determines which stream receives the events. The worker can build successfully without a stream and still fail every write.</p>
+<p>Source <code>icelight/workers/event-ingest/src/handler.ts:10</code></p>
+<pre><code class="language-ts"> * Matches Pipeline&lt;T&gt; from &quot;cloudflare:pipelines&quot;
+ */
+export interface PipelineBinding {
+  send(records: FlattenedEvent[]): Promise&lt;void&gt;;
+}
+
+export interface IngestEnv {
+  PIPELINE?: PipelineBinding;
+  AUTH_ENABLED?: string;
+  AUTH_TOKEN?: string;
+  ALLOWED_ORIGINS?: string;
+  /** Per-IP rate limit (wrangler `ratelimits`); requests pass through without it */
+  RATE_LIMITER?: RateLimit;
+}
+</code></pre>
+<p>The binding accepts an array of flattened records and returns a promise. The code has no per-record response from the binding. The type marks PIPELINE optional to allow a missing configuration to reach an explicit error branch. A successful health response does not imply the binding exists.</p>
+<div class="mermaid">
+flowchart TD
+    A[&quot;Incoming request&quot;] --&gt; B[&quot;Browser origin policy&quot;]
+    B --&gt; C{&quot;Write limit exceeded&quot;}
+    C --&gt;|yes| D[&quot;429 with retry hint&quot;]
+    C --&gt;|no| E[&quot;Body size check&quot;]
+    E --&gt; F[&quot;Check configured write key&quot;]
+    F --&gt; G{&quot;Body and events valid&quot;}
+    G --&gt;|no| H[&quot;400 and no send&quot;]
+    G --&gt;|yes| I[&quot;Flatten records&quot;]
+    I --&gt; J{&quot;Binding resolves&quot;}
+    J --&gt;|yes| K[&quot;Return accepted count&quot;]
+    J --&gt;|no| L[&quot;500&quot;]
+
+</div>
+<p>The diagram follows a normal write with a declared size. A streaming body can fail later while the handler reads it. Browser preflight requests and health checks have different paths.</p>
+<h2>Inspect the deployed defaults</h2>
+<p>The shared package exports default ingest configuration. The middleware instead reads Worker variables. The checked-in deployment template sets AUTH_ENABLED to the string true. The setup task installs AUTH_TOKEN. A bare local invocation with no variables disables this check. Record which of those environments a test exercises.</p>
+<p>Source <code>icelight/packages/core/src/config.ts:31</code></p>
+<pre><code class="language-ts">  compression?: &#x27;zstd&#x27; | &#x27;snappy&#x27; | &#x27;gzip&#x27; | &#x27;none&#x27;;
+  /** Roll interval in seconds (default: 60) */
+  rollInterval?: number;
+}
+
+export const DEFAULT_INGEST_CONFIG: IngestConfig = {
+  authEnabled: false,
+  allowedOrigins: [&#x27;*&#x27;],
+};
+</code></pre>
+<p>Source <code>icelight/workers/event-ingest/wrangler.jsonc:14</code></p>
+<pre><code class="language-jsonc">    // so the rate limit below is what bounds abuse.
+    &quot;AUTH_ENABLED&quot;: &quot;true&quot;
+    // ALLOWED_ORIGINS can be set to comma-separated list of origins
+  },
+
+  // Per-IP rate limit (period must be 10 or 60 seconds). Every accepted event is
+  // billed by Basin Pipelines and makes later Basin SQL scans bigger.
+  // namespace_id is any integer, unique per rate limiter in your account.
+  &quot;ratelimits&quot;: [
+    { &quot;name&quot;: &quot;RATE_LIMITER&quot;, &quot;namespace_id&quot;: &quot;41001&quot;, &quot;simple&quot;: { &quot;limit&quot;: 300, &quot;period&quot;: 60 } }
+  ]
+</code></pre>
+<table><tr><th>Input</th><th>Read by</th><th>Behavior when missing</th></tr><tr><td>ALLOWED_ORIGINS</td><td>Browser origin middleware</td><td>Wildcard policy</td></tr><tr><td>RATE_LIMITER</td><td>Write middleware</td><td>No application rate check</td></tr><tr><td>CF-Connecting-IP</td><td>Limiter key selection</td><td>Shared key unknown</td></tr><tr><td>AUTH_ENABLED</td><td>Authentication configuration</td><td>Only string true enables checks</td></tr><tr><td>AUTH_TOKEN</td><td>Write credential comparison</td><td>500 when enabled</td></tr><tr><td>PIPELINE</td><td>Delivery</td><td>500 after successful validation</td></tr></table>
+<p>The checked-in write limit is 300 requests per 60 seconds per key. A single accepted batch can carry many events. Track both requests and events. A browser key can be visible to its user. A shared key cannot establish that a claimed customer owns a transaction.</p>
+<p>Source <code>icelight/workers/event-ingest/src/handler.ts:58</code></p>
+<pre><code class="language-ts">  app.use(&quot;*&quot;, async (c, next) =&gt; {
+    if (c.env.RATE_LIMITER &amp;&amp; c.req.method === &quot;POST&quot;) {
+      const key = c.req.header(&quot;CF-Connecting-IP&quot;) ?? &quot;unknown&quot;;
+      const { success } = await c.env.RATE_LIMITER.limit({ key });
+      if (!success) {
+        c.header(&quot;Retry-After&quot;, &quot;60&quot;);
+        return c.json({ success: false, message: &quot;Too many requests, try again in a minute&quot; }, 429);
+      }
+    }
+    await next();
+  });
+</code></pre>
+<p>The limiter runs before authentication for POST requests. An exhausted key receives 429 and Retry-After set to 60. A sender should postpone the affected batch. An invalid token will not become valid by waiting. Diagnose 401 separately.</p>
+<p>Source <code>icelight/workers/event-ingest/src/auth.ts:16</code></p>
+<pre><code class="language-ts">export function extractToken(c: Context): string | null {
+  const authHeader = c.req.header(&#x27;Authorization&#x27;);
+
+  if (authHeader) {
+    // Bearer token
+    if (authHeader.startsWith(&#x27;Bearer &#x27;)) {
+      return authHeader.slice(7);
+    }
+
+    // Basic auth (RudderStack/Segment send write key as username)
+    if (authHeader.startsWith(&#x27;Basic &#x27;)) {
+      try {
+        const decoded = atob(authHeader.slice(6));
+        const [username] = decoded.split(&#x27;:&#x27;);
+        return username || null;
+      } catch {
+        return null;
+</code></pre>
+<p>extractToken first recognizes a bearer prefix. The Basic branch decodes the value and takes the part before the first colon. Invalid encoding returns null. An unrecognized scheme can fall through to the X-API-Key check. Once the middleware has a token it compares it to the configured value. It does not derive a tenant. Use the accepted token only as proof of the configured writer credential.</p>
+<h2>Separate path defaults from event requirements</h2>
+<p>Source <code>icelight/workers/event-ingest/src/handler.ts:100</code></p>
+<pre><code class="language-ts">  // Single event endpoints
+  const singleEventTypes = [
+    &quot;track&quot;,
+    &quot;identify&quot;,
+    &quot;page&quot;,
+    &quot;screen&quot;,
+    &quot;group&quot;,
+    &quot;alias&quot;,
+  ] as const;
+
+  for (const eventType of singleEventTypes) {
+    app.post(`/v1/${eventType}`, async (c) =&gt; {
+      return handleSingleEventRequest(c, eventType);
+    });
+
+    // Also support without v1 prefix
+    app.post(`/${eventType}`, async (c) =&gt; {
+      return handleSingleEventRequest(c, eventType);
+    });
+</code></pre>
+<p>Each listed event type gets a short path and a versioned path. Batch has its own two handlers. The query Worker proxy handles only the versioned prefix. A client reaching the proxy should use /v1/track or /v1/batch. The independent getEndpointType helper lowercases paths and tests suffixes. The route registration above uses literal paths. Do not infer support for arbitrary prefixes from that helper.</p>
+<p>Source <code>icelight/workers/event-ingest/src/batch.ts:26</code></p>
+<pre><code class="language-ts">  // Set type if provided (for typed endpoints like /v1/track)
+  if (eventType &amp;&amp; !event.type) {
+    event.type = eventType;
+  }
+
+  // Generate messageId if not present
+  if (!event.messageId) {
+    event.messageId = generateMessageId();
+  }
+
+  const validation = validateEvent(event);
+  if (!validation.valid) {
+    return { success: false, events: [], errors: validation.errors };
+  }
+</code></pre>
+<p>A single-event request fills type only when the body has no truthy type. A body carrying type page sent to /track therefore follows page validation. The local contract test observed a page record on the binding. Decide whether to reject conflicting types in the product gateway. The server can otherwise label a chart differently from the path in a request log.</p>
+<table><tr><th>Type</th><th>Additional required input</th><th>Column available for analysis</th><th>Information that needs separate treatment</th></tr><tr><td>track</td><td>event</td><td>event and properties</td><td>Payment status and business identity</td></tr><tr><td>identify</td><td>None</td><td>traits</td><td>Permission to retain profile attributes</td></tr><tr><td>page</td><td>None</td><td>name and properties</td><td>Top-level category is absent from the projection</td></tr><tr><td>screen</td><td>name</td><td>name and properties</td><td>Top-level category is absent from the projection</td></tr><tr><td>group</td><td>groupId</td><td>traits</td><td>No dedicated group_id</td></tr><tr><td>alias</td><td>previousId</td><td>New identity fields</td><td>No dedicated previous_id</td></tr></table>
+<p>Every event must also supply userId or anonymousId. Both can be present. A valid shape does not prove an identity association. A trusted identity service must establish that relationship before attributing an anonymous funnel to an account.</p>
+<p>Source <code>icelight/packages/core/src/validation.ts:34</code></p>
+<pre><code class="language-ts">  // Type-specific validation
+  if (e.type === &#x27;track&#x27; &amp;&amp; !e.event) {
+    errors.push(&#x27;Track events must have an event name&#x27;);
+  }
+
+  if (e.type === &#x27;group&#x27; &amp;&amp; !e.groupId) {
+    errors.push(&#x27;Group events must have a groupId&#x27;);
+  }
+
+  if (e.type === &#x27;alias&#x27; &amp;&amp; !e.previousId) {
+    errors.push(&#x27;Alias events must have a previousId&#x27;);
+  }
+
+  if (e.type === &#x27;screen&#x27; &amp;&amp; !e.name) {
+    errors.push(&#x27;Screen events must have a name&#x27;);
+  }
+</code></pre>
+<p>The validator checks presence and type membership. It does not implement runtime validation for every nested field in the TypeScript interface. For example, a producer must still enforce the allowed names and types inside properties. Keep a versioned schema for properties that drive money, plan tier or experiment attribution.</p>
+<h2>Trace two events through a batch</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant P as Producer
+    participant H as Handler
+    participant C as Core validation
+    participant S as Stream binding
+    P-&gt;&gt;H: Batch with one missing identity
+    H-&gt;&gt;C: Validate whole array
+    C--&gt;&gt;H: Error at index one
+    H--&gt;&gt;P: 400 with errors
+    P-&gt;&gt;H: Corrected batch with two rows
+    H-&gt;&gt;C: Validate and flatten
+    C--&gt;&gt;H: Shared receipt time
+    H-&gt;&gt;S: Send both rows
+    S--&gt;&gt;H: Promise resolves
+    H--&gt;&gt;P: Success and count two
+
+</div>
+<p>Source <code>icelight/packages/core/src/validation.ts:65</code></p>
+<pre><code class="language-ts">  if (!Array.isArray(b.batch)) {
+    return { valid: false, errors: [&#x27;Batch must have a batch array&#x27;] };
+  }
+
+  if (b.batch.length === 0) {
+    return { valid: false, errors: [&#x27;Batch cannot be empty&#x27;] };
+  }
+
+  for (let i = 0; i &lt; b.batch.length; i++) {
+    const result = validateEvent(b.batch[i]);
+    if (!result.valid) {
+      errors.push(...result.errors.map(err =&gt; `batch[${i}]: ${err}`));
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+</code></pre>
+<p>The batch must be a nonempty array inside an object. Each element is validated independently. Errors receive the element index. One invalid element rejects the complete batch. The local test counts binding calls to prove that the good element did not escape before the bad element failed.</p>
+<p>Source <code>icelight/workers/event-ingest/src/batch.ts:56</code></p>
+<pre><code class="language-ts">  const validation = validateBatch(data);
+  if (!validation.valid) {
+    return { success: false, events: [], errors: validation.errors };
+  }
+
+  const batch = data as AnalyticsBatch;
+  const receivedAt = new Date().toISOString();
+
+  const events = batch.batch.map(event =&gt; {
+    // Generate messageId if not present
+    if (!event.messageId) {
+      event.messageId = generateMessageId();
+    }
+    return flattenEvent(event, receivedAt);
+  });
+
+  return { success: true, events, errors: [] };
+}
+</code></pre>
+<p>A valid batch gets one receipt time. Missing message identifiers are generated while mapping the array. The generated value combines the current time and a random component. Replaying a request without its original identifier can produce a different value. Replaying with a stable identifier preserves the key but still sends another row.</p>
+<p>Source <code>icelight/packages/core/src/validation.ts:128</code></p>
+<pre><code class="language-ts">export function flattenEvent(event: AnalyticsEvent, receivedAt: string): FlattenedEvent {
+  const receivedAtIso = toIsoString(receivedAt) || new Date().toISOString();
+
+  return {
+    message_id: event.messageId || generateMessageId(),
+    type: event.type,
+    user_id: event.userId || null,
+    anonymous_id: event.anonymousId || null,
+    event: &#x27;event&#x27; in event ? event.event : null,
+    name: &#x27;name&#x27; in event ? event.name || null : null,
+    properties: &#x27;properties&#x27; in event ? event.properties || null : null,
+    traits: &#x27;traits&#x27; in event ? event.traits || null : null,
+    context: event.context || null,
+    timestamp: toIsoString(event.timestamp) || receivedAtIso,
+    sent_at: toIsoString(event.sentAt),
+    received_at: receivedAtIso,
+  };
+}
+</code></pre>
+<p>The projection supplies exactly the fields expected by the stream template. It does not copy every property from the incoming object. It omits originalTimestamp and integrations. It takes sentAt from each event. A sentAt on the batch alone leaves sent_at null. A receipt time is a server observation. It cannot restore a missing occurrence time for a delayed event.</p>
+<p><strong>Key insight.</strong> One malformed record prevents any send. A lost response after send creates a different uncertainty. The producer cannot tell whether a durable downstream row exists. Record the attempt, retry with the same business identifier and reconcile before publishing a customer total. Treat a repeated key with conflicting contents as a separate investigation.</p>
+<h2>Diagnose errors at the receiver</h2>
+<p>Source <code>icelight/workers/event-ingest/src/handler.ts:177</code></p>
+<pre><code class="language-ts">async function sendToPipeline(c: IngestContext, events: FlattenedEvent[]) {
+  // Check if pipeline binding exists
+  if (!c.env.PIPELINE) {
+    console.error(&quot;PIPELINE binding is not configured&quot;);
+    return c.json(
+      {
+        success: false,
+        message: &quot;Pipeline not configured&quot;,
+      } satisfies IngestResponse,
+      500,
+    );
+  }
+
+  try {
+    await c.env.PIPELINE.send(events);
+    console.log(
+      `[ingest] Successfully sent ${events.length} events to pipeline`,
+    );
+</code></pre>
+<p>A missing binding and a rejected send both return 500. Inspect message and deployment rather than repeatedly trying a broken configuration. Preserve the original batch and the return status. Do not put customer properties in retry logs. On successful delivery the response includes success and count. A sender expecting individual acknowledgements must maintain its own records.</p>
+<p>A request above two mebibytes can be rejected by the declared-length check. In the local test the same oversized body with no length header failed while reading. The catch around c.req.json returned the invalid-body response. The test observed 413 and 400 respectively with Hono 4.11.4. Keep the body comfortably below the smallest limit on the chosen path. The demo proxy enforces a smaller 64-kibibyte bound.</p>
+<h2>Continue</h2>
+<p><a href="09-read-contract.html">Read the stored rows</a> · <a href="11-setup.html">Deployment settings</a> · <a href="03-icelight-core.html">Core package</a></p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>

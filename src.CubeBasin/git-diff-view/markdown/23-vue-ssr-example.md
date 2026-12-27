@@ -28,6 +28,23 @@ flowchart TD
     N0["vue-ssr-example"] --> N1["@git-diff-view/vue"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [git-diff-view / @git-diff-view/vue](16-git-diff-view-vue.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `ui/vue-ssr-example/server.js` · 6 matches
+- `ui/vue-ssr-example/src/main.ts` · 1 matches
+- `ui/vue-ssr-example/src/entry-server.ts` · 1 matches
+- `ui/vue-ssr-example/src/entry-client.ts` · 1 matches
+
 ## Read the implementation
 
 Source `git-diff-view/ui/vue-ssr-example/server.js:1`
@@ -64,4 +81,4 @@ Declared script names include `dev`, `build`, `build:client`, `build:server`, `p
 
 ## Continue
 
-[git-diff-view](00-overview.md) · [Local index](README.md) · [Next chapter](02-git-diff-view.md)
+[git-diff-view](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

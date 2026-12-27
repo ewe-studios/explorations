@@ -30,6 +30,37 @@ flowchart TD
     N0["databend-query"] --> N1["databend-storages-common-stage"] --> N2["arrow-array"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+
+### Manifests that reference this package
+
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/storages/common/stage`
+- [databend / databend-common-storages-iceberg](80-databend-common-storages-iceberg.md) · `dependencies` · `src/query/storages/common/stage`
+- [databend / databend-common-storages-orc](82-databend-common-storages-orc.md) · `dependencies` · `src/query/storages/common/stage`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/query/storages/common/stage`
+- [databend / databend-common-storages-stage](85-databend-common-storages-stage.md) · `dependencies` · `src/query/storages/common/stage`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storages/common/stage`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 10. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/common/stage/src/read/single_file_partition.rs` · 9 matches
+- `src/query/storages/common/stage/src/write.rs` · 7 matches
+- `src/query/storages/common/stage/src/read/columnar/projection.rs` · 7 matches
+- `src/query/storages/common/stage/src/read/mod.rs` · 4 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/common/stage/src/lib.rs:19`

@@ -31,7 +31,7 @@ Source `icelight/workers/event-ingest/src/batch.ts:25`
   }
 ```
 
-The handler fills a missing type from the path. An explicit conflicting type survives that step. Enforce agreement at the product boundary. The validator requires a user or anonymous identifier. It checks six types. A track needs an event name. A group needs groupId. An alias needs previousId.
+The handler fills a missing type from the path. An explicit conflicting type survives that step. Enforce agreement at the product boundary. The validator requires a user or anonymous identifier. It checks six types. A track needs an event name. A group needs groupId. An alias needs previousId. A screen needs a name. Page and identify have no additional required field in this validator.
 
 
 Source `icelight/packages/core/src/validation.ts:128`
@@ -84,6 +84,10 @@ Source `icelight/workers/event-ingest/src/handler.ts:187`
 | 500 | Configuration or send failure | Inspect bindings and retain pending records |
 
 The direct Worker limits bodies to 2,097,152 bytes. The query Worker demo proxy applies a separate 65,536 byte limit. See `icelight/workers/event-ingest/src/handler.ts:26` and `icelight/workers/query-api/src/query/handler.ts:126`. A proxy can use the INGEST_API service binding or INGEST_API_URL. In public demo mode it can supply its own ingest credential. Keep that mode out of a private deployment.
+
+**Measured size errors.** In the local Hono 4.11.4 test, a declared oversized body returned 413. The same request without Content-Length returned 400. The stream failed during the read. The catch block at `icelight/workers/event-ingest/src/handler.ts:155` classified that failure as invalid input. Preserve the payload size and server response when diagnosing a 400.
+
+An envelope-level sentAt in a batch does not populate sent_at on each row. Supply the field on each event if transport latency matters. The [ingest contract](../icelight/markdown/08-delivery.md) separates the validator, write binding and error paths.
 
 ## Continue
 

@@ -26,6 +26,12 @@ flowchart TD
     N0["rfspike-sbx"] --> N1["@cloudflare/sandbox"]
 ```
 
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `spikes/s7-sandbox/worker/src/index.js` · 4 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/spikes/s7-sandbox/worker/src/index.js:4`
@@ -60,4 +66,4 @@ export default {
 
 ## Continue
 
-[rocketflare-launch](00-overview.md) · [Local index](README.md) · [Next chapter](02-launch.md)
+[rocketflare-launch](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

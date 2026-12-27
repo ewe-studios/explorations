@@ -30,6 +30,33 @@ flowchart TD
     N0["network-v1-http"] --> N1["openraft-legacy"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / log-mem](24-log-mem.md) · `dev-dependencies` · `../examples/log-mem`
+- [openraft / openraft-macros](04-openraft-macros.md) · `dependencies` · `../macros`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../openraft`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../openraft`
+
+### Manifests that reference this package
+
+- [openraft / network-v1-http](28-network-v1-http.md) · `dependencies` · `../../legacy`
+- [openraft / openraft-memstore](46-openraft-memstore.md) · `dependencies` · `../../legacy`
+- [openraft / sm-mem](41-sm-mem.md) · `dependencies` · `../../legacy`
+- [openraft / tests](15-tests.md) · `dependencies` · `../legacy`
+
+## Source coverage
+
+This directory contains 25 tracked paths outside nested package directories. The index found declarations in 22. The following files have the most matches. Counts include fields and test helpers.
+
+- `legacy/src/network_v1/receiver/chunked_snapshot_receiver/file_receiver_test.rs` · 39 matches
+- `legacy/src/network_v1/sender/sender_test.rs` · 25 matches
+- `legacy/src/network_v1/receiver/streaming/streaming_test.rs` · 17 matches
+- `legacy/src/network_v1/message/append_entries_response.rs` · 13 matches
+
 ## Read the implementation
 
 Source `openraft/legacy/src/lib.rs:101`

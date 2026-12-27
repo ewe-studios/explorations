@@ -24,6 +24,40 @@ flowchart TD
     N0["multi-raft-kv"] --> N1["log-mem"] --> N2["futures"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-membership](05-openraft-membership.md) · `dev-dependencies` · `../../membership`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../../openraft`
+- [openraft / sm-mem](41-sm-mem.md) · `dev-dependencies` · `../sm-mem`
+- [openraft / types-kv](43-types-kv.md) · `dev-dependencies` · `../types-kv`
+
+### Manifests that reference this package
+
+- [openraft / bench-durable](17-bench-durable.md) · `dev-dependencies` · `../../examples/log-mem`
+- [openraft / multi-raft-kv](27-multi-raft-kv.md) · `dependencies` · `../log-mem`
+- [openraft / network-v2-http](29-network-v2-http.md) · `dev-dependencies` · `../log-mem`
+- [openraft / openraft-legacy](03-openraft-legacy.md) · `dev-dependencies` · `../examples/log-mem`
+- [openraft / raft-kv-memstore-dedup](31-raft-kv-memstore-dedup.md) · `dependencies` · `../log-mem`
+- [openraft / raft-kv-memstore-grpc](32-raft-kv-memstore-grpc.md) · `dependencies` · `../log-mem`
+- [openraft / raft-kv-memstore-network-v1](33-raft-kv-memstore-network-v1.md) · `dependencies` · `../log-mem`
+- [openraft / raft-kv-memstore-opendal-snapshot-data](34-raft-kv-memstore-opendal-snapshot-data.md) · `dependencies` · `../log-mem`
+- [openraft / raft-kv-memstore-weighted-membership](36-raft-kv-memstore-weighted-membership.md) · `dependencies` · `../log-mem`
+- [openraft / raft-kv-memstore](37-raft-kv-memstore.md) · `dependencies` · `../log-mem`
+- [openraft / sm-rocks](42-sm-rocks.md) · `dev-dependencies` · `../log-mem`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/log-mem/src/log_store.rs` · 19 matches
+- `examples/log-mem/tests/suite_threshold_membership.rs` · 3 matches
+- `examples/log-mem/src/lib.rs` · 1 matches
+
 ## Read the implementation
 
 Source `openraft/examples/log-mem/Cargo.toml:1`

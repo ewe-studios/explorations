@@ -30,6 +30,29 @@ flowchart TD
     N0["databend-meta-binaries"] --> N1["databend-meta-plugin-semaphore"] --> N2["codeq"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/meta/runtime`
+
+### Manifests that reference this package
+
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dependencies` · `src/meta/plugins/semaphore`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/meta/plugins/semaphore`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/meta/plugins/semaphore`
+
+## Source coverage
+
+This directory contains 28 tracked paths outside nested package directories. The index found declarations in 25. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/meta/plugins/semaphore/src/acquirer/acquirer.rs` · 35 matches
+- `src/meta/plugins/semaphore/src/semaphore.rs` · 22 matches
+- `src/meta/plugins/semaphore/src/acquirer/stat.rs` · 22 matches
+- `src/meta/plugins/semaphore/src/queue/semaphore_queue.rs` · 17 matches
+
 ## Read the implementation
 
 Source `databend/src/meta/plugins/semaphore/src/lib.rs:158`

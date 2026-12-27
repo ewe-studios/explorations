@@ -27,6 +27,24 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-media-query"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-media-query/src/types.ts` · 3 matches
+- `packages/hooks/use-media-query/src/utils.ts` · 2 matches
+- `packages/hooks/use-media-query/src/useMediaQuery.test.ts` · 2 matches
+- `packages/hooks/use-media-query/src/useMediaQuery.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-media-query/src/index.ts:1`

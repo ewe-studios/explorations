@@ -30,6 +30,29 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-async"] --> N2["@usefy/use-async-fn"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-async-fn](17-usefy-use-async-fn.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-latest](46-usefy-use-latest.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-polling](63-usefy-use-polling.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-async/src/types.ts` · 11 matches
+- `packages/hooks/use-async/src/useAsync.ts` · 1 matches
+- `packages/hooks/use-async/src/useAsync.test.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-async/src/index.ts:1`

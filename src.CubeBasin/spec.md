@@ -61,4 +61,12 @@ html/
 
 Run `python3 build.py` from `src.CubeBasin` with Python 3.11 or later. The parent repository supplies the converter and theme. Diagrams load Mermaid from a content delivery network.
 
-Apply the [documentation directive](../markdown_engineering/documentation_directive.md). Verify source names, values and flow before expanding coverage. Publication status tracks generated pages only. The package references sample declarations. Exhaustive private function, failure path and field review remains open. Resume at the pinned source lines. Recheck the related consumer after version changes.
+Apply the [documentation directive](../markdown_engineering/documentation_directive.md). See the [repository evidence table](README.md) and [executable checks](markdown/10-verification.md).
+
+## Grandfather review status
+
+- Names and counts. The inventory covers 41 pinned repositories, 476 package pages and 38,439 tracked paths. The audit checked 3,686 selected names counted separately per repository. Spelling matches can occur in unrelated code.
+- Source evidence. The 1,839 quoted blocks in numbered chapters have 1,698 distinct starting positions across 1,092 files. The check compares source lines with trailing whitespace removed.
+- Flows. The local contracts exercise booking and event handlers. The ledger example checks a proposed integration. Cloud provisioning, physical delivery and a deployed historical query still require a live rehearsal.
+- Omissions. Each review record distinguishes syntax, partial parses, patterns and paths. Signatures alone cannot describe all error branches or prove exhaustive coverage of private helpers, fields or commands.
+- Fresh reading. The combined history chapter received independent feedback on cutoffs, opening state, corrections and cache consistency. The full publication still needs chapter-by-chapter fresh reading and verification of all unquoted claims. The DONE labels above track publication only.

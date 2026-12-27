@@ -26,6 +26,28 @@ flowchart TD
     N0["@rocketflare/plugin-issue-reports"] --> N1["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-contracts](../../echo/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-core](../../echo/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](../../echo/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-contracts](../../rocketflare/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-core](../../rocketflare/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](../../rocketflare/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 49 tracked paths outside nested package directories. The index found declarations in 22. The following files have the most matches. Counts include fields and test helpers.
+
+- `plugins/issue-reports/src/services/github.ts` · 28 matches
+- `plugins/issue-reports/src/contracts/index.ts` · 28 matches
+- `plugins/issue-reports/src/agent/refine.ts` · 16 matches
+- `plugins/issue-reports/tests/config/agent.test.ts` · 13 matches
+
 ## Read the implementation
 
 Source `rocketflare-plugins/plugins/issue-reports/src/server.ts:11`

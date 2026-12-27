@@ -30,6 +30,32 @@ flowchart TD
     N0["databend-meta-raft-log"] --> N1["databend-meta-storage-types"] --> N2["databend-meta-types"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dev-dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-raft-log](19-databend-meta-raft-log.md) · `dependencies` · `crates/server/storage-types`
+- [databend-meta / databend-meta-sled-store](22-databend-meta-sled-store.md) · `dependencies` · `crates/server/storage-types`
+- [databend-meta / databend-meta-snapshot-db](23-databend-meta-snapshot-db.md) · `dependencies` · `crates/server/storage-types`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/server/storage-types`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/storage-types`
+
+## Source coverage
+
+This directory contains 20 tracked paths outside nested package directories. The index found declarations in 19. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/storage-types/src/txn_request.rs` · 94 matches
+- `crates/server/storage-types/src/kv_transaction/operation.rs` · 51 matches
+- `crates/server/storage-types/src/kv_transaction/mod.rs` · 48 matches
+- `crates/server/storage-types/src/lib.rs` · 18 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/storage-types/src/lib.rs:26`

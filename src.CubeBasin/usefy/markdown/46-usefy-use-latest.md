@@ -27,6 +27,33 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-latest"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/confetti](05-usefy-confetti.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/qr-code](11-usefy-qr-code.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/signature-pad](14-usefy-signature-pad.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/spotlight-tour](15-usefy-spotlight-tour.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-async-fn](17-usefy-use-async-fn.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-async](18-usefy-use-async.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-focus-trap](31-usefy-use-focus-trap.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-focus-within](32-usefy-use-focus-within.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-hotkeys](35-usefy-use-hotkeys.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-long-press](49-usefy-use-long-press.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-polling](63-usefy-use-polling.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-scroll-position](72-usefy-use-scroll-position.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 1. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-latest/src/useLatest.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-latest/tsup.config.ts:1`

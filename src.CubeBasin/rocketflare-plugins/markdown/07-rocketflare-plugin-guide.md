@@ -26,6 +26,28 @@ flowchart TD
     N0["@rocketflare/plugin-guide"] --> N1["@rocketflare/kit-contracts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [echo / @rocketflare/kit-contracts](../../echo/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [echo / @rocketflare/kit-core](../../echo/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [echo / @rocketflare/kit-sdk](../../echo/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-contracts](../../rocketflare/markdown/09-rocketflare-kit-contracts.md) · `dependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-core](../../rocketflare/markdown/10-rocketflare-kit-core.md) · `devDependencies` · `workspace:*`
+- [rocketflare / @rocketflare/kit-sdk](../../rocketflare/markdown/16-rocketflare-kit-sdk.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 76 tracked paths outside nested package directories. The index found declarations in 44. The following files have the most matches. Counts include fields and test helpers.
+
+- `plugins/guide/src/contracts/content.ts` · 116 matches
+- `plugins/guide/src/contracts/index.ts` · 51 matches
+- `plugins/guide/src/services/global-search.ts` · 28 matches
+- `plugins/guide/src/ui/lib/conversation.ts` · 19 matches
+
 ## Read the implementation
 
 Source `rocketflare-plugins/plugins/guide/src/server.ts:16`

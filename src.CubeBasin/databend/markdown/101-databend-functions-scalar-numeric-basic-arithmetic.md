@@ -30,6 +30,27 @@ flowchart TD
     N0["databend-common-functions"] --> N1["databend-functions-scalar-numeric-basic-arithmetic"] --> N2["databend-common-expression"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+
+### Manifests that reference this package
+
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions/src/scalars/numeric_basic_arithmetic`
+- [databend / databend-functions-scalar-integer-basic-arithmetic](99-databend-functions-scalar-integer-basic-arithmetic.md) · `dependencies` · `src/query/functions/src/scalars/numeric_basic_arithmetic`
+
+## Source coverage
+
+This directory contains 4 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/functions/src/scalars/numeric_basic_arithmetic/src/numeric_basic_arithmetic.rs` · 24 matches
+- `src/query/functions/src/scalars/numeric_basic_arithmetic/src/arithmetic_modulo.rs` · 9 matches
+- `src/query/functions/src/scalars/numeric_basic_arithmetic/src/lib.rs` · 2 matches
+
 ## Read the implementation
 
 Source `databend/src/query/functions/src/scalars/numeric_basic_arithmetic/src/lib.rs:25`

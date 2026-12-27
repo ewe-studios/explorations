@@ -24,6 +24,32 @@ flowchart TD
     N0["bench-durable"] --> N1["raft-kv-log-wal-sm-mem"] --> N2["app-http"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / app-http](21-app-http.md) · `dependencies` · `../app-http`
+- [openraft / log-wal](26-log-wal.md) · `dependencies` · `../log-wal`
+- [openraft / network-v2-http](29-network-v2-http.md) · `dependencies` · `../network-v2-http`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / sm-mem](41-sm-mem.md) · `dependencies` · `../sm-mem`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../types-kv`
+
+### Manifests that reference this package
+
+- [openraft / bench-durable](17-bench-durable.md) · `dependencies` · `../../examples/raft-kv-log-wal-sm-mem`
+
+## Source coverage
+
+This directory contains 9 tracked paths outside nested package directories. The index found declarations in 7. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/raft-kv-log-wal-sm-mem/src/lib.rs` · 14 matches
+- `examples/raft-kv-log-wal-sm-mem/tests/cluster/test_cluster.rs` · 9 matches
+- `examples/raft-kv-log-wal-sm-mem/src/main.rs` · 6 matches
+- `examples/raft-kv-log-wal-sm-mem/tests/cluster/test_restart.rs` · 5 matches
+
 ## Read the implementation
 
 Source `openraft/examples/raft-kv-log-wal-sm-mem/Cargo.toml:1`

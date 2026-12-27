@@ -20,6 +20,15 @@ flowchart TD
     N0["databend-benchmark"] --> N1["anyhow"]
 ```
 
+## Source coverage
+
+This directory contains 118 tracked paths outside nested package directories. The index found declarations in 14. The following files have the most matches. Counts include fields and test helpers.
+
+- `benchmark/src/bin/benchmark_cloud.rs` · 100 matches
+- `benchmark/benchmark_cloud_load.py` · 53 matches
+- `benchmark/test_benchmark_cloud_load.py` · 14 matches
+- `benchmark/tpch/create_local.sql` · 8 matches
+
 ## Read the implementation
 
 Source `databend/benchmark/Cargo.toml:1`

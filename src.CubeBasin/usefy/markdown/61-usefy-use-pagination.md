@@ -30,6 +30,27 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-pagination"] --> N2["@usefy/use-controllable-state"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-controllable-state](20-usefy-use-controllable-state.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-pagination/src/types.ts` · 29 matches
+- `packages/hooks/use-pagination/src/utils.ts` · 10 matches
+- `packages/hooks/use-pagination/src/usePagination.ts` · 4 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-pagination/src/index.ts:1`

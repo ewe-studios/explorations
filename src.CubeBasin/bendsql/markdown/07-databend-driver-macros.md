@@ -28,6 +28,21 @@ flowchart TD
     N0["databend-driver"] --> N1["databend-driver-macros"] --> N2["quote"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [bendsql / databend-driver](05-databend-driver.md) · `dependencies` · `macros`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `macros/src/row.rs` · 11 matches
+- `macros/src/lib.rs` · 3 matches
+
 ## Read the implementation
 
 Source `bendsql/macros/src/lib.rs:15`

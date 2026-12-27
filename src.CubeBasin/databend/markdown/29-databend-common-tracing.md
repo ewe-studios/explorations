@@ -30,6 +30,41 @@ flowchart TD
     N0["databend-binaries"] --> N1["databend-common-tracing"] --> N2["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-meta-app-storage](34-databend-common-meta-app-storage.md) · `dependencies` · `src/meta/app-storage`
+
+### Manifests that reference this package
+
+- [databend / databend-binaries](07-databend-binaries.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-config](51-databend-common-config.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-meta-control](38-databend-common-meta-control.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-meta-store](46-databend-common-meta-store.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-pipeline](59-databend-common-pipeline.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-meta-cli-config](37-databend-meta-cli-config.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/common/tracing`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/tracing`
+
+## Source coverage
+
+This directory contains 18 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/tracing/src/config.rs` · 100 matches
+- `src/common/tracing/src/remote_log.rs` · 42 matches
+- `src/common/tracing/src/crash_hook.rs` · 33 matches
+- `src/common/tracing/src/structlog.rs` · 27 matches
+
 ## Read the implementation
 
 Source `databend/src/common/tracing/src/lib.rs:18`

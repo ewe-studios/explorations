@@ -28,6 +28,26 @@ flowchart TD
     N0["@fling/platform-azure"] --> N1["@azure/communication-email"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/api](04-fling-api.md) · `dependencies` · `workspace:*`
+- [fling / @fling/conformance](07-fling-conformance.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/platform-node](15-fling-platform-node.md) · `dependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 39 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `platforms/azure/src/table/cosmos.ts` · 50 matches
+- `platforms/azure/src/blobs/blob.ts` · 26 matches
+- `platforms/azure/src/live.ts` · 21 matches
+- `platforms/azure/src/mail/acs.ts` · 18 matches
+
 ## Read the implementation
 
 Source `fling/platforms/azure/src/main.ts:27`

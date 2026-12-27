@@ -35,7 +35,9 @@ Test paths include `python/tests/README.md`, `python/tests/__init__.py`, `python
 
 ```mermaid
 flowchart TD
-    N0["Review databend-udf"] --> N1["python/databend_udf/udf.py"] --> N2["python/databend_udf/udf.py"]
+    N0["Read source excerpts"] --> N1["python/databend_udf/udf.py:60"]
+    N0 --> N2["python/databend_udf/udf.py:835"]
+    N0 --> N3["python/databend_udf/udf.py:889"]
 ```
 
 ## Entry points

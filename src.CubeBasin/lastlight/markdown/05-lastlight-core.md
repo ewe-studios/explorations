@@ -30,6 +30,30 @@ flowchart TD
     N0["lastlight-evals"] --> N1["lastlight-core"] --> N2["@aws-sdk/client-s3"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [lastlight / agentic-pi](07-agentic-pi.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-shared](10-lastlight-shared.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-workflow-engine](11-lastlight-workflow-engine.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [lastlight / @lastlight/evals-dashboard](12-lastlight-evals-dashboard.md) · `devDependencies` · `workspace:*`
+- [lastlight / lastlight-evals](04-lastlight-evals.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 1173 tracked paths outside nested package directories. The index found declarations in 789. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/server/src/engine/github/github.ts` · 286 matches
+- `apps/server/src/config/config.ts` · 275 matches
+- `apps/server/src/sandbox/sandbox.ts` · 169 matches
+- `apps/server/src/workflows/handlers/survey-units.ts` · 163 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/server/src/index.ts:6`

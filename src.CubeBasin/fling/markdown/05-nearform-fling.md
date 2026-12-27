@@ -26,6 +26,32 @@ flowchart TD
     N0["@nearform/fling"] --> N1["@clack/prompts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/api](04-fling-api.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/doc](08-fling-doc.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `devDependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [fling / llm-proxy](17-llm-proxy.md) · `devDependencies` · `^0.13.0`
+- [fling / photo-board](18-photo-board.md) · `devDependencies` · `^0.27.0`
+- [fling / private-data](19-private-data.md) · `devDependencies` · `^0.13.0`
+- [fling / workshop-quote](20-workshop-quote.md) · `devDependencies` · `^0.13.0`
+
+## Source coverage
+
+This directory contains 95 tracked paths outside nested package directories. The index found declarations in 86. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/cli/src/sites.ts` · 90 matches
+- `apps/cli/src/locate.ts` · 87 matches
+- `apps/cli/src/server/index.d.ts` · 81 matches
+- `apps/cli/src/deploy.ts` · 52 matches
+
 ## Read the implementation
 
 Source `fling/apps/cli/src/cli.ts:8`

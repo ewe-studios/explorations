@@ -26,6 +26,24 @@ flowchart TD
     N0["@rocketflare/houston-otel"] --> N1["Selected code"] --> N2["index.ts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [drizby / drizby](../../drizby/markdown/02-drizby.md) · `dependencies` · `^0.3.0`
+- [echo / @echo/web](../../echo/markdown/05-echo-web.md) · `dependencies` · `0.4.0`
+
+## Source coverage
+
+This directory contains 33 tracked paths outside nested package directories. The index found declarations in 25. The following files have the most matches. Counts include fields and test helpers.
+
+- `otel/src/otlp.ts` · 99 matches
+- `otel/src/houston.ts` · 92 matches
+- `otel/src/sql.ts` · 55 matches
+- `otel/src/genai.ts` · 53 matches
+
 ## Read the implementation
 
 Source `houston/otel/src/index.ts:3`
@@ -64,4 +82,4 @@ Declared script names include `build`, `prepublishOnly`.
 
 ## Continue
 
-[houston](00-overview.md) · [Local index](README.md) · [Next chapter](02-houston.md)
+[houston](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

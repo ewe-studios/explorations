@@ -70,7 +70,9 @@ Test paths include `crates/client/base/src/meta_spec.rs`, `crates/client/client/
 
 ```mermaid
 flowchart TD
-    N0["Review databend-meta"] --> N1["crates/server/state-machine/src/lib.rs"] --> N2["crates/server/state-machine/src/impl_raft_state_machine.rs"]
+    N0["Read source excerpts"] --> N1["crates/server/state-machine/src/lib.rs:16"]
+    N0 --> N2["crates/server/state-machine/src/state_machine.rs:35"]
+    N0 --> N3["crates/server/state-machine/src/impl_raft_state_machine.rs:30"]
 ```
 
 ## Entry points

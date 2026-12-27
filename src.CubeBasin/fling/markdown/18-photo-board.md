@@ -20,6 +20,21 @@ flowchart TD
     N0["photo-board"] --> N1["hono"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @nearform/fling](05-nearform-fling.md) · `devDependencies` · `^0.27.0`
+
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/site-servers/photo-board/app.js` · 7 matches
+- `examples/site-servers/photo-board/server.ts` · 3 matches
+
 ## Read the implementation
 
 Source `fling/examples/site-servers/photo-board/package.json:1`

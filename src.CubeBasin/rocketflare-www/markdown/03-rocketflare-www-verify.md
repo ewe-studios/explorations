@@ -26,6 +26,15 @@ flowchart TD
     N0["rocketflare-www-verify"] --> N1["axe-core"]
 ```
 
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/verify/lib.mjs` · 11 matches
+- `scripts/verify/lighthouse.mjs` · 4 matches
+- `scripts/verify/og.mjs` · 3 matches
+- `scripts/verify/checks.mjs` · 3 matches
+
 ## Read the implementation
 
 Source `rocketflare-www/scripts/verify/lib.mjs:10`
@@ -61,4 +70,4 @@ const pages = process.argv.slice(2).length
 
 ## Continue
 
-[rocketflare-www](00-overview.md) · [Local index](README.md) · [Next chapter](02-rocketflare-www.md)
+[rocketflare-www](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

@@ -26,6 +26,15 @@ flowchart TD
     N0["frontend"] --> N1["@ant-design/charts"]
 ```
 
+## Source coverage
+
+This directory contains 51 tracked paths outside nested package directories. The index found declarations in 33. The following files have the most matches. Counts include fields and test helpers.
+
+- `frontend/src/types/ProfileGraphDashboard.ts` · 96 matches
+- `frontend/src/types/notebook.ts` · 28 matches
+- `frontend/src/components/NotebookCell.tsx` · 27 matches
+- `frontend/src/context/DsnContext.tsx` · 22 matches
+
 ## Read the implementation
 
 Source `bendsql/frontend/pages/index.tsx:1`

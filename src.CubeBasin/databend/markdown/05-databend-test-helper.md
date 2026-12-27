@@ -26,6 +26,14 @@ flowchart TD
     N0["databend-test-helper"] --> N1["Selected code"] --> N2["__init__.py"]
 ```
 
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/databend_test_helper/src/databend_test_helper/local_meta_cluster.py` · 65 matches
+- `scripts/databend_test_helper/src/databend_test_helper/meta_config.py` · 41 matches
+- `scripts/databend_test_helper/src/databend_test_helper/__init__.py` · 3 matches
+
 ## Read the implementation
 
 Source `databend/scripts/databend_test_helper/src/databend_test_helper/__init__.py:6`

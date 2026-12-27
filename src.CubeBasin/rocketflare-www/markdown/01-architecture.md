@@ -40,7 +40,9 @@ The inventory found no separate test path by naming convention. Check inline tes
 
 ```mermaid
 flowchart TD
-    N0["Review rocketflare-www"] --> N1["worker/index.ts"] --> N2["worker/index.ts"]
+    N0["Read source excerpts"] --> N1["worker/index.ts:83"]
+    N0 --> N2["worker/index.ts:103"]
+    N0 --> N3["worker/index.ts:134"]
 ```
 
 ## Entry points

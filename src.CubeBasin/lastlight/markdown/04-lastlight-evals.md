@@ -28,6 +28,28 @@ flowchart TD
     N0["lastlight-evals"] --> N1["@clack/prompts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [lastlight / agentic-pi](07-agentic-pi.md) · `devDependencies` · `workspace:*`
+- [lastlight / agentic-pi](07-agentic-pi.md) · `peerDependencies` · `^0.13.0`
+- [lastlight / lastlight-code-facts](09-lastlight-code-facts.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-core](05-lastlight-core.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-shared](10-lastlight-shared.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-workflow-engine](11-lastlight-workflow-engine.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 160 tracked paths outside nested package directories. The index found declarations in 85. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/evals/src/phase-replay.ts` · 233 matches
+- `apps/evals/src/schema.ts` · 198 matches
+- `apps/evals/src/report.ts` · 158 matches
+- `apps/evals/src/micro-survey.ts` · 158 matches
+
 ## Read the implementation
 
 Source `lastlight/apps/evals/vitest.config.ts:1`

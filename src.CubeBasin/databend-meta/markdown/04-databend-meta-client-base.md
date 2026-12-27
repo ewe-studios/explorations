@@ -28,6 +28,23 @@ flowchart TD
     N0["databend-meta-client-types"] --> N1["databend-meta-client-base"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-client-types](09-databend-meta-client-types.md) · `dependencies` · `crates/client/base`
+
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 13. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/client/base/src/time.rs` · 26 matches
+- `crates/client/base/src/change.rs` · 19 matches
+- `crates/client/base/src/normalize_meta.rs` · 15 matches
+- `crates/client/base/src/upsert_kv.rs` · 14 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/client/base/src/lib.rs:20`

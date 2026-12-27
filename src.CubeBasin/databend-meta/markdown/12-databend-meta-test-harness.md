@@ -30,6 +30,32 @@ flowchart TD
     N0["databend-meta-benchmark"] --> N1["databend-meta-test-harness"] --> N2["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-raft-types](20-databend-meta-raft-types.md) · `dependencies` · `crates/server/raft-types`
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/service`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-benchmark](03-databend-meta-benchmark.md) · `dependencies` · `crates/common/test-harness`
+- [databend-meta / databend-meta-kvapi-tests](07-databend-meta-kvapi-tests.md) · `dev-dependencies` · `crates/common/test-harness`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dev-dependencies` · `crates/common/test-harness`
+
+## Source coverage
+
+This directory contains 6 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/common/test-harness/src/service.rs` · 14 matches
+- `crates/common/test-harness/src/harness.rs` · 5 matches
+- `crates/common/test-harness/src/lib.rs` · 4 matches
+- `crates/common/test-harness/src/snapshot_logs.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/common/test-harness/src/lib.rs:24`

@@ -30,6 +30,36 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/spotlight-tour"] --> N2["@usefy/use-controllable-state"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-controllable-state](20-usefy-use-controllable-state.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-focus-trap](31-usefy-use-focus-trap.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-hotkeys](35-usefy-use-hotkeys.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-latest](46-usefy-use-latest.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-mutation-observer](56-usefy-use-mutation-observer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-reduced-motion](68-usefy-use-reduced-motion.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-resize-observer](69-usefy-use-resize-observer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-scroll-lock](71-usefy-use-scroll-lock.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 46 tracked paths outside nested package directories. The index found declarations in 26. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/spotlight-tour/src/types.ts` · 80 matches
+- `packages/spotlight-tour/src/components/Tooltip/Tooltip.tsx` · 21 matches
+- `packages/spotlight-tour/src/SpotlightTour.tsx` · 21 matches
+- `packages/spotlight-tour/src/engine/computeTooltipPosition.ts` · 18 matches
+
 ## Read the implementation
 
 Source `usefy/packages/spotlight-tour/src/index.ts:5`

@@ -30,6 +30,10 @@ markdown/
     05-event-ingest.md
     06-query-api.md
     07-query-api-ui.md
+    08-delivery.md
+    09-read-contract.md
+    10-state.md
+    11-setup.md
     README.md
 html/
     index.html
@@ -49,10 +53,32 @@ html/
 | Publish | [05-event-ingest.md](markdown/05-event-ingest.md) | DONE |
 | Publish | [06-query-api.md](markdown/06-query-api.md) | DONE |
 | Publish | [07-query-api-ui.md](markdown/07-query-api-ui.md) | DONE |
+| Publish | [08-delivery.md](markdown/08-delivery.md) | DONE |
+| Publish | [09-read-contract.md](markdown/09-read-contract.md) | DONE |
+| Publish | [10-state.md](markdown/10-state.md) | DONE |
+| Publish | [11-setup.md](markdown/11-setup.md) | DONE |
 | Publish | [README.md](markdown/README.md) | DONE |
 
 ## Review and resume
 
 Run `python3 build.py` from `src.CubeBasin` with Python 3.11 or later. The parent repository supplies the converter and theme. Diagrams load Mermaid from a content delivery network.
 
-Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Verify source names, values and flow before expanding coverage. Publication status tracks generated pages only. The package references sample declarations. Exhaustive private function, failure path and field review remains open. Resume at the pinned source lines. Recheck the related consumer after version changes.
+Apply the [documentation directive](../../markdown_engineering/documentation_directive.md). Publication status records rendered pages.
+
+## Source review
+
+The size check reports 12/10 numbered chapters and 6944/10000 words outside fenced blocks against the source-size targets. The count includes tables and link text. It is an upper estimate of explanatory prose.
+
+The audit matched 6 package or workspace pages to the pinned tree. It checked 109 excerpts from this repository across the library, including any quoted in the product guide. Open the source search from the HTML edition to find a file by path or a declaration by name.
+
+| Index result | Files |
+|---|---|
+| Parsed syntax | 121 |
+| Partial syntax | 1 |
+| Pattern matches | 1 |
+| Path only | 51 |
+| Total | 174 |
+
+The index contains 1251 declaration matches. A declaration can appear more than once. Compare partial matches and pattern matches with the original files before relying on them. Path-only entries have no extracted declarations.
+
+The [audit procedure](../README.md) checks package inventory, selected spellings, quoted source and tracked counts. The remaining review covers unquoted defaults, execution branches, omissions in declarations and independent reading of each chapter. Publication alone does not certify those checks.

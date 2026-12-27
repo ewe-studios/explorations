@@ -20,6 +20,23 @@ flowchart TD
     N0["drizzle-cube-plugin-eval-fixture"] --> N1["d3"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.13.0`
+
+## Source coverage
+
+This directory contains 7 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `evals/fixtures/app/golden/validate-query.ts` · 14 matches
+- `evals/fixtures/app/src/schema.ts` · 8 matches
+- `evals/fixtures/app/golden/cubes.ts` · 7 matches
+- `evals/fixtures/app/src/db.ts` · 1 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-plugin/evals/fixtures/app/package.json:1`
@@ -57,4 +74,4 @@ Declared script names include `typecheck`.
 
 ## Continue
 
-[drizzle-cube-plugin](00-overview.md) · [Local index](README.md) · [Next chapter](02-drizzle-cube-plugin.md)
+[drizzle-cube-plugin](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

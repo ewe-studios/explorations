@@ -30,6 +30,32 @@ flowchart TD
     N0["databend-query"] --> N1["databend-storages-common-blocks"] --> N2["arrow-array"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-common-storages-basic](77-databend-common-storages-basic.md) · `dependencies` · `src/query/storages/common/blocks`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/query/storages/common/blocks`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/storages/common/blocks`
+- [databend / databend-storages-common-session](93-databend-storages-common-session.md) · `dependencies` · `src/query/storages/common/blocks`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 10. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/common/blocks/src/thrift_compact.rs` · 44 matches
+- `src/query/storages/common/blocks/src/parquet_page.rs` · 38 matches
+- `src/query/storages/common/blocks/src/parquet_writer/passthrough.rs` · 30 matches
+- `src/query/storages/common/blocks/src/parquet_writer/columnar.rs` · 26 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/common/blocks/src/lib.rs:17`

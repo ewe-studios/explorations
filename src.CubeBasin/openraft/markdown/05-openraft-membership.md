@@ -30,6 +30,32 @@ flowchart TD
     N0["raft-kv-memstore-weighted-membership"] --> N1["openraft-membership"] --> N2["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-macros](04-openraft-macros.md) · `dependencies` · `../macros`
+- [openraft / openraft-rt-tokio](12-openraft-rt-tokio.md) · `dev-dependencies` · `../rt-tokio`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../openraft`
+
+### Manifests that reference this package
+
+- [openraft / log-mem](24-log-mem.md) · `dev-dependencies` · `../../membership`
+- [openraft / raft-kv-memstore-weighted-membership](36-raft-kv-memstore-weighted-membership.md) · `dependencies` · `../../membership`
+- [openraft / tests-turmoil](14-tests-turmoil.md) · `dependencies` · `../membership`
+- [openraft / tests](15-tests.md) · `dev-dependencies` · `../membership`
+
+## Source coverage
+
+This directory contains 65 tracked paths outside nested package directories. The index found declarations in 57. The following files have the most matches. Counts include fields and test helpers.
+
+- `membership/src/hierarchical/hierarchical_membership_test.rs` · 33 matches
+- `membership/src/transition_prop_test.rs` · 31 matches
+- `membership/src/threshold/threshold_membership_test.rs` · 29 matches
+- `membership/src/serde_prop_test.rs` · 28 matches
+
 ## Read the implementation
 
 Source `openraft/membership/src/lib.rs:26`

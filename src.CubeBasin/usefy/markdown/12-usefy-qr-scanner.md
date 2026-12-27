@@ -30,6 +30,35 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/qr-scanner"] --> N2["@usefy/qr-code"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/qr-code](11-usefy-qr-code.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-controllable-state](20-usefy-use-controllable-state.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-event-callback](29-usefy-use-event-callback.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-event-listener](30-usefy-use-event-listener.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-page-visibility](60-usefy-use-page-visibility.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-reduced-motion](68-usefy-use-reduced-motion.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-user-media](86-usefy-use-user-media.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 71 tracked paths outside nested package directories. The index found declarations in 55. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/qr-scanner/src/types.ts` · 63 matches
+- `packages/qr-scanner/src/useQRScanner.ts` · 44 matches
+- `packages/qr-scanner/src/QRScanner.tsx` · 26 matches
+- `packages/qr-scanner/src/worker-protocol.ts` · 22 matches
+
 ## Read the implementation
 
 Source `usefy/packages/qr-scanner/src/index.ts:9`

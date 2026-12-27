@@ -28,6 +28,22 @@ flowchart TD
     N0["shadcn-places-example"] --> N1["@orpc/client"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [shadcn-places / shadcn-places](02-shadcn-places.md) · `dependencies` · `link:shadcn-places`
+
+## Source coverage
+
+This directory contains 11 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `example/src/Typed.tsx` · 5 matches
+- `example/src/App.tsx` · 3 matches
+- `example/src/lib/utils.ts` · 1 matches
+
 ## Read the implementation
 
 Source `shadcn-places/example/src/App.tsx:17`
@@ -65,4 +81,4 @@ Declared script names include `setup`, `install-picker`, `check`.
 
 ## Continue
 
-[shadcn-places](00-overview.md) · [Local index](README.md) · [Next chapter](02-shadcn-places.md)
+[shadcn-places](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

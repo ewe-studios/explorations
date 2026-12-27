@@ -40,7 +40,9 @@ Test paths include `tests/api.test.ts`, `tests/auth.test.ts`, `tests/claude-sett
 
 ```mermaid
 flowchart TD
-    N0["Review finius"] --> N1["src/server/app.ts"] --> N2["src/server/app.ts"]
+    N0["Read source excerpts"] --> N1["src/server/app.ts:39"]
+    N0 --> N2["src/server/app.ts:214"]
+    N0 --> N3["src/server/app.ts:641"]
 ```
 
 ## Entry points

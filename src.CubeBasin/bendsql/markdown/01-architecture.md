@@ -65,7 +65,9 @@ Test paths include `.github/scripts/retry_runner_loss.test.js`, `bindings/nodejs
 
 ```mermaid
 flowchart TD
-    N0["Review bendsql"] --> N1["driver/src/client.rs"] --> N2["driver/src/client.rs"]
+    N0["Read source excerpts"] --> N1["driver/src/client.rs:71"]
+    N0 --> N2["driver/src/client.rs:84"]
+    N0 --> N3["driver/src/client.rs:96"]
 ```
 
 ## Entry points

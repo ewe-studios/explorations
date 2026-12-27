@@ -26,6 +26,15 @@ flowchart TD
     N0["databend-udf"] --> N1["pyarrow"]
 ```
 
+## Source coverage
+
+This directory contains 23 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `python/databend_udf/udf.py` · 91 matches
+- `python/example/jev.py` · 28 matches
+- `python/example/server.py` · 24 matches
+- `python/tests/servers/types_server.py` · 20 matches
+
 ## Read the implementation
 
 Source `databend-udf/python/example/server.py:15`
@@ -61,4 +70,4 @@ Start with `python/tests/README.md`, `python/tests/__init__.py`, `python/tests/c
 
 ## Continue
 
-[databend-udf](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[databend-udf](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

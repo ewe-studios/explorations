@@ -27,6 +27,25 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-memory-monitor"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/memory-monitor](09-usefy-memory-monitor.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 26 tracked paths outside nested package directories. The index found declarations in 11. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-memory-monitor/src/types.ts` · 148 matches
+- `packages/hooks/use-memory-monitor/src/utils/circularBuffer.ts` · 23 matches
+- `packages/hooks/use-memory-monitor/src/constants.ts` · 20 matches
+- `packages/hooks/use-memory-monitor/src/utils/detection.ts` · 17 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-memory-monitor/src/index.ts:2`

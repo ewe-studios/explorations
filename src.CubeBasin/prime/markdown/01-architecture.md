@@ -39,7 +39,9 @@ Test paths include `tests/broken/changes.txt`, `tests/broken/mutations.txt`, `te
 
 ```mermaid
 flowchart TD
-    N0["Review prime"] --> N1["lib/prime/pool.ultra"] --> N2["lib/prime/wire.ultra"]
+    N0["Read source excerpts"] --> N1["lib/prime/pool.ultra:28"]
+    N0 --> N2["lib/prime/pool.ultra:42"]
+    N0 --> N3["lib/prime/wire.ultra:28"]
 ```
 
 ## Entry points

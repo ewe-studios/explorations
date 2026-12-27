@@ -54,6 +54,35 @@ export interface CubeIsolationCase {
   query: unknown
 ```
 
+## Run the Worker contracts
+
+```sh
+node contracts.mjs
+node reconcile.mjs
+```
+
+The first command installs exact direct dependencies with npm in a temporary directory inside this library. It disables install scripts and removes the directory on exit. Transitive versions can change. Run against trusted checkouts only. The booking bundle uses drizzle-cube 0.12.2 and the event bundle uses 0.10.1. The local compiler chapter describes a third revision. Treat its behavior as a migration question for these applications.
+
+The harness sends requests through the real application handlers. It runs migrations in SQLite and captures outgoing SQL with a fake response. It checks booking totals, grouping, filtering, dates, tool discovery, ingestion, dashboard mutations and cache behavior. A stub supplies the historical count. Inspect the SQL assertions for measure semantics. A green run cannot establish that a remote table exists or that the engine accepts the generated SQL.
+
+The second command needs no npm installation. It checks the proposed [ledger example](08-live-history.md) independently of either Worker.
+
+## Exercise the actual route handlers
+
+Run `node contracts.mjs` from src.CubeBasin with Node.js 26 and npm. The script installs its direct dependencies in temporary directories in this folder. It removes them on exit. Pass the trusted source root as the optional first argument. The test imports each application from source with the adapter versions in its lock. It uses a minimal D1 interface backed by in-memory SQLite. It intercepts outbound queries with a known response. It does not deploy, use account credentials or execute queries in Basin. Transitive dependencies can vary from the application lock.
+
+| Probe | Observed locally | Boundary |
+|---|---|---|
+| Live load | 1800, 9999, 1800 for A, B, A | Real cube compilation and SQLite aggregation |
+| Batch ingest | Invalid batch sends nothing, duplicate batch sends two rows | Recording binding |
+| History load | Count over analytics.events.message_id | Generated statement, simulated service result |
+| Table discovery | SHOW TABLES IN analytics and DESCRIBE analytics.events | Actual namespace check |
+| Dashboard | Empty list, seed, promote, rename, soft delete, reset | SQLite dashboard migration |
+| Demo proxy | Forwarded the ingest credential | Local service binding |
+| Access | Configuration remains public, protected routes reject missing token | Hono middleware |
+
+The [workflow review](../basin-cube/markdown/05-deployment.md) explains why a nonzero historical count does not prove the last send became visible.
+
 ## Proposed release gates
 
 | Test | Input | Required evidence |

@@ -126,7 +126,9 @@ Test paths include `packages/confetti/src/Confetti.test.tsx`, `packages/confetti
 
 ```mermaid
 flowchart TD
-    N0["Review usefy"] --> N1["packages/hooks/src/index.ts"] --> N2["packages/hooks/src/index.ts"]
+    N0["Read source excerpts"] --> N1["packages/hooks/src/index.ts:3"]
+    N0 --> N2["packages/hooks/src/index.ts:10"]
+    N0 --> N3["packages/hooks/src/index.ts:20"]
 ```
 
 ## Entry points

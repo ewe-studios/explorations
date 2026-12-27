@@ -27,6 +27,25 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-window-size"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/scroll-progress](13-usefy-scroll-progress.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-window-size/src/types.ts` · 13 matches
+- `packages/hooks/use-window-size/src/utils.ts` · 3 matches
+- `packages/hooks/use-window-size/src/useWindowSize.test.ts` · 2 matches
+- `packages/hooks/use-window-size/src/useWindowSize.ts` · 1 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-window-size/src/index.ts:1`
@@ -65,4 +84,4 @@ Declared script names include `build`, `dev`, `test`, `test:watch`, `typecheck`,
 
 ## Continue
 
-[usefy](00-overview.md) · [Local index](README.md) · [Next chapter](02-usefy.md)
+[usefy](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

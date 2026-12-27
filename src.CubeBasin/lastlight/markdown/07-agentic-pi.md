@@ -28,6 +28,26 @@ flowchart TD
     N0["@lastlight/dashboard"] --> N1["agentic-pi"] --> N2["@earendil-works/gondolin"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [lastlight / @lastlight/dashboard](13-lastlight-dashboard.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-core](05-lastlight-core.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-evals](04-lastlight-evals.md) · `devDependencies` · `workspace:*`
+- [lastlight / lastlight-evals](04-lastlight-evals.md) · `peerDependencies` · `^0.13.0`
+
+## Source coverage
+
+This directory contains 126 tracked paths outside nested package directories. The index found declarations in 92. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/agentic-pi/src/extensions/github/client.ts` · 75 matches
+- `packages/agentic-pi/src/run.ts` · 71 matches
+- `packages/agentic-pi/src/testing/scripted-provider.ts` · 65 matches
+- `packages/agentic-pi/src/telemetry/mapper.ts` · 64 matches
+
 ## Read the implementation
 
 Source `lastlight/packages/agentic-pi/src/cli.ts:10`

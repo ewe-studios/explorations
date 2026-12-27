@@ -27,6 +27,15 @@ flowchart TD
     N0["bench-compio-idle-spin"] --> N1["openraft"]
 ```
 
+## Source coverage
+
+This directory contains 508 tracked paths outside nested package directories. The index found declarations in 55. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/utils/declare_types.rs` · 33 matches
+- `assets/logo/generate_mark.py` · 31 matches
+- `scripts/dependents/list_dependents.py` · 23 matches
+- `benchmarks/reports/2026-12-10-phases-with-network-delay-and-disk/results/instrument_stall.py` · 20 matches
+
 ## Read the implementation
 
 Source `openraft/scripts/check-doc-links.py:34`

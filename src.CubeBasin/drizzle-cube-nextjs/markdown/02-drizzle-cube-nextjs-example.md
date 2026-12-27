@@ -26,6 +26,23 @@ flowchart TD
     N0["drizzle-cube-nextjs-example"] --> N1["@neondatabase/serverless"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.15.0`
+
+## Source coverage
+
+This directory contains 36 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `schema.ts` · 9 matches
+- `scripts/seed.ts` · 7 matches
+- `app/api/cubejs-api/v1/[...path]/route.ts` · 6 matches
+- `lib/db.ts` · 4 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-nextjs/cubes.ts:6`
@@ -63,4 +80,4 @@ Declared script names include `dev`, `build`, `start`, `lint`, `typecheck`, `set
 
 ## Continue
 
-[drizzle-cube-nextjs](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-cube-nextjs](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

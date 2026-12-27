@@ -26,6 +26,15 @@ flowchart TD
     N0["drizzle-cube-plugin"] --> N1["@modelcontextprotocol/sdk"]
 ```
 
+## Source coverage
+
+This directory contains 58 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `dist/index.js` · 1118 matches
+- `src/index.ts` · 24 matches
+- `evals/scripts/grade-programmatic.py` · 5 matches
+- `evals/scripts/build-review.py` · 4 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-plugin/src/index.ts:32`

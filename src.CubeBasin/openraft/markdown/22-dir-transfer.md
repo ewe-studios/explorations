@@ -22,6 +22,25 @@ flowchart TD
     N0["raft-kv-rocksdb"] --> N1["dir-transfer"] --> N2["crc"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Manifests that reference this package
+
+- [openraft / openraft-jepsen-app](44-openraft-jepsen-app.md) · `dependencies` · `../../examples/dir-transfer`
+- [openraft / raft-kv-rocksdb](39-raft-kv-rocksdb.md) · `dependencies` · `../dir-transfer`
+- [openraft / sm-rocks](42-sm-rocks.md) · `dev-dependencies` · `../dir-transfer`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 8. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/dir-transfer/src/writer/writer_test.rs` · 29 matches
+- `examples/dir-transfer/src/writer.rs` · 27 matches
+- `examples/dir-transfer/src/frame_producer.rs` · 24 matches
+- `examples/dir-transfer/src/frame.rs` · 21 matches
+
 ## Read the implementation
 
 Source `openraft/examples/dir-transfer/Cargo.toml:1`

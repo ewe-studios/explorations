@@ -26,6 +26,23 @@ flowchart TD
     N0["houston"] --> N1["@bufbuild/protobuf"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.15.5`
+
+## Source coverage
+
+This directory contains 396 tracked paths outside nested package directories. The index found declarations in 308. The following files have the most matches. Counts include fields and test helpers.
+
+- `worker/worker-configuration.d.ts` · 4329 matches
+- `worker/lib/monitors/store.ts` · 113 matches
+- `shared/otlp/gen/opentelemetry/proto/metrics/v1/metrics_pb.ts` · 105 matches
+- `shared/monitors.ts` · 83 matches
+
 ## Read the implementation
 
 Source `houston/src/main.tsx:1`

@@ -27,6 +27,26 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-reduced-motion"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/confetti](05-usefy-confetti.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/qr-scanner](12-usefy-qr-scanner.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/spotlight-tour](15-usefy-spotlight-tour.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/web](04-usefy-web.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-reduced-motion/src/useReducedMotion.ts` · 6 matches
+- `packages/hooks/use-reduced-motion/src/useReducedMotion.test.ts` · 2 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-reduced-motion/tsup.config.ts:1`

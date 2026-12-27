@@ -50,7 +50,9 @@ Test paths include `src/app/api/agent/mcp-credentials/test/route.ts`, `src/app/a
 
 ```mermaid
 flowchart TD
-    N0["Review mailflare"] --> N1["server/index.ts"] --> N2["server/index.ts"]
+    N0["Read source excerpts"] --> N1["server/index.ts:6"]
+    N0 --> N2["server/index.ts:16"]
+    N0 --> N3["server/index.ts:33"]
 ```
 
 ## Entry points

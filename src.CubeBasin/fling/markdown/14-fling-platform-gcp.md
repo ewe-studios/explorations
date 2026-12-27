@@ -28,6 +28,26 @@ flowchart TD
     N0["@fling/platform-gcp"] --> N1["@fling/api"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/api](04-fling-api.md) · `dependencies` · `workspace:*`
+- [fling / @fling/conformance](07-fling-conformance.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/platform-node](15-fling-platform-node.md) · `dependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 34 tracked paths outside nested package directories. The index found declarations in 12. The following files have the most matches. Counts include fields and test helpers.
+
+- `platforms/gcp/src/table/firestore.ts` · 33 matches
+- `platforms/gcp/src/blobs/gcs.ts` · 21 matches
+- `platforms/gcp/src/host.ts` · 14 matches
+- `platforms/gcp/src/main.ts` · 11 matches
+
 ## Read the implementation
 
 Source `fling/platforms/gcp/src/main.ts:17`

@@ -60,6 +60,22 @@ flowchart TD
     N0["event-ingest"] --> N1["@icelight/core"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [icelight / @icelight/core](03-icelight-core.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 3. The following files have the most matches. Counts include fields and test helpers.
+
+- `workers/event-ingest/src/handler.ts` · 19 matches
+- `workers/event-ingest/src/batch.ts` · 8 matches
+- `workers/event-ingest/src/auth.ts` · 5 matches
+
 ## Read the implementation
 
 Source `icelight/workers/event-ingest/src/index.ts:1`

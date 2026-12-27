@@ -6,7 +6,7 @@ Source `icelight/workers/query-api/package.json:1`. This page covers `workers/qu
 
 ## Remove synthetic traffic before launch
 
-The checked-in Worker configuration schedules a job. The exported scheduled handler generates activity for the prior day. It sends the events and attempts to reset the default dashboard. The reset can run even when the send reports partial failure. Check the deployed trigger list and remove the demo schedule from any product environment.
+The checked-in Worker configuration schedules a job. The exported scheduled handler generates activity for the prior day. It sends the events and attempts to reset the built-in dashboard by fixed identifier. The reset can run even when the send reports partial failure. Check the deployed trigger list and remove the demo schedule from any product environment.
 
 Source `icelight/workers/query-api/wrangler.jsonc:49`
 
@@ -72,6 +72,25 @@ Declared dependencies include `@icelight/core`, `@icelight/sql-guard`, `drizzle-
 flowchart TD
     N0["query-api"] --> N1["@icelight/core"]
 ```
+
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.10.1`
+- [icelight / @icelight/core](03-icelight-core.md) · `dependencies` · `workspace:*`
+- [icelight / @icelight/sql-guard](04-icelight-sql-guard.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 30 tracked paths outside nested package directories. The index found declarations in 23. The following files have the most matches. Counts include fields and test helpers.
+
+- `workers/query-api/src/query/handler.ts` · 39 matches
+- `workers/query-api/src/dashboards/types.ts` · 29 matches
+- `workers/query-api/src/query/basin-sql.ts` · 25 matches
+- `workers/query-api/src/event-generator/types.ts` · 25 matches
 
 ## Read the implementation
 

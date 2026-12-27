@@ -28,6 +28,23 @@ flowchart TD
     N0["@launch/evals"] --> N1["@launch/shared"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [rocketflare-launch / @launch/shared](06-launch-shared.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 36 tracked paths outside nested package directories. The index found declarations in 19. The following files have the most matches. Counts include fields and test helpers.
+
+- `apps/evals/kit/transcript.ts` · 23 matches
+- `apps/evals/kit/scoring.ts` · 22 matches
+- `apps/evals/kit/judges.ts` · 20 matches
+- `apps/evals/scripts/eval.mjs` · 18 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/apps/evals/kit/index.ts:5`

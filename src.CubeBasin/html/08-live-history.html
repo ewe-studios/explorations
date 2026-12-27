@@ -157,10 +157,33 @@ flowchart TD
   messageId: text(&#x27;message_id&#x27;).notNull(),
   type: text(&#x27;type&#x27;).notNull(), // &#x27;track&#x27; | &#x27;identify&#x27; | &#x27;page&#x27; | &#x27;screen&#x27; | &#x27;group&#x27; | &#x27;alias&#x27;
 </code></pre>
+<p>Source <code>icelight/workers/query-api/src/query/schema/events.ts:36</code></p>
+<pre><code class="language-ts">  // JSON fields (stored as JSON strings in Iceberg)
+  properties: text(&#x27;properties&#x27;), // JSON string
+  traits: text(&#x27;traits&#x27;), // JSON string
+  context: text(&#x27;context&#x27;), // JSON string
+
+  // Timestamps (stored as microseconds in Iceberg)
+  timestamp: timestamp(&#x27;timestamp&#x27;, { mode: &#x27;date&#x27; }),
+  sentAt: timestamp(&#x27;sent_at&#x27;, { mode: &#x27;date&#x27; }),
+  receivedAt: timestamp(&#x27;received_at&#x27;, { mode: &#x27;date&#x27; }),
+</code></pre>
+<h2>What belongs in the sum</h2>
+<p>A tenant is one customer organization. Grain means the business meaning of one row. Use one signed change to one booking for one tenant in one currency. A newly booked amount increases the total. A refund decreases it. This measures booked value after adjustments. Settlement still belongs to the payment ledger.</p>
+<p>The application owns a booking key. A message identifier identifies a delivery. Retries may repeat that identifier. A single booking can also have several distinct deliveries. Link each financial change to a durable position in its tenant ledger. Use the same position when sending it again.</p>
 <h2>Proposed migration for a booked revenue report</h2>
 <p>The D1 example stores an amount as a real number and a booking date as an integer. The event table has a message identifier and nested properties. Neither schema implements the following protocol.</p>
 <ol><li>In one atomic business operation, persist a booking change and an outbox row. Give each tenant a durable ordered change position. Persist immutable amount deltas in minor units.</li><li>Publish pending changes with stable identifiers. Keep the outbox available for reconciliation. Record acknowledgement without declaring historical completeness.</li><li>Deduplicate into a historical fact table keyed by tenant and change position. Validate currency, count, totals and identifiers against the source ledger.</li><li>Publish a report generation with a cutoff W only after every required change through W is accounted for. Use a stable generation or immutable prefix for readers.</li><li>At request start, capture the generation and a live upper position H. Read history through W. Read live changes greater than W through H. Apply the same effective-time interval on both sides.</li><li>Return the generation, W, H and source freshness. If either part fails, mark the result incomplete. Never silently replace a failed side with zero.</li></ol>
+<h3>Start a ledger on a running system</h3>
+<p>For a first migration, briefly pause writes for one tenant. Finish all outstanding transactions. Capture that tenant’s current booking state and record a migration identifier. Create one opening entry per booking. Deduplicate the seed on tenant, migration and booking. Enable the new writer before resuming changes. Reconcile the opening sum to the original balance. If writes cannot pause, use an equivalent consistent snapshot with a recorded change boundary and replay only subsequent changes.</p>
+<p>The sample database has no currency column. Get currency from an authoritative order record or an approved single-currency tenant configuration. Reject ambiguous rows. Prefer the original decimal price. If only a floating-point value survives, record that limitation. Convert its round-trip decimal representation with a declared currency scale and rounding policy. For example, with two decimal places and half-even rounding, 12.345 becomes 1234 minor units. Reconcile the difference against invoices before publication. Retain the original input and rounding adjustment.</p>
+<p>Label opening entries as balances at migration time. A current balance cannot recover the original booking and correction dates. Backfill earlier movements only from an independent journal. Otherwise mark earlier periods unavailable.</p>
+<h3>Hold a consistent read</h3>
+<p>The proposed outbox is a durable table of changes pending delivery. It shares the booking transaction. The live ledger retains committed changes even after delivery. Serialize writers per tenant by updating a tenant counter in the same transaction. Hold the write lock until commit. A failed transaction rolls back both the change and counter. An earlier position cannot commit after a later one under this protocol.</p>
+<p>W is the highest position that reconciliation proves complete in one published historical generation. H is the highest committed position in the live read snapshot. Capture the generation and its W before opening that snapshot. Pin the generation and the required ledger range with a reader lease. Release it after reading both sides. Cleanup must honor active leases. On lease expiry discard the partial answer and restart.</p>
+<p>For a dense ledger, verify H minus W distinct positions in the live interval before filtering by day or currency. For a sparse ledger, compare the actual key set with the committed manifest. A count alone cannot distinguish a gap from a duplicate. If the reader sees H below W, retry against a current source. If the range was pruned, select a newer verified generation or restore it from the retained journal. Return an incomplete report with the missing range if recovery fails.</p>
 <h2>Prove the boundary</h2>
+<p>Assume one tenant and one currency. Amounts are minor units. The opening balance through position 40 is zero. The historical reader excludes position 43 while W is 41 even though the sink already contains it. The live reader includes it once.</p>
 <table><tr><th>Position</th><th>Effective day</th><th>Delta</th><th>History at first check</th></tr><tr><td>41</td><td>Monday</td><td>+500</td><td>present</td></tr><tr><td>42</td><td>Monday</td><td>+700</td><td>missing</td></tr><tr><td>43</td><td>Tuesday</td><td>+300</td><td>present</td></tr><tr><td>44</td><td>Monday</td><td>-100</td><td>pending correction</td></tr></table>
 <p>With W equal to 41 and H equal to 44, history contributes 500. The live range contributes 900. The total is 1400. Monday is 1100. If the reader used the largest observed position 43 as the cutoff, it would omit 700. After position 42 arrives, advance W to 43. History contributes 1500 and the live correction subtracts 100. The total remains 1400.</p>
 <div class="mermaid">
@@ -169,6 +192,13 @@ flowchart TD
 
 </div>
 <p><strong>Key insight.</strong> Event time chooses the reporting period. Change position chooses the source. A late correction can affect Monday without belonging to the historical prefix. A mutable current-state table alone cannot reproduce the missing deltas.</p>
+<h2>Run the example</h2>
+<p>Run <code>node reconcile.mjs</code> from the library directory with Node.js 26. The example keeps the ledger and a delivery table in one in-memory SQLite database. It uses a zero opening balance through position 40. The artificial weekdays make the allocation visible without depending on a machine time zone.</p>
+<p>The test delivers 43 before 41 and repeats 41. The history view removes only identical copies. For each position in order, the reader checks that there is exactly one distinct history row and that its fields agree with the original. It stops at the first gap. An inconsistent row in the prefix raises an error. This comparison assumes the example still retains the full ledger. For a large installation, perform that comparison when certifying a new prefix and save its proof alongside the immutable snapshot reference.</p>
+<p>The query combines the verified prefix with the remaining ledger rows using UNION ALL. There is no overlap by construction. Using a distinct union of just the amounts could erase two legitimate changes of equal value. The result groups by currency and effective day after selecting the source. At position 45, a separate EUR row appears. Repeating a report through 44 still returns the same two USD rows. Tenant B reuses position 41 and contributes only to its own report.</p>
+<p>The last checks force failures. Requesting position 46 detects an incomplete ledger. Delivering a second version of 42 blocks certification. Removing the good version leaves just one incorrect row, which fails the payload comparison. Counting copies alone would miss that last case. These are local correctness tests for the proposed protocol. Production readers still need a consistent pair of source views, retention guarantees and a policy for replacing an invalid snapshot.</p>
+<h2>Recovery rules</h2>
+<p>The Launch job is an example of tenant-specific work. It inspects a per-table error list. It does not publish a ledger cutoff.</p>
 <p>Source <code>rocketflare-launch/apps/web/src/plugins/analytics/jobs/refresh-facts.ts:25</code></p>
 <pre><code class="language-ts">export async function refreshFactsForTenant(
   job: JobOf&lt;typeof ANALYTICS_REFRESH_FACTS_JOB&gt;,
@@ -177,8 +207,11 @@ flowchart TD
   const { tenantId, table } = job.payload
   if (table) {
     const result = await refreshFactTable(db, table, { tenantId, logger })
+    if (result.errors.length &gt; 0) throw new Error(result.errors[0]?.error ?? &#x27;fact refresh failed&#x27;)
+    return
+  }
 </code></pre>
-<h2>Recovery rules</h2>
+<p>Cache the combined answer by tenant, access policy, report version, effective interval, time zone, currency, generation, W and H. Include every requested dimension and filter. A new live change advances H even when the historical generation stays fixed.</p>
 <p>Keep generations immutable while queries use them. Include the generation in cache keys. Publish a repaired generation after replay and retain the prior generation until readers finish. If a source has gaps by design, compare with a manifest of committed identifiers. Do not wait forever for unused sequence numbers. Block cleanup until a replay drill succeeds. Launch demonstrates a tenant-specific refresh job. The generation protocol here is a proposed extension.</p>
 <h2>Continue</h2>
 <p><a href="README.html">Product guide</a> · <a href="index.html">All repositories</a> · <a href="09-operations.html">Next chapter</a></p>

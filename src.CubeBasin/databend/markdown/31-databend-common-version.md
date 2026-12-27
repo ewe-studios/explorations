@@ -28,6 +28,36 @@ flowchart TD
     N0["databend-bendsave"] --> N1["databend-common-version"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-building](13-databend-common-building.md) · `build-dependencies` · `src/common/building`
+
+### Manifests that reference this package
+
+- [databend / databend-bendsave](06-databend-bendsave.md) · `dependencies` · `src/common/version`
+- [databend / databend-binaries](07-databend-binaries.md) · `dependencies` · `src/common/version`
+- [databend / databend-common-management](58-databend-common-management.md) · `dev-dependencies` · `src/common/version`
+- [databend / databend-common-settings](63-databend-common-settings.md) · `dev-dependencies` · `src/common/version`
+- [databend / databend-common-users](67-databend-common-users.md) · `dev-dependencies` · `src/common/version`
+- [databend / databend-enterprise-query](53-databend-enterprise-query.md) · `dependencies` · `src/common/version`
+- [databend / databend-meta-admin](32-databend-meta-admin.md) · `dev-dependencies` · `src/common/version`
+- [databend / databend-meta-binaries](36-databend-meta-binaries.md) · `dependencies` · `src/common/version`
+- [databend / databend-meta-cli-config](37-databend-meta-cli-config.md) · `dependencies` · `src/common/version`
+- [databend / databend-query-script-udf-support](61-databend-query-script-udf-support.md) · `dev-dependencies` · `src/common/version`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/version`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/version/src/lib.rs` · 22 matches
+- `src/common/version/build.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend/src/common/version/src/lib.rs:18`

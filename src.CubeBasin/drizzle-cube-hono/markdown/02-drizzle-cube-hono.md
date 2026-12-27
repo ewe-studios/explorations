@@ -26,6 +26,23 @@ flowchart TD
     N0["drizzle-cube-hono"] --> N1["@hono/node-server"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.19.0`
+
+## Source coverage
+
+This directory contains 42 tracked paths outside nested package directories. The index found declarations in 12. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/ai-routes.ts` · 24 matches
+- `scripts/seed.ts` · 11 matches
+- `schema.ts` · 10 matches
+- `app.ts` · 8 matches
+
 ## Read the implementation
 
 Source `drizzle-cube-hono/app.ts:6`
@@ -62,4 +79,4 @@ Declared script names include `dev`, `dev:server`, `dev:client`, `dev:full`, `bu
 
 ## Continue
 
-[drizzle-cube-hono](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizzle-cube-hono](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

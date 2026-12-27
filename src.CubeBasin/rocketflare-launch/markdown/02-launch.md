@@ -26,6 +26,15 @@ flowchart TD
     N0["launch"] --> N1["Selected code"] --> N2["worker.mjs"]
 ```
 
+## Source coverage
+
+This directory contains 178 tracked paths outside nested package directories. The index found declarations in 46. The following files have the most matches. Counts include fields and test helpers.
+
+- `scripts/lib/plugin-lib.d.mts` · 118 matches
+- `scripts/lib/plugin-lib.mjs` · 100 matches
+- `scripts/bootstrap.mjs` · 64 matches
+- `scripts/lib/upgrade-lib.d.mts` · 51 matches
+
 ## Read the implementation
 
 Source `rocketflare-launch/spikes/lib/worker.mjs:1`

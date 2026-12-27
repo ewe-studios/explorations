@@ -28,6 +28,26 @@ flowchart TD
     N0["@fling/platform-cloudflare"] --> N1["@fling/api"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [fling / @fling/api](04-fling-api.md) · `dependencies` · `workspace:*`
+- [fling / @fling/conformance](07-fling-conformance.md) · `devDependencies` · `workspace:*`
+- [fling / @fling/shared](10-fling-shared.md) · `dependencies` · `workspace:*`
+- [fling / @fling/web](06-fling-web.md) · `devDependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 44 tracked paths outside nested package directories. The index found declarations in 37. The following files have the most matches. Counts include fields and test helpers.
+
+- `platforms/cloudflare/src/servers/runtime.ts` · 53 matches
+- `platforms/cloudflare/scripts/setup.mjs` · 36 matches
+- `platforms/cloudflare/src/table/d1.ts` · 32 matches
+- `platforms/cloudflare/src/servers/logs.ts` · 26 matches
+
 ## Read the implementation
 
 Source `fling/platforms/cloudflare/src/worker.ts:29`

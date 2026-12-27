@@ -30,6 +30,38 @@ flowchart TD
     N0["databend-binaries"] --> N1["databend-common-metrics"] --> N2["databend-common-base"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+
+### Manifests that reference this package
+
+- [databend / databend-binaries](07-databend-binaries.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-storages-fuse](79-databend-common-storages-fuse.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-meta-runtime](43-databend-meta-runtime.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-storages-common-cache](89-databend-storages-common-cache.md) · `dependencies` · `src/common/metrics`
+- [databend / databend-storages-common-io](91-databend-storages-common-io.md) · `dependencies` · `src/common/metrics`
+
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 13. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/metrics/src/metrics/storage.rs` · 311 matches
+- `src/common/metrics/src/metrics/interpreter.rs` · 38 matches
+- `src/common/metrics/src/metrics/cache.rs` · 31 matches
+- `src/common/metrics/src/metrics/external_server.rs` · 23 matches
+
 ## Read the implementation
 
 Source `databend/src/common/metrics/src/lib.rs:20`

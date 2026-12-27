@@ -28,6 +28,24 @@ flowchart TD
     N0["openraft-rt-monoio"] --> N1["openraft-rt"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-rt](13-openraft-rt.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt](13-openraft-rt.md) · `dev-dependencies` · `../rt`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `rt-monoio/src/lib.rs` · 31 matches
+- `rt-monoio/src/watch.rs` · 19 matches
+- `rt-monoio/src/mpsc.rs` · 17 matches
+- `rt-monoio/src/instant.rs` · 13 matches
+
 ## Read the implementation
 
 Source `openraft/rt-monoio/src/lib.rs:38`

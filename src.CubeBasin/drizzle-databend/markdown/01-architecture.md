@@ -37,7 +37,9 @@ Test paths include `test/aggregates.test.ts`, `test/concurrent.test.ts`, `test/c
 
 ```mermaid
 flowchart TD
-    N0["Review drizzle-databend"] --> N1["src/client.ts"] --> N2["src/client.ts"]
+    N0["Read source excerpts"] --> N1["src/client.ts:33"]
+    N0 --> N2["src/client.ts:68"]
+    N0 --> N3["src/client.ts:134"]
 ```
 
 ## Entry points

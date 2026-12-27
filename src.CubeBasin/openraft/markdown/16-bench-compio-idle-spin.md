@@ -28,6 +28,24 @@ flowchart TD
     N0["bench-compio-idle-spin"] --> N1["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-rt-compio](09-openraft-rt-compio.md) · `dependencies` · `../../rt-compio`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+
+## Source coverage
+
+This directory contains 15 tracked paths outside nested package directories. The index found declarations in 13. The following files have the most matches. Counts include fields and test helpers.
+
+- `benchmarks/compio-idle-spin/src/cluster.rs` · 37 matches
+- `benchmarks/compio-idle-spin/src/network.rs` · 24 matches
+- `benchmarks/compio-idle-spin/src/wire.rs` · 20 matches
+- `benchmarks/compio-idle-spin/src/main.rs` · 20 matches
+
 ## Read the implementation
 
 Source `openraft/benchmarks/compio-idle-spin/src/main.rs:7`

@@ -28,6 +28,24 @@ flowchart TD
     N0["bench-minimal"] --> N1["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../../openraft`
+
+## Source coverage
+
+This directory contains 64 tracked paths outside nested package directories. The index found declarations in 60. The following files have the most matches. Counts include fields and test helpers.
+
+- `benchmarks/minimal/scripts/process_profile.py` · 147 matches
+- `benchmarks/minimal/src/bin/bench/apply_pipeline.rs` · 122 matches
+- `benchmarks/minimal/src/store.rs` · 121 matches
+- `benchmarks/minimal/src/bin/bench.rs` · 116 matches
+
 ## Read the implementation
 
 Source `openraft/benchmarks/minimal/src/lib.rs:6`

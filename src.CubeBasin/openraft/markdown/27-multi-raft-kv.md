@@ -22,6 +22,27 @@ flowchart TD
     N0["multi-raft-kv"] --> N1["log-mem"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / log-mem](24-log-mem.md) · `dependencies` · `../log-mem`
+- [openraft / openraft-multi](07-openraft-multi.md) · `dependencies` · `../../multiraft`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / sm-mem](41-sm-mem.md) · `dependencies` · `../sm-mem`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../types-kv`
+
+## Source coverage
+
+This directory contains 14 tracked paths outside nested package directories. The index found declarations in 12. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/multi-raft-kv/src/append_batcher.rs` · 21 matches
+- `examples/multi-raft-kv/src/lib.rs` · 20 matches
+- `examples/multi-raft-kv/src/router.rs` · 19 matches
+- `examples/multi-raft-kv/src/app.rs` · 15 matches
+
 ## Read the implementation
 
 Source `openraft/examples/multi-raft-kv/Cargo.toml:1`

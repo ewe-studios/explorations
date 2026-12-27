@@ -28,6 +28,25 @@ flowchart TD
     N0["bench-idle-groups"] --> N1["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-memstore](46-openraft-memstore.md) · `dependencies` · `../../stores/memstore`
+- [openraft / openraft-multi](07-openraft-multi.md) · `dependencies` · `../../multiraft`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+
+## Source coverage
+
+This directory contains 16 tracked paths outside nested package directories. The index found declarations in 13. The following files have the most matches. Counts include fields and test helpers.
+
+- `benchmarks/idle-groups/scripts/measure_change.py` · 38 matches
+- `benchmarks/idle-groups/scripts/measure_change_test.py` · 33 matches
+- `benchmarks/idle-groups/src/main.rs` · 28 matches
+- `benchmarks/idle-groups/src/report.rs` · 18 matches
+
 ## Read the implementation
 
 Source `openraft/benchmarks/idle-groups/src/main.rs:4`

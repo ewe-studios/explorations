@@ -30,6 +30,27 @@ flowchart TD
     N0["databend-common-functions"] --> N1["databend-functions-scalar-math"] --> N2["crc32fast"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-functions-scalar-decimal](97-databend-functions-scalar-decimal.md) · `dependencies` · `src/query/functions/src/scalars/decimal`
+
+### Manifests that reference this package
+
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions/src/scalars/mathematics`
+
+## Source coverage
+
+This directory contains 3 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/functions/src/scalars/mathematics/src/math.rs` · 23 matches
+- `src/query/functions/src/scalars/mathematics/src/lib.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend/src/query/functions/src/scalars/mathematics/src/math.rs:15`

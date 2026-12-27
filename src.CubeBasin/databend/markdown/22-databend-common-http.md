@@ -30,6 +30,29 @@ flowchart TD
     N0["databend-meta-admin"] --> N1["databend-common-http"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-meta-admin](32-databend-meta-admin.md) · `dependencies` · `src/common/http`
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/common/http`
+
+## Source coverage
+
+This directory contains 13 tracked paths outside nested package directories. The index found declarations in 12. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/http/src/tls.rs` · 24 matches
+- `src/common/http/src/http_shutdown_handlers.rs` · 9 matches
+- `src/common/http/src/debug/home.rs` · 6 matches
+- `src/common/http/src/lib.rs` · 5 matches
+
 ## Read the implementation
 
 Source `databend/src/common/http/src/lib.rs:17`

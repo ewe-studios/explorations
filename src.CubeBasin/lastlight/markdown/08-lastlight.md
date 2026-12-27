@@ -28,6 +28,25 @@ flowchart TD
     N0["lastlight"] --> N1["@clack/prompts"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [lastlight / lastlight-code-facts](09-lastlight-code-facts.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-shared](10-lastlight-shared.md) · `dependencies` · `workspace:*`
+- [lastlight / lastlight-workflow-engine](11-lastlight-workflow-engine.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 56 tracked paths outside nested package directories. The index found declarations in 43. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/cli/src/cli-server.ts` · 134 matches
+- `packages/cli/src/cli.ts` · 67 matches
+- `packages/cli/src/fork-cli.ts` · 62 matches
+- `packages/cli/src/setup.ts` · 61 matches
+
 ## Read the implementation
 
 Source `lastlight/packages/cli/src/cli.ts:23`

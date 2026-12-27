@@ -27,6 +27,27 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-resize-observer"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/json-viewer](08-usefy-json-viewer.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/spotlight-tour](15-usefy-spotlight-tour.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-measure](51-usefy-use-measure.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 15 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-resize-observer/src/types.ts` · 35 matches
+- `packages/hooks/use-resize-observer/vitest.setup.ts` · 24 matches
+- `packages/hooks/use-resize-observer/src/utils.ts` · 8 matches
+- `packages/hooks/use-resize-observer/src/useResizeObserver.ts` · 2 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-resize-observer/src/index.ts:1`

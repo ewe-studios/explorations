@@ -26,6 +26,15 @@ flowchart TD
     N0["solid-example"] --> N1["solid-js"]
 ```
 
+## Source coverage
+
+This directory contains 18 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `ui/solid-example/src/worker.ts` · 6 matches
+- `ui/solid-example/src/data.ts` · 6 matches
+- `ui/solid-example/src/App.tsx` · 3 matches
+- `ui/solid-example/src/index.tsx` · 1 matches
+
 ## Read the implementation
 
 Source `git-diff-view/ui/solid-example/src/index.tsx:3`

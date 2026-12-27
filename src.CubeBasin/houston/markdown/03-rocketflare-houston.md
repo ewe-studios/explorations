@@ -26,6 +26,15 @@ flowchart TD
     N0["@rocketflare/houston"] --> N1["Selected code"] --> N2["cli.ts"]
 ```
 
+## Source coverage
+
+This directory contains 38 tracked paths outside nested package directories. The index found declarations in 28. The following files have the most matches. Counts include fields and test helpers.
+
+- `cli/src/commands/search.ts` · 47 matches
+- `cli/src/commands/monitors.ts` · 41 matches
+- `cli/src/commands/notebook.ts` · 35 matches
+- `cli/src/commands/send.ts` · 30 matches
+
 ## Read the implementation
 
 Source `houston/cli/src/cli.ts:2`

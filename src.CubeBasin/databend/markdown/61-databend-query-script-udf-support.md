@@ -30,6 +30,39 @@ flowchart TD
     N0["databend-query"] --> N1["databend-query-script-udf-support"] --> N2["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-base](12-databend-common-base.md) · `dev-dependencies` · `src/common/base`
+- [databend / databend-common-cache](14-databend-common-cache.md) · `dependencies` · `src/common/cache`
+- [databend / databend-common-config](51-databend-common-config.md) · `dependencies` · `src/query/config`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-grpc](20-databend-common-grpc.md) · `dependencies` · `src/common/grpc`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/query/pipeline/transforms`
+- [databend / databend-common-sql](64-databend-common-sql.md) · `dependencies` · `src/query/sql`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-users](67-databend-common-users.md) · `dependencies` · `src/query/users`
+- [databend / databend-common-version](31-databend-common-version.md) · `dev-dependencies` · `src/common/version`
+
+### Manifests that reference this package
+
+- [databend / databend-query](62-databend-query.md) · `dependencies` · `src/query/script_udf_support`
+
+## Source coverage
+
+This directory contains 18 tracked paths outside nested package directories. The index found declarations in 15. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/script_udf_support/src/python_worker.rs` · 76 matches
+- `src/query/script_udf_support/src/udaf_script.rs` · 66 matches
+- `src/query/script_udf_support/src/transform_udf_script.rs` · 49 matches
+- `src/query/script_udf_support/src/python_worker_pool.rs` · 34 matches
+
 ## Read the implementation
 
 Source `databend/src/query/script_udf_support/src/lib.rs:20`

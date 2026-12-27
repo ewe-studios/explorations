@@ -26,6 +26,15 @@ flowchart TD
     N0["echo"] --> N1["Selected code"] --> N2["lib.mjs"]
 ```
 
+## Source coverage
+
+This directory contains 252 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `.claude/skills/rf-security/tools/audit.mjs` · 96 matches
+- `.claude/skills/rf-agent-docs/check.mjs` · 58 matches
+- `.claude/skills/rf-security/upstream/validate-coverage-ledger.cjs` · 55 matches
+- `.claude/skills/rf-security/upstream/validate-findings.cjs` · 39 matches
+
 ## Read the implementation
 
 Source `echo/.claude/skills/rf-security/tools/lib.mjs:2`

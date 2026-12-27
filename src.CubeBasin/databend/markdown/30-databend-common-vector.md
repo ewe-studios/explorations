@@ -30,6 +30,29 @@ flowchart TD
     N0["databend-common-functions"] --> N1["databend-common-vector"] --> N2["databend-common-exception"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+
+### Manifests that reference this package
+
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/common/vector`
+- [databend / databend-storages-common-index](90-databend-storages-common-index.md) · `dependencies` · `src/common/vector`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/common/vector`
+
+## Source coverage
+
+This directory contains 5 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/common/vector/src/distance.rs` · 10 matches
+- `src/common/vector/tests/it/main.rs` · 1 matches
+- `src/common/vector/tests/it/distance.rs` · 1 matches
+- `src/common/vector/src/lib.rs` · 1 matches
+
 ## Read the implementation
 
 Source `databend/src/common/vector/src/lib.rs:15`

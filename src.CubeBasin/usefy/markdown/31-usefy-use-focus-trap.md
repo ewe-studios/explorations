@@ -30,6 +30,30 @@ flowchart TD
     N0["@usefy/storybook"] --> N1["@usefy/use-focus-trap"] --> N2["@usefy/use-isomorphic-layout-effect"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [usefy / @usefy/use-isomorphic-layout-effect](44-usefy-use-isomorphic-layout-effect.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/use-latest](46-usefy-use-latest.md) · `dependencies` · `workspace:*`
+
+### Manifests that reference this package
+
+- [usefy / @usefy/hooks](07-usefy-hooks.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/spotlight-tour](15-usefy-spotlight-tour.md) · `dependencies` · `workspace:*`
+- [usefy / @usefy/storybook](03-usefy-storybook.md) · `dependencies` · `workspace:*`
+
+## Source coverage
+
+This directory contains 12 tracked paths outside nested package directories. The index found declarations in 4. The following files have the most matches. Counts include fields and test helpers.
+
+- `packages/hooks/use-focus-trap/src/useFocusTrap.test.tsx` · 8 matches
+- `packages/hooks/use-focus-trap/src/types.ts` · 6 matches
+- `packages/hooks/use-focus-trap/src/utils.ts` · 5 matches
+- `packages/hooks/use-focus-trap/src/useFocusTrap.ts` · 2 matches
+
 ## Read the implementation
 
 Source `usefy/packages/hooks/use-focus-trap/src/index.ts:1`

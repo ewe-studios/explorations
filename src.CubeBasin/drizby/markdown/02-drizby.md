@@ -26,6 +26,27 @@ flowchart TD
     N0["drizby"] --> N1["@anthropic-ai/sdk"]
 ```
 
+## Related package pages
+
+These links match npm names across the collection. Check the requested version against the lockfile before using the linked source to explain a deployed build.
+
+### Dependencies declared here
+
+- [bendsql / databend-driver](../../bendsql/markdown/10-databend-driver.md) · `dependencies` · `^0.33.6`
+- [drizzle-cube / drizzle-cube](../../drizzle-cube/markdown/02-drizzle-cube.md) · `dependencies` · `^0.15.3`
+- [drizzle-databend / drizzle-databend](../../drizzle-databend/markdown/02-drizzle-databend.md) · `dependencies` · `^0.1.14`
+- [drizzle-snowflake / drizzle-snowflake](../../drizzle-snowflake/markdown/02-drizzle-snowflake.md) · `dependencies` · `^0.1.13`
+- [houston / @rocketflare/houston-otel](../../houston/markdown/04-rocketflare-houston-otel.md) · `dependencies` · `^0.3.0`
+
+## Source coverage
+
+This directory contains 203 tracked paths outside nested package directories. The index found declarations in 137. The following files have the most matches. Counts include fields and test helpers.
+
+- `client/src/pages/SchemaEditorPage.tsx` · 86 matches
+- `src/services/metabase-parser.ts` · 70 matches
+- `client/src/types/index.ts` · 61 matches
+- `client/src/pages/settings/GitHubAppPage.tsx` · 52 matches
+
 ## Read the implementation
 
 Source `drizby/app.ts:6`
@@ -65,4 +86,4 @@ Declared script names include `dev`, `dev:server`, `dev:client`, `build`, `build
 
 ## Continue
 
-[drizby](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[drizby](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

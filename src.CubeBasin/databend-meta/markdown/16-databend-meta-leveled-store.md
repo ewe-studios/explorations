@@ -30,6 +30,33 @@ flowchart TD
     N0["databend-meta"] --> N1["databend-meta-leveled-store"] --> N2["anyhow"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-snapshot-db](23-databend-meta-snapshot-db.md) · `dependencies` · `crates/server/snapshot-db`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta-state-machine](25-databend-meta-state-machine.md) · `dev-dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta-store-compat](27-databend-meta-store-compat.md) · `dev-dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/leveled-store`
+
+## Source coverage
+
+This directory contains 39 tracked paths outside nested package directories. The index found declarations in 36. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/leveled-store/src/leveled_map/map.rs` · 33 matches
+- `crates/server/leveled-store/src/immutable_data/mod.rs` · 19 matches
+- `crates/server/leveled-store/src/level/mod.rs` · 18 matches
+- `crates/server/leveled-store/src/immutable_levels/mod.rs` · 18 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/leveled-store/src/lib.rs:28`

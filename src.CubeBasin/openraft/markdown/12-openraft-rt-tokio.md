@@ -30,6 +30,33 @@ flowchart TD
     N0["openraft"] --> N1["openraft-rt-tokio"] --> N2["openraft-rt"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / openraft-rt](13-openraft-rt.md) · `dependencies` · `../rt`
+- [openraft / openraft-rt](13-openraft-rt.md) · `dev-dependencies` · `../rt`
+
+### Manifests that reference this package
+
+- [openraft / openraft-membership](05-openraft-membership.md) · `dev-dependencies` · `../rt-tokio`
+- [openraft / openraft-memstore](46-openraft-memstore.md) · `dependencies` · `../../rt-tokio`
+- [openraft / openraft-rt-sim](11-openraft-rt-sim.md) · `dependencies` · `../rt-tokio`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../rt-tokio`
+- [openraft / openraft](08-openraft.md) · `dev-dependencies` · `../rt-tokio`
+- [openraft / tests-turmoil](14-tests-turmoil.md) · `dependencies` · `../rt-tokio`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `rt-tokio/src/lib.rs` · 30 matches
+- `rt-tokio/src/mpsc.rs` · 17 matches
+- `rt-tokio/src/watch.rs` · 16 matches
+- `rt-tokio/src/instant.rs` · 13 matches
+
 ## Read the implementation
 
 Source `openraft/rt-tokio/src/lib.rs:1`

@@ -22,6 +22,25 @@ flowchart TD
     N0["sm-fjall"] --> N1["openraft"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [openraft / log-fjall](23-log-fjall.md) · `dev-dependencies` · `../log-fjall`
+- [openraft / openraft](08-openraft.md) · `dependencies` · `../../openraft`
+- [openraft / types-kv](43-types-kv.md) · `dependencies` · `../types-kv`
+
+## Source coverage
+
+This directory contains 8 tracked paths outside nested package directories. The index found declarations in 6. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/sm-fjall/src/state_machine.rs` · 30 matches
+- `examples/sm-fjall/src/state_machine/application_test.rs` · 14 matches
+- `examples/sm-fjall/src/state_machine/state_machine_test.rs` · 9 matches
+- `examples/sm-fjall/src/snapshot_builder.rs` · 6 matches
+
 ## Read the implementation
 
 Source `openraft/examples/sm-fjall/Cargo.toml:1`

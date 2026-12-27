@@ -26,6 +26,15 @@ flowchart TD
     N0["usefy"] --> N1["Selected code"] --> N2["vitest.setup.ts"]
 ```
 
+## Source coverage
+
+This directory contains 131 tracked paths outside nested package directories. The index found declarations in 5. The following files have the most matches. Counts include fields and test helpers.
+
+- `tools/agent-config/agent-citations.test.ts` · 11 matches
+- `tools/agent-config/vendored-skills.test.ts` · 7 matches
+- `tools/agent-config/hash-vendored-skills.mjs` · 4 matches
+- `tools/agent-config/skill-hash.mjs` · 2 matches
+
 ## Read the implementation
 
 Source `usefy/vitest.setup.ts:1`

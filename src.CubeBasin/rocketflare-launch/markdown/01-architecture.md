@@ -51,7 +51,9 @@ Test paths include `apps/cli/tests/admin-platform.test.ts`, `apps/cli/tests/admi
 
 ```mermaid
 flowchart TD
-    N0["Review rocketflare-launch"] --> N1["apps/web/src/plugins/analytics/jobs/refresh-facts.ts"] --> N2["apps/web/src/plugins/analytics/cubes/security.ts"]
+    N0["Read source excerpts"] --> N1["apps/web/src/plugins/analytics/jobs/refresh-facts.ts:19"]
+    N0 --> N2["apps/web/src/plugins/analytics/cubes/tenant-activity-daily.ts:12"]
+    N0 --> N3["apps/web/src/plugins/analytics/cubes/security.ts:8"]
 ```
 
 ## Entry points

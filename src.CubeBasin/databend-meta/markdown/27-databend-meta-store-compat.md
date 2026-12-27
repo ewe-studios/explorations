@@ -30,6 +30,37 @@ flowchart TD
     N0["databend-meta"] --> N1["databend-meta-store-compat"] --> N2["anyerror"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend-meta / databend-meta-leveled-store](16-databend-meta-leveled-store.md) · `dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta-leveled-store](16-databend-meta-leveled-store.md) · `dev-dependencies` · `crates/server/leveled-store`
+- [databend-meta / databend-meta-raft-config](18-databend-meta-raft-config.md) · `dependencies` · `crates/server/raft-config`
+- [databend-meta / databend-meta-raft-log](19-databend-meta-raft-log.md) · `dependencies` · `crates/server/raft-log`
+- [databend-meta / databend-meta-runtime-api](11-databend-meta-runtime-api.md) · `dependencies` · `crates/common/runtime-api`
+- [databend-meta / databend-meta-sled-store](22-databend-meta-sled-store.md) · `dependencies` · `crates/server/sled-store`
+- [databend-meta / databend-meta-snapshot-db](23-databend-meta-snapshot-db.md) · `dependencies` · `crates/server/snapshot-db`
+- [databend-meta / databend-meta-snapshot-store](24-databend-meta-snapshot-store.md) · `dependencies` · `crates/server/snapshot-store`
+- [databend-meta / databend-meta-storage-types](26-databend-meta-storage-types.md) · `dependencies` · `crates/server/storage-types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dependencies` · `crates/server/types`
+- [databend-meta / databend-meta-types](28-databend-meta-types.md) · `dev-dependencies` · `crates/server/types`
+
+### Manifests that reference this package
+
+- [databend-meta / databend-meta](21-databend-meta.md) · `dependencies` · `crates/server/store-compat`
+
+## Source coverage
+
+This directory contains 20 tracked paths outside nested package directories. The index found declarations in 16. The following files have the most matches. Counts include fields and test helpers.
+
+- `crates/server/store-compat/src/sled_compat/key_spaces.rs` · 82 matches
+- `crates/server/store-compat/src/ondisk/ondisk_test.rs` · 23 matches
+- `crates/server/store-compat/src/ondisk/mod.rs` · 18 matches
+- `crates/server/store-compat/src/sled_compat/state_machine_meta.rs` · 13 matches
+
 ## Read the implementation
 
 Source `databend-meta/crates/server/store-compat/src/lib.rs:26`

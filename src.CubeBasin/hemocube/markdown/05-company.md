@@ -24,6 +24,13 @@ flowchart TD
     N0["company.server"] --> N1["company"] --> N2["hemocube"]
 ```
 
+## Source coverage
+
+This directory contains 10 tracked paths outside nested package directories. The index found declarations in 2. The following files have the most matches. Counts include fields and test helpers.
+
+- `examples/company/model.blood` · 7 matches
+- `examples/company/schema.sql` · 6 matches
+
 ## Read the implementation
 
 Source `hemocube/examples/company/package.blood:1`

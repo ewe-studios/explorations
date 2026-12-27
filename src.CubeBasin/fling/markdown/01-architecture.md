@@ -64,7 +64,9 @@ Test paths include `apps/api/tests/access.test.ts`, `apps/api/tests/admin.test.t
 
 ```mermaid
 flowchart TD
-    N0["Review fling"] --> N1["apps/api/src/app.ts"] --> N2["apps/api/src/app.ts"]
+    N0["Read source excerpts"] --> N1["apps/api/src/app.ts:46"]
+    N0 --> N2["apps/api/src/app.ts:65"]
+    N0 --> N3["apps/api/src/app.ts:76"]
 ```
 
 ## Entry points

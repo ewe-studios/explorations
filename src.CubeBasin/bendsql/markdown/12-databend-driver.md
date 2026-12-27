@@ -27,6 +27,15 @@ flowchart TD
     N0["databend-nodejs"] --> N1["databend-driver"]
 ```
 
+## Source coverage
+
+This directory contains 28 tracked paths outside nested package directories. The index found declarations in 17. The following files have the most matches. Counts include fields and test helpers.
+
+- `bindings/python/src/types.rs` · 60 matches
+- `bindings/python/package/databend_driver/local.py` · 58 matches
+- `bindings/python/src/blocking.rs` · 48 matches
+- `bindings/python/tests/blocking/steps/binding.py` · 32 matches
+
 ## Read the implementation
 
 Source `bendsql/bindings/python/src/lib.rs:15`

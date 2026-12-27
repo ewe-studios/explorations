@@ -26,6 +26,15 @@ flowchart TD
     N0["github.com/joeblew999/wise-bank"] --> N1["github.com/go-via/via"]
 ```
 
+## Source coverage
+
+This directory contains 36 tracked paths outside nested package directories. The index found declarations in 14. The following files have the most matches. Counts include fields and test helpers.
+
+- `commands/commands.go` · 54 matches
+- `recipients.go` · 52 matches
+- `transfers.go` · 51 matches
+- `quotes.go` · 50 matches
+
 ## Read the implementation
 
 Source `wise-bank/cmd/wise-server/main.go:1`
@@ -63,4 +72,4 @@ Start with `oauth_test.go`.
 
 ## Continue
 
-[wise-bank](00-overview.md) · [Local index](README.md) · [Next chapter](01-architecture.md)
+[wise-bank](00-overview.md) · [Local index](README.md) · [Repository review](../spec.md)

@@ -30,6 +30,45 @@ flowchart TD
     N0["databend-query-storage-stage-support"] --> N1["databend-common-storages-stage"] --> N2["apache-avro"]
 ```
 
+## Related package pages
+
+These Cargo references resolve to local directories. A workspace dependency can inherit its path from the root manifest. Development dependencies can be absent from a deployed binary.
+
+### Dependencies declared here
+
+- [databend / databend-common-ast](48-databend-common-ast.md) · `dependencies` · `src/query/ast`
+- [databend / databend-common-base](12-databend-common-base.md) · `dependencies` · `src/common/base`
+- [databend / databend-common-catalog](49-databend-common-catalog.md) · `dependencies` · `src/query/catalog`
+- [databend / databend-common-column](16-databend-common-column.md) · `dependencies` · `src/common/column`
+- [databend / databend-common-compress](17-databend-common-compress.md) · `dependencies` · `src/common/compress`
+- [databend / databend-common-exception](18-databend-common-exception.md) · `dependencies` · `src/common/exception`
+- [databend / databend-common-expression](55-databend-common-expression.md) · `dependencies` · `src/query/expression`
+- [databend / databend-common-formats](56-databend-common-formats.md) · `dependencies` · `src/query/formats`
+- [databend / databend-common-functions](57-databend-common-functions.md) · `dependencies` · `src/query/functions`
+- [databend / databend-common-io](23-databend-common-io.md) · `dependencies` · `src/common/io`
+- [databend / databend-common-meta-app](35-databend-common-meta-app.md) · `dependencies` · `src/meta/app`
+- [databend / databend-common-pipeline-transforms](75-databend-common-pipeline-transforms.md) · `dependencies` · `src/query/pipeline/transforms`
+- [databend / databend-common-pipeline](59-databend-common-pipeline.md) · `dependencies` · `src/query/pipeline`
+- [databend / databend-common-settings](63-databend-common-settings.md) · `dependencies` · `src/query/settings`
+- [databend / databend-common-storage](27-databend-common-storage.md) · `dependencies` · `src/common/storage`
+- [databend / databend-common-storages-orc](82-databend-common-storages-orc.md) · `dependencies` · `src/query/storages/orc`
+- [databend / databend-common-storages-parquet](84-databend-common-storages-parquet.md) · `dependencies` · `src/query/storages/parquet`
+- [databend / databend-storages-common-stage](94-databend-storages-common-stage.md) · `dependencies` · `src/query/storages/common/stage`
+- [databend / databend-storages-common-table-meta](95-databend-storages-common-table-meta.md) · `dependencies` · `src/query/storages/common/table_meta`
+
+### Manifests that reference this package
+
+- [databend / databend-query-storage-stage-support](65-databend-query-storage-stage-support.md) · `dependencies` · `src/query/storages/stage`
+
+## Source coverage
+
+This directory contains 76 tracked paths outside nested package directories. The index found declarations in 75. The following files have the most matches. Counts include fields and test helpers.
+
+- `src/query/storages/stage/src/append/avro_file/writer_processor.rs` · 52 matches
+- `src/query/storages/stage/src/read/row_based/processors/ordered.rs` · 50 matches
+- `src/query/storages/stage/src/read/row_based/batch.rs` · 48 matches
+- `src/query/storages/stage/src/read/row_based/processors/decompressor.rs` · 41 matches
+
 ## Read the implementation
 
 Source `databend/src/query/storages/stage/src/lib.rs:26`
