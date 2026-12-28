@@ -1,5 +1,13 @@
 # Learn CubeBasin from the first row to production
 
+Start as a shop owner. Follow a mixed basket, a broken mug, a declined payment and a repeat customer through the same business. The storefront introduction includes local SQL and Drizzle Cube examples. Then explore the booking playground and the technical lessons.
+
+- [Storefront 1. Did we sell more T-shirts or mugs?](20-store.md)
+- [Storefront 2. Where do shoppers get stuck?](21-friction.md)
+- [Storefront 3. Did customers get what they came for?](22-loyalty.md)
+
+## Six hands-on lessons
+
 Start with a question anyone can answer on paper. Then send the same question to a Worker, follow a product event into history and build a report you can defend. The first lesson includes an interactive exercise in the HTML edition. The paper exercises and local checks require no cloud account. Testing a delivery against a real table needs an isolated deployment.
 
 - [1. Your first answer in four rows](14-start.md)
@@ -13,6 +21,8 @@ Start with a question anyone can answer on paper. Then send the same question to
 
 | If you want to… | Start here | Finish by checking |
 |---|---|---|
+| Learn retail analytics | [Five receipts](20-store.md) | [Delivery and repeat buyers](22-loyalty.md) |
+| Find lost sales | [Checkout evidence](21-friction.md) | [Event delivery](16-collect.md) |
 | Understand the numbers without writing code | [Four rows](14-start.md) | [The five-person diary](17-journeys.md) |
 | Embed a live dashboard | [Local API](15-queries.md) | [Product integration](18-ship.md) |
 | Instrument a product | [Tracking plan](16-collect.md) | [Conversion and retention](17-journeys.md) |

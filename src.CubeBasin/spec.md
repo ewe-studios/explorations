@@ -4,6 +4,10 @@ The collection connects a booking example, a semantic compiler and an event ware
 
 Source `/Volumes/MacSSD/GitSources/src.Cloudflare/src.Basin`. The [repository map](README.md) links to individual revisions and package inventories.
 
+## Storefront introduction
+
+[Three retail chapters](markdown/20-store.md) use synthetic order, delivery and checkout data. Run `node shop/run.mjs` for local SQL checks and `node contracts.mjs` for the example cube requests and Icelight ingest batch. The exercise prepares its own SQLite views. Moving events from a live Iceberg table into those reporting views remains product integration work.
+
 ## Classroom
 
 The [course](markdown/README.md) adds six ordered lessons. The first HTML chapter embeds the offline controls from classroom.html and classroom.js. The contract suite checks all 20 selections against the booking handler. The historical transport remains simulated. The local Wrangler recipe and cloud rehearsal require their own environment checks.
@@ -40,6 +44,9 @@ markdown/
     17-journeys.md
     18-ship.md
     19-operate.md
+    20-store.md
+    21-friction.md
+    22-loyalty.md
     README.md
 html/
     index.html
@@ -71,6 +78,9 @@ html/
 | Publish | [17-journeys.md](markdown/17-journeys.md) | DONE |
 | Publish | [18-ship.md](markdown/18-ship.md) | DONE |
 | Publish | [19-operate.md](markdown/19-operate.md) | DONE |
+| Publish | [20-store.md](markdown/20-store.md) | DONE |
+| Publish | [21-friction.md](markdown/21-friction.md) | DONE |
+| Publish | [22-loyalty.md](markdown/22-loyalty.md) | DONE |
 | Publish | [README.md](markdown/README.md) | DONE |
 
 ## Review and resume
@@ -82,7 +92,7 @@ Apply the [documentation directive](../markdown_engineering/documentation_direct
 ## Grandfather review status
 
 - Names and counts. The inventory covers 41 pinned repositories, 476 package pages and 38,439 tracked paths. The audit checked 3,686 selected names counted separately per repository. Spelling matches can occur in unrelated code.
-- Source evidence. The 1,869 quoted blocks in numbered chapters have 1,716 distinct starting positions across 1,097 files. The check compares source lines with trailing whitespace removed.
+- Source evidence. The 1,879 quoted blocks in numbered chapters have 1,720 distinct starting positions across 1,097 files. The check compares source lines with trailing whitespace removed.
 - Flows. The local contracts exercise booking and event handlers. The ledger example checks a proposed integration. Cloud provisioning, physical delivery and a deployed historical query still require a live rehearsal.
 - Omissions. Each review record distinguishes syntax, partial parses, patterns and paths. Signatures alone cannot describe all error branches or prove exhaustive coverage of private helpers, fields or commands.
 - Fresh reading. The combined history chapter received independent feedback on cutoffs, opening state, corrections and cache consistency. The full publication still needs chapter-by-chapter fresh reading and verification of all unquoted claims. The DONE labels above track publication only.

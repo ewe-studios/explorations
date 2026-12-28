@@ -125,6 +125,13 @@ def publish(project):
     library = os.path.relpath(home, folder)
     pages = sorted((project / 'markdown').glob('[0-9]*.md'),
                    key=lambda p: int(p.name.split('-')[0]))
+    if project == ROOT:
+        # Follow the course index, including the retail introduction, before the reference.
+        links = re.findall(r'^- .*?\]\(([0-9]+-[^)]+\.md)\)', (ROOT / 'markdown/README.md').read_text(), re.M)
+        ordered = [ROOT / 'markdown' / name for name in links]
+        if set(ordered) != set(pages) or len(ordered) != len(pages):
+            raise ValueError('List each guide chapter once in markdown/README.md')
+        pages = ordered
     pages.insert(0, project / 'markdown/README.md')
     pages.extend([project / 'exploration.md', project / 'spec.md'])
     if project == ROOT:
@@ -148,7 +155,7 @@ def publish(project):
             body += '<hr>' + anchor(-2, 'Exploration') + ' ' + anchor(-1, 'Review record')
         if source == ROOT / 'README.md':
             body = body.replace('href="index.html">HTML library', 'href="00-overview.html">engineering reference')
-            guide = re.search(r'^- .*?(?=\n\n)', pages[1].read_text(), re.M | re.S)[0]
+            guide = '\n'.join(re.findall(r'^- .*$', pages[1].read_text().split('## Choose a route')[0], re.M))
             body = body.replace('<h2>', search_box() + '<h2>Product guide</h2>' +
                                 convert(pages[1], guide) + '<h2>', 1)
         page = SHARED['HTML_TEMPLATE'].format(

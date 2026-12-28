@@ -2,7 +2,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { createRequire } from 'node:module'
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
-import { resolve, join } from 'node:path'
+import { resolve, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -66,9 +66,9 @@ function load(name, deps, modules) {
   return require(output)
 }
 
-function sqlite(file) {
+function sqlite(file, script = source(file)) {
   const db = new DatabaseSync(':memory:')
-  db.exec(source(file))
+  db.exec(script)
   return {
     prepare(sql) {
       const stmt = db.prepare(sql)
@@ -94,10 +94,10 @@ function sqlite(file) {
     },
   }
 }
-const { live } = load(
+const { live, shop } = load(
   'bookings',
   ['drizzle-cube@0.12.2', 'drizzle-orm@0.45.4', 'hono@4.13.13', 'zod@4.6.7'],
-  { live: 'basin-cube/workers/app/src/app.ts' },
+  { live: 'basin-cube/workers/app/src/app.ts', shop: relative(root, join(here, 'shop/cubes.ts')) },
 )
 const { ingest, history } = load(
   'events',
@@ -475,3 +475,30 @@ await request(worker, api + '/load', 200, { env: config, body: journey })
 assert.match(calls.at(-1).query, /group by/i)
 assert.match(calls.at(-1).query, /user_id/)
 console.log('Course booking, checkout, inspection and event grouping examples passed')
+
+const shopDb = sqlite(null, ['fixture.sql', 'reports.sql']
+  .map(file => readFileSync(join(here, 'shop', file), 'utf8')).join('\n'))
+const north = shop.shopApp(shopDb, 'north')
+const south = shop.shopApp(shopDb, 'south')
+async function shopReport(app, body, fields, expected) {
+  const data = rows(await request(app, api + '/load', 200, {
+    headers: { 'x-organisation-id': 'south' }, body,
+  }))
+  assert.deepEqual(data.map(row => fields.map(key => String(row[key]))), expected)
+}
+const [salesReport, totalReport] = examples('20-store')
+const [shopBatch, checkoutReport] = examples('21-friction')
+const [deliveryReport, repeatReport] = examples('22-loyalty')
+const byCategory = ['Sales.category', 'Sales.orders', 'Sales.units', 'Sales.netCents']
+await shopReport(north, salesReport, byCategory, [['mug','4','4','4500'],['tee','2','3','7000']])
+await shopReport(south, salesReport, byCategory, [['tee','1','1','99999']])
+await shopReport(north, totalReport, byCategory.slice(1), [['5','7','11500']])
+await request(receiver, '/v1/batch', 200, { env, body: shopBatch })
+assert.deepEqual(sent.at(-1).map(row => row.properties.attemptId), ['a','a','a'])
+await shopReport(north, checkoutReport, ['Checkout.outcome','Checkout.attempts'],
+  [['blocked','1'],['paid','4'],['pending','1'],['recovered','1'],['unexplained','1']])
+await shopReport(north, deliveryReport, ['Delivery.orders','Delivery.tickets','Delivery.affected','Delivery.unresolved'],
+  [['4','3','2','1']])
+await shopReport(north, repeatReport, ['Repeat.outcome','Repeat.buyers'],
+  [['pending','1'],['repeat','1'],['single','2']])
+console.log('Storefront sales, isolation, checkout, delivery and repeat purchase checks passed')
