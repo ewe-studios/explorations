@@ -1,6 +1,8 @@
 # CubeBasin
 
-Start with the [product guide](markdown/README.md) or open the [HTML library](html/index.html). Each repository has its own index.
+**[Start the six-lesson course](markdown/14-start.md)** · [Choose a learning path](markdown/README.md) · [HTML library](html/index.html)
+
+In the HTML edition, open lesson one to change the rows behind a chart and inspect its API request. Start without a Cloudflare account. Continue through event collection, conversion, retention, dashboard integration and production operations. Each repository below has its own index.
 
 ## What to check before deployment
 
@@ -86,7 +88,7 @@ The table counts manifest pages, tracked paths, declaration matches and excerpts
 
 | Repository | Packages | Paths | Declarations | Excerpts | Partial parses |
 |---|---|---|---|---|---|
-| [basin-cube](basin-cube/markdown/README.md) | 1 | 67 | 62 | 53 | [0](basin-cube/spec.md) |
+| [basin-cube](basin-cube/markdown/README.md) | 1 | 67 | 62 | 62 | [0](basin-cube/spec.md) |
 | [bendsql](bendsql/markdown/README.md) | 19 | 354 | 3564 | 63 | [0](bendsql/spec.md) |
 | [cfld](cfld/markdown/README.md) | 1 | 55 | 389 | 9 | [0](cfld/spec.md) |
 | [databend](databend/markdown/README.md) | 101 | 7584 | 86244 | 309 | [17](databend/spec.md) |
@@ -95,7 +97,7 @@ The table counts manifest pages, tracked paths, declaration matches and excerpts
 | [databend-meta](databend-meta/markdown/README.md) | 32 | 604 | 6598 | 102 | [0](databend-meta/spec.md) |
 | [databend-udf](databend-udf/markdown/README.md) | 1 | 28 | 250 | 9 | [0](databend-udf/spec.md) |
 | [drizby](drizby/markdown/README.md) | 1 | 203 | 1385 | 9 | [3](drizby/spec.md) |
-| [drizzle-cube](drizzle-cube/markdown/README.md) | 9 | 1443 | 13956 | 60 | [22](drizzle-cube/spec.md) |
+| [drizzle-cube](drizzle-cube/markdown/README.md) | 9 | 1443 | 13956 | 64 | [22](drizzle-cube/spec.md) |
 | [drizzle-cube-express](drizzle-cube-express/markdown/README.md) | 1 | 34 | 32 | 9 | [0](drizzle-cube-express/spec.md) |
 | [drizzle-cube-fastify](drizzle-cube-fastify/markdown/README.md) | 1 | 34 | 31 | 9 | [0](drizzle-cube-fastify/spec.md) |
 | [drizzle-cube-help](drizzle-cube-help/markdown/README.md) | 1 | 1628 | 81 | 9 | [0](drizzle-cube-help/spec.md) |
@@ -111,7 +113,7 @@ The table counts manifest pages, tracked paths, declaration matches and excerpts
 | [git-diff-view](git-diff-view/markdown/README.md) | 22 | 599 | 2986 | 72 | [5](git-diff-view/spec.md) |
 | [hemocube](hemocube/markdown/README.md) | 10 | 103 | 484 | 36 | [0](hemocube/spec.md) |
 | [houston](houston/markdown/README.md) | 3 | 467 | 9130 | 18 | [1](houston/spec.md) |
-| [icelight](icelight/markdown/README.md) | 6 | 174 | 1251 | 109 | [1](icelight/spec.md) |
+| [icelight](icelight/markdown/README.md) | 6 | 174 | 1251 | 125 | [1](icelight/spec.md) |
 | [lastlight](lastlight/markdown/README.md) | 25 | 2246 | 23240 | 81 | [45](lastlight/spec.md) |
 | [launch-kit](launch-kit/markdown/README.md) | 2 | 91 | 413 | 12 | [0](launch-kit/spec.md) |
 | [leo](leo/markdown/README.md) | 1 | 14 | 89 | 9 | [0](leo/spec.md) |
@@ -119,7 +121,7 @@ The table counts manifest pages, tracked paths, declaration matches and excerpts
 | [openraft](openraft/markdown/README.md) | 46 | 2107 | 16012 | 144 | [1](openraft/spec.md) |
 | [prime](prime/markdown/README.md) | 1 | 223 | 337 | 9 | [0](prime/spec.md) |
 | [rocketflare](rocketflare/markdown/README.md) | 20 | 3824 | 42942 | 66 | [38](rocketflare/spec.md) |
-| [rocketflare-launch](rocketflare-launch/markdown/README.md) | 11 | 1898 | 24895 | 40 | [34](rocketflare-launch/spec.md) |
+| [rocketflare-launch](rocketflare-launch/markdown/README.md) | 11 | 1898 | 24895 | 41 | [34](rocketflare-launch/spec.md) |
 | [rocketflare-plugins](rocketflare-plugins/markdown/README.md) | 10 | 678 | 3081 | 41 | [1](rocketflare-plugins/spec.md) |
 | [rocketflare-www](rocketflare-www/markdown/README.md) | 2 | 318 | 4477 | 12 | [0](rocketflare-www/spec.md) |
 | [shadcn-places](shadcn-places/markdown/README.md) | 2 | 107 | 528 | 12 | [0](shadcn-places/spec.md) |

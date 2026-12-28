@@ -434,3 +434,44 @@ assert.equal(observedTtl, 3600)
 assert.equal(cache.size, 1)
 assert.equal(calls.length, before + 1)
 console.log('Cache with anonymous header reused the query result')
+
+// Exercise every combination offered in the guide against the real handler.
+const bookingLesson = createRequire(import.meta.url)('./classroom.js')
+let tested = 0
+for (const [org, coaches] of [['org-a', ['', 'Nok', 'Remy']], ['org-b', ['', 'Other']]]) {
+  for (const metric of ['count', 'revenue']) {
+    for (const group of [true, false]) {
+      for (const coach of coaches) {
+        const { body, answers, measure } = bookingLesson(org, metric, group, coach)
+        const result = await request(bookings, api + '/load', 200, {
+          body, headers: { 'x-organisation-id': org },
+        })
+        assert.deepEqual(rows(result).map(row => [
+          group ? row['Bookings.coach'] : 'Total', Number(row[measure]),
+        ]), answers)
+        tested++
+      }
+    }
+  }
+}
+console.log(tested, 'offline lesson combinations matched the booking Worker')
+
+// Replay the JSON examples as printed so edits to the course get tested too.
+const examples = (lesson) => {
+  const text = readFileSync(join(here, 'markdown', lesson + '.md'), 'utf8')
+  return [...text.matchAll(/```json\n([\s\S]*?)```/g)].map(match => JSON.parse(match[1]))
+}
+const [byCoach, byDate, byWeek] = examples('15-queries')
+assert.equal(Number((await sample(byCoach.query))[0]['Bookings.count']), 2)
+assert.equal(Number((await sample(byDate.query))[0]['Bookings.count']), 3)
+assert.equal((await sample(byWeek.query)).length, 2)
+const [pair, inspectEvent] = examples('16-collect')
+await request(receiver, '/v1/batch', 200, { env, body: pair })
+assert.deepEqual(sent.at(-1).map(row => row.message_id), ['lesson-start-001', 'lesson-paid-001'])
+assert.equal(sent.at(-1)[1].properties.orderId, 'o19')
+await query(inspectEvent.sql)
+const [journey] = examples('17-journeys')
+await request(worker, api + '/load', 200, { env: config, body: journey })
+assert.match(calls.at(-1).query, /group by/i)
+assert.match(calls.at(-1).query, /user_id/)
+console.log('Course booking, checkout, inspection and event grouping examples passed')

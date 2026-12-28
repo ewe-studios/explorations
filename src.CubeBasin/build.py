@@ -136,6 +136,10 @@ def publish(project):
         def anchor(j, label, css='nav-btn'):
             return f'<a class="{css}" href="{output(pages[j]).name}">{label}</a>'
         body = convert(source, source.read_text())
+        if source == ROOT / 'markdown/14-start.md':
+            body = body.replace('<h2>Meet the rows</h2>', (ROOT/'classroom.html').read_text() + '<h2>Meet the rows</h2>')
+            if 'id="bookingLab"' not in body:
+                raise ValueError('Missing booking exercise')
         if project != ROOT:
             manifest = re.search(r'This page covers `([^`]+)`',source.read_text())
             query = '?q=' + quote(manifest[1]+'/') if manifest and manifest[1]!='.' else ''
@@ -143,7 +147,7 @@ def publish(project):
         if source.name == 'README.md':
             body += '<hr>' + anchor(-2, 'Exploration') + ' ' + anchor(-1, 'Review record')
         if source == ROOT / 'README.md':
-            body = body.replace('href="index.html">HTML library', 'href="00-overview.html">first chapter')
+            body = body.replace('href="index.html">HTML library', 'href="00-overview.html">engineering reference')
             guide = re.search(r'^- .*?(?=\n\n)', pages[1].read_text(), re.M | re.S)[0]
             body = body.replace('<h2>', search_box() + '<h2>Product guide</h2>' +
                                 convert(pages[1], guide) + '<h2>', 1)

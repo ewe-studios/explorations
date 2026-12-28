@@ -57,7 +57,7 @@ Apply the [documentation directive](../../markdown_engineering/documentation_dir
 
 The size check reports 6/6 numbered chapters and 3830/5000 words outside fenced blocks against the source-size targets. The count includes tables and link text. It is an upper estimate of explanatory prose.
 
-The audit matched 1 package or workspace pages to the pinned tree. It checked 53 excerpts from this repository across the library, including any quoted in the product guide. Open the source search from the HTML edition to find a file by path or a declaration by name.
+The audit matched 1 package or workspace pages to the pinned tree. It checked 62 excerpts from this repository across the library, including any quoted in the product guide. Open the source search from the HTML edition to find a file by path or a declaration by name.
 
 | Index result | Files |
 |---|---|

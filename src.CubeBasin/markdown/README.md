@@ -1,6 +1,26 @@
-# Product analytics with Cube and Basin
+# Learn CubeBasin from the first row to production
 
-Follow one booking from the application through ingestion, storage, query and reconciliation. The final chapters describe a proposed product design and its acceptance tests.
+Start with a question anyone can answer on paper. Then send the same question to a Worker, follow a product event into history and build a report you can defend. The first lesson includes an interactive exercise in the HTML edition. The paper exercises and local checks require no cloud account. Testing a delivery against a real table needs an isolated deployment.
+
+- [1. Your first answer in four rows](14-start.md)
+- [2. Ask the real booking API](15-queries.md)
+- [3. Follow a checkout from the product into Iceberg](16-collect.md)
+- [4. Measure conversion, journeys and retention](17-journeys.md)
+- [5. Put the numbers inside your product](18-ship.md)
+- [6. Operate the system and prove the answers](19-operate.md)
+
+## Choose a route
+
+| If you want to… | Start here | Finish by checking |
+|---|---|---|
+| Understand the numbers without writing code | [Four rows](14-start.md) | [The five-person diary](17-journeys.md) |
+| Embed a live dashboard | [Local API](15-queries.md) | [Product integration](18-ship.md) |
+| Instrument a product | [Tracking plan](16-collect.md) | [Conversion and retention](17-journeys.md) |
+| Run an analytical service | [Release sequence](19-operate.md) | [Acceptance tests](10-verification.md) |
+
+The course distinguishes the booking Worker, Icelight and the local Drizzle Cube library. They use different releases. Proposed product APIs, tracking plans and ledger changes are exercises. For the exact source boundaries and failure cases use the reference chapters below.
+
+## Engineering reference
 
 - [Which system owns the answer?](00-overview.md)
 - [Trace the real application boundaries](01-architecture.md)
