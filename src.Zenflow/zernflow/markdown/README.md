@@ -4,7 +4,21 @@ ZernFlow runs a conversation as a graph of actions. Zernio provides the connecte
 
 [All repositories](../../README.md) · [zernio-node](../../zernio-node/markdown/README.md) · [zernio-api](../../zernio-api/markdown/README.md)
 
-## Reading order
+## Hands-on course
+
+- [Learn ZernFlow from your first reply to a working inbox](18-start.md)
+- [1 · Open a practice shop](19-setup.md)
+- [2 · Make PRICE answer once](20-first-reply.md)
+- [3 · Turn a single reply into a useful menu](21-menu.md)
+- [4 · Turn a public comment into a private answer](22-growth.md)
+- [5 · Work the inbox as a team](23-people.md)
+- [6 · Choose a delay, a sequence or a broadcast](24-follow-up.md)
+- [7 · Design decisions, waiting and reusable steps](25-branches.md)
+- [8 · Connect live data, an AI model and the messaging API](26-integrations.md)
+- [9 · Operate the shop and recover from mistakes](27-operations.md)
+- [10 · Design your own service](28-playbook.md)
+
+## Engineering reference
 
 - [Follow one reply through ZernFlow](00-overview.md)
 - [Separate browser actions, service work and remote calls](01-architecture.md)

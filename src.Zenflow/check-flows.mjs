@@ -24,8 +24,14 @@ const { getDefaultData } = load(canvas.slice(canvas.indexOf('function getDefault
 const { simulateFlow } = load(read('lib/flow-engine/simulator.ts'), ['simulateFlow']);
 const { adaptMessage } = load(read('lib/flow-engine/platform-adapter.ts'), ['adaptMessage']);
 const sends = [];
+const requests = [];
+let quoteResponse;
 const { executeFlow } = load(read('lib/flow-engine/engine.ts'), ['executeFlow'], {
   adaptMessage,
+  requestPublicUrl: async request => {
+    requests.push(request);
+    return JSON.stringify(quoteResponse);
+  },
   createZernioClient: () => ({
     messages: { sendInboxMessage: async request => {
       sends.push(request);
@@ -74,11 +80,11 @@ const graph = (step, nodes = [], edges = []) => ({
   nodes: [trigger, step, ...nodes], edges: [link('start', 'step'), ...edges],
 });
 const simulate = flow => simulateFlow(flow.nodes, flow.edges, { incomingMessage: 'price' });
-async function run(flow, waiting = null) {
+async function run(flow, waiting = null, text = 'price') {
   const { db, writes } = store(flow, waiting);
   await executeFlow(db, {
     workspaceId: 'W1', channelId: 'C3', contactId: 'K4', conversationId: 'L9',
-    lateConversationId: 'R8', lateAccountId: 'A7', incomingMessage: { text: 'price' },
+    lateConversationId: 'R8', lateAccountId: 'A7', incomingMessage: { text },
     flowId: waiting ? 'B' : 'A', triggerId: 'rule',
   });
   return writes;
@@ -142,3 +148,67 @@ const resumed = await run(graph(node('smartDelay', {}), [node('subscribe', {}, '
 assert.equal(resumed.find(w => w.data?.event_type === 'node_executed').data.flow_id, 'B');
 assert.equal(resumed.find(w => w.data?.event_type === 'flow_completed').data.flow_id, 'A');
 console.log('Confirmed palette dispatch, condition edges, template tags and sends, and resume attribution.');
+
+// Exercise the import examples from publication through selection and dispatch.
+const { buildDesiredTriggers } = load(read('lib/flow-triggers.ts'), ['buildDesiredTriggers']);
+const { matchTrigger } = load(read('lib/flow-engine/trigger-matcher.ts'), ['matchTrigger']);
+const workshop = ['price', 'hours', 'help'].map(key => {
+  const example = JSON.parse(readFileSync(new URL('./zernflow/examples/' + key + '.json', import.meta.url)));
+  assert.equal(typeof example.name, 'string');
+  assert.ok(Array.isArray(example.edges));
+  return { ...example, key, id: 'A', workspace_id: 'W1', status: 'published' };
+});
+const triggers = workshop.flatMap(example => buildDesiredTriggers(example.nodes, example.key));
+const triggerQuery = {
+  select() { return this; }, or() { return this; }, eq() { return this; },
+  order() { return { data: triggers }; },
+};
+const select = text => matchTrigger({ from: () => triggerQuery }, {
+  channelId: 'C3', workspaceId: 'W1', conversationId: 'L9', isFirstMessage: false, message: { text },
+});
+for (const example of workshop) {
+  const input = ' ' + example.key.toUpperCase() + ' ';
+  assert.equal((await select(input)).flow_id, example.key);
+  assert.equal(await select(input + 'today'), null);
+  const expected = example.nodes[1].data.messages[0].text;
+  assert.equal(simulateFlow(example.nodes, example.edges, { incomingMessage: example.key }).steps[1].result.texts[0], expected);
+  sends.length = 0;
+  await run(example, null, input);
+  assert.equal(sends.length, 1);
+  assert.equal(sends[0].body.message, expected);
+}
+console.log('All three workshop examples matched, simulated and sent once to the fake client.');
+
+// Lesson 6 stops at job creation. No clock or scheduler is needed.
+const reply = (text, id) => node('sendMessage', { messages: [{ text }] }, id);
+sends.length = 0;
+const delayed = await run(graph(reply('Acknowledged', 'step'), [
+  node('delay', { duration: 5, unit: 'minutes' }, 'wait'),
+  reply('Use the blue door', 'directions'),
+], [link('step', 'wait'), link('wait', 'directions')]));
+const job = delayed.find(w => w.table === 'scheduled_jobs').data;
+assert.equal(job.type, 'resume_flow');
+assert.equal(job.payload.nodeId, 'wait');
+assert.ok(delayed.some(w => w.data?.waiting_until === job.run_at));
+assert.deepEqual(sends.map(s => s.body.message), ['Acknowledged']);
+
+// Lesson 8 uses a deterministic HTTP substitute. No request leaves the process.
+const lookup = graph(node('httpRequest', {
+  method: 'GET', url: 'https://workshop.example/pass', responseVariable: 'quote',
+}), [reply('Pass price in USD: {{quote.data.cost}}', 'show')], [link('step', 'show')]);
+for (const [response, expected] of [
+  [{ data: { cost: 12 } }, '12'],
+  [{ data: { cost: 0 } }, '0'],
+  [{ error: 'Unavailable' }, '{{quote.data.cost}}'],
+]) {
+  quoteResponse = response;
+  sends.length = 0;
+  const writes = await run(lookup);
+  assert.equal(requests.at(-1).url, 'https://workshop.example/pass');
+  assert.equal(requests.at(-1).method, 'GET');
+  assert.equal(sends.length, 1);
+  assert.equal(sends[0].body.message, 'Pass price in USD: ' + expected);
+  assert.ok(writes.some(w => w.method === 'update' &&
+    JSON.stringify(w.data?.variables?.quote) === JSON.stringify(response)));
+}
+console.log('Confirmed delay scheduling and lookup results for 12, zero and a missing field.');

@@ -8,6 +8,8 @@ language: TypeScript and React
 
 # zernflow · Follow one reply through ZernFlow
 
+**New to automation?** [Start with the practical course](markdown/18-start.md).
+
 ZernFlow runs a conversation as a graph of actions. Zernio provides the connected social accounts and delivers messages. Supabase stores the workspace, graph and progress. A workspace groups a team's settings and data. A channel links that workspace to one Zernio account.
 
 Take a shop that replies to `price` with `The pass costs $12`. Use the following invented identifiers throughout this guide. They show which system can interpret each value.
@@ -278,7 +280,21 @@ The engine follows the first edge and formats the text. The Zernio application p
 ```
 
 
-## Reading order
+## Hands-on course
+
+- [Learn ZernFlow from your first reply to a working inbox](markdown/18-start.md)
+- [1 · Open a practice shop](markdown/19-setup.md)
+- [2 · Make PRICE answer once](markdown/20-first-reply.md)
+- [3 · Turn a single reply into a useful menu](markdown/21-menu.md)
+- [4 · Turn a public comment into a private answer](markdown/22-growth.md)
+- [5 · Work the inbox as a team](markdown/23-people.md)
+- [6 · Choose a delay, a sequence or a broadcast](markdown/24-follow-up.md)
+- [7 · Design decisions, waiting and reusable steps](markdown/25-branches.md)
+- [8 · Connect live data, an AI model and the messaging API](markdown/26-integrations.md)
+- [9 · Operate the shop and recover from mistakes](markdown/27-operations.md)
+- [10 · Design your own service](markdown/28-playbook.md)
+
+## Engineering reference
 
 - [Follow one reply through ZernFlow](markdown/00-overview.md)
 - [Separate browser actions, service work and remote calls](markdown/01-architecture.md)

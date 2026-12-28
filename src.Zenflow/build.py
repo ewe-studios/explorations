@@ -63,6 +63,12 @@ def render(i, p):
     prev = button(pages[i-1], '← prev') if i else ''
     nxt = button(pages[i+1], 'next →', ' nav-btn-next') if i+1 < len(pages) else ''
     content = parser.convert(md)
+    # The shared converter leaves table cells as Markdown. Make course maps
+    # and reference links inside cells usable in the standalone HTML too.
+    content = re.sub(r'(<t[dh]>)([^<]+)(</t[dh]>)',
+                     lambda m: m[1] + parser._inline(m[2]) + m[3], content)
+    content = re.sub(r'<a href="(\.\./examples/[a-z]+\.json)">',
+                     r'<a href="\1" download>', content)
     headings = re.findall(r'<h2>(.*?)</h2>', content)
     if len(headings) >= 5:
         ids = iter(range(len(headings)))
