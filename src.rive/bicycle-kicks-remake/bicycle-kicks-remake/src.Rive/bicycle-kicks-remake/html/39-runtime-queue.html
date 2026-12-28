@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How a game sends work to Rive and gets answers back -- bicycle-kicks-remake</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="../vendor/mermaid.min.js"></script>
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var m = window.mermaid;
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.textContent = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+<style>table{display:block;overflow-x:auto}td,th{min-width:7rem}td code{overflow-wrap:anywhere}.nav-actions{flex-wrap:wrap}figure{margin:1.5em 0}figcaption{font-size:.9em}p,li{overflow-wrap:anywhere}</style></head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/bicycle-kicks-remake/docs</span>
+    <div class="nav-actions">
+      <a href="36-runtime-state.html" class="nav-breadcrumb">36 · Why one tap can move two layers and still miss a kick</a><a href="37-runtime-binding.html" class="nav-breadcrumb">Follow a nickname through the native binding engine</a><a href="38-runtime-layout.html" class="nav-breadcrumb">Fit the team sheet into a small window</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="38-runtime-layout.html" class="nav-btn" title="Previous: Fit the team sheet into a small window">← prev</a>
+      <a href="40-native-lab.html" class="nav-btn nav-btn-next" title="Next: Can the engine move a letter without drawing it?">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>How a game sends work to Rive and gets answers back</h1>
+<p>Imagine a scorekeeper with two trays. You put “add one goal” into the first tray. The scorekeeper changes the score and puts a receipt in the second tray. You can keep watching the match while the scorekeeper works. But if you never check the second tray, you can miss an error.</p>
+<p>That is the starting idea behind the native <code>CommandQueue</code> and <code>CommandServer</code>. The <strong>client</strong> requests work. The <strong>server</strong> executes it. Here both live inside one program. The word “server” describes a role. No network connection is involved.</p>
+<p>Now add a photographer. You might request five photos of the same scoreboard while three goals arrive. You want every goal counted. You may only need one picture showing the final score. This difference explains the most surprising part of the implementation.</p>
+<p>Read <a href="07-frame.html">the frame walkthrough</a> for the order of a game update and <a href="13b-threading.html">the rendering threads</a> for the lifetime of a submitted picture. This chapter covers an available native host interface. We have no trace showing that the supplied recording used this particular host.</p>
+<h2>Make two trips through the program</h2>
+<p>A thread is a sequence of instructions. The client and server can run on different threads. They can also take turns on one thread if neither waits for the other to run. A <strong>callback</strong> is a function you give to another part of the program to call later. Always identify who will call it.</p>
+<div class="mermaid">
+sequenceDiagram
+    participant C as Client thread
+    participant Q as CommandQueue
+    participant S as CommandServer
+    participant L as Client listener
+    C-&gt;&gt;Q: Request load with identifier 41
+    Q--&gt;&gt;C: Return file handle immediately
+    Q-&gt;&gt;S: Supply command and file bytes
+    S-&gt;&gt;S: Import file and register assets
+    S-&gt;&gt;Q: Append fileLoaded or fileError
+    C-&gt;&gt;Q: Call processMessages
+    Q-&gt;&gt;L: Deliver result for request 41
+
+</div>
+<p>The first return gives you a <strong>handle</strong>, a label for a resource. It does not prove the file parsed. The later message reports the result. The request identifier lets the client distinguish two operations concerning the same resource.</p>
+<table><tr><th>Name</th><th>Question it answers</th><th>Example</th></tr><tr><td>File handle</td><td>Which imported file?</td><td>The file containing the stadium</td></tr><tr><td>Artboard handle</td><td>Which live scene?</td><td>The main playing field</td></tr><tr><td>State machine handle</td><td>Which controller?</td><td>The controller receiving a shot action</td></tr><tr><td>View model instance handle</td><td>Which set of live data?</td><td>The model carrying the score</td></tr><tr><td>Request identifier</td><td>Which request caused this reply?</td><td>A score query numbered 41</td></tr><tr><td>Draw key</td><td>Which pending picture may replace another?</td><td>One preview window</td></tr></table>
+<p>At <code>../rive-runtime/include/rive/command_queue.hpp:31–60</code> a 64-bit build uses pointers to different placeholder types as handles. A 32-bit build uses unsigned 64-bit integers. The values come from counters. Never dereference a handle as if it were the file. Font, audio, render image and blob assets also have separate handle categories.</p>
+<h2>Start a real server loop</h2>
+<p>The runtime's tests show both ways to run the service. The first creates a worker thread with a graphics context that needs no real display.</p>
+<p>Source <code>../rive-runtime/tests/unit_tests/runtime/command_queue_test.cpp:123–129</code></p>
+<pre><code class="language-cpp">static void server_thread(rcp&lt;CommandQueue&gt; commandQueue)
+{
+  std::unique_ptr&lt;gpu::RenderContext&gt;
+      nullContext = RenderContextNULL::MakeContext();
+  CommandServer server(std::move(commandQueue), nullContext.get());
+  server.serveUntilDisconnect();
+}
+</code></pre>
+<p>The context is created first and destroyed last because local C++ objects are destroyed in reverse construction order. This matters. The server stores a reference-counted queue and a borrowed factory pointer. In a debug build the constructor records its thread identifier. <code>processCommands</code> checks that identifier. Create the server on the thread where it will run. Keep its factory alive through destruction.</p>
+<p>Source details are in <code>../rive-runtime/src/command_server.cpp:533–549,1066–1077</code> and <code>../rive-runtime/include/rive/command_server.hpp:319–353</code>.</p>
+<table><tr><th>Server entry</th><th>When to choose it</th><th>What completion means</th></tr><tr><td><code>processCommands()</code></td><td>The host already has an event loop</td><td>Process one bounded batch if present. An empty pass can still return true.</td></tr><tr><td><code>waitCommands()</code></td><td>A dedicated worker can sleep</td><td>Wait for work, then call <code>processCommands</code>.</td></tr><tr><td><code>serveUntilDisconnect()</code></td><td>This thread belongs to the service</td><td>Repeat the wait until the server receives disconnect.</td></tr></table>
+<p>The wait uses a condition variable. Think of it as a doorbell plus a rule to check the tray. Waiting releases the mutex, the lock that lets only one thread use the protected data at a time. Waking takes the lock again. The loop checks the tray again because a wake alone cannot prove a command is available.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:1051–1061</code></p>
+<pre><code class="language-cpp">  PODStream&amp; commandStream = m_commandQueue-&gt;m_commandStream;
+  {
+    std::unique_lock&lt;std::mutex&gt; lock(m_commandQueue-&gt;m_commandMutex);
+    while (commandStream.empty())
+    {
+      assert(m_commandQueue-&gt;m_callbacks.empty());
+      assert(m_commandQueue-&gt;m_byteVectors.empty());
+      assert(m_commandQueue-&gt;m_names.empty());
+      m_commandQueue-&gt;m_commandConditionVariable.wait(lock);
+    }
+  }
+</code></pre>
+<p>For a single-threaded test, the host can call <code>server.processCommands()</code> and then <code>commandQueue-&gt;processMessages()</code>. Calling a blocking queue query in between can prevent that same thread from ever reaching the server. We will trace that failure below.</p>
+<h2>Load a file and create its first scene</h2>
+<p>The test fixture is <code>../rive-runtime/tests/unit_tests/assets/entry.riv</code>. The following test runs with the unit-test asset directory available. It requests the default artboard and default machine immediately after obtaining their parent handles.</p>
+<p>Source <code>../rive-runtime/tests/unit_tests/runtime/command_queue_test.cpp:459–476</code></p>
+<pre><code class="language-cpp">  auto commandQueue = make_rcp&lt;CommandQueue&gt;();
+  std::thread serverThread(server_thread, commandQueue);
+
+  std::ifstream stream(&quot;assets/entry.riv&quot;, std::ios::binary);
+  FileHandle fileHandle = commandQueue-&gt;loadFile(
+      std::vector&lt;uint8_t&gt;(std::istreambuf_iterator&lt;char&gt;(stream), {}));
+  ArtboardHandle artboardHandle = commandQueue-&gt;instantiateDefaultArtboard(
+      fileHandle);
+  StateMachineHandle smHandle = commandQueue-&gt;instantiateDefaultStateMachine(
+      artboardHandle);
+  commandQueue-&gt;runOnce([artboardHandle, smHandle](CommandServer* server) {
+    rive::ArtboardInstance* artboard = server-&gt;getArtboardInstance(
+        artboardHandle);
+    REQUIRE(artboard != nullptr);
+    CHECK(artboard-&gt;name() == &quot;New Artboard&quot;);
+    rive::StateMachineInstance* sm = server-&gt;getStateMachineInstance(smHandle);
+    REQUIRE(sm != nullptr);
+    CHECK(sm-&gt;name() == &quot;State Machine 1&quot;);
+</code></pre>
+<p>The lambda captures the handles by value. The body runs on the server. It retrieves the live objects there, then checks their names. The test expects “New Artboard” and “State Machine 1.” Lines 479–492 repeat the lookup with empty names. This demonstrates the defaults on that fixture. The football project's artboard has its own name.</p>
+<p>Why can the client request a child before the file-loaded message returns? The server reads the requests in order. A valid import can populate the file table before the following artboard request uses it. A failed import leaves no file at that handle. Subsequent requests can fail too. For a visible loading screen, consider waiting for success before constructing the rest of the scene.</p>
+<h3>Follow the bytes under the lock</h3>
+<p>The queue first reserves a number, then registers a listener if supplied. Registration happens before the command-stream lock at <code>../rive-runtime/src/command_queue.cpp:51–61</code>. The file listener map uses ordinary insertion at <code>../rive-runtime/include/rive/command_queue.hpp:1516–1521</code>. The presence of a mutex around the stream therefore gives no blanket guarantee that arbitrary threads can allocate handles and change listeners together. Use one client owner for those operations or serialize them externally.</p>
+<p>Source <code>../rive-runtime/src/command_queue.cpp:61–72</code></p>
+<pre><code class="language-cpp">  AutoLockAndNotify lock(m_commandMutex, m_commandConditionVariable);
+  m_commandStream &lt;&lt; Command::loadFile;
+  m_commandStream &lt;&lt; handle;
+  m_commandStream &lt;&lt; requestId;
+  static_assert(
+      sizeof(FileImportOptions) &lt;= 16,
+      &quot;FileImportOptions grew: reassess copying it through the command queue&quot;);
+  m_commandStream &lt;&lt; std::move(importOptions);
+  m_byteVectors &lt;&lt; std::move(rivBytes);
+#ifdef WITH_RIVE_SCRIPTING
+  m_scriptingContextFactories &lt;&lt; std::move(scriptingContextFactory);
+#endif
+</code></pre>
+<p>In this code <code>&lt;&lt;</code> appends a value and <code>&gt;&gt;</code> takes the next value. The command stream stores compact fields. The static check limits the size of <code>FileImportOptions</code> to 16 bytes. It places no such limit on the file. A separate stream takes ownership of the byte vector. <code>std::move</code> allows its storage to transfer without requiring another full copy at that point.</p>
+<p>The command header and all of its side data must become visible together. Otherwise one load might consume another load's file. <code>AutoLockAndNotify</code> takes the mutex on construction. At the end of the scope its destructor notifies one waiter before releasing the mutex.</p>
+<p>Source <code>../rive-runtime/src/command_queue.cpp:26–30</code></p>
+<pre><code class="language-cpp">  ~AutoLockAndNotify()
+  {
+    m_cv.notify_one();
+    m_mutex.unlock();
+  }
+</code></pre>
+<p>See the receiving side. Notice the same field order and the matching scripting build guard. The server releases the shared command lock before import.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:1101–1111</code></p>
+<pre><code class="language-cpp">        commandStream &gt;&gt; handle;
+        commandStream &gt;&gt; requestId;
+        commandStream &gt;&gt; importOptions;
+        m_commandQueue-&gt;m_byteVectors &gt;&gt; rivBytes;
+#ifdef WITH_RIVE_SCRIPTING
+        ScriptingContextFactory scriptingContextFactory;
+        m_commandQueue-&gt;m_scriptingContextFactories &gt;&gt; scriptingContextFactory;
+#endif
+        lock.unlock();
+        auto fileAssetLoader = make_rcp&lt;CommandFileAssetLoader&gt;(
+            m_internalFileAssetLoader);
+</code></pre>
+<p><code>PODStream</code> stores the bytes of simple values in their native representation. Its templates require trivially copyable, standard-layout types. Reading consumes the requested type's size. The assertions check available bytes. They cannot detect swapping two equal-size fields. See <code>../rive-runtime/include/rive/object_stream.hpp:42–71</code>.</p>
+<p><code>ObjectStream</code> keeps objects such as names, vectors, pointer events and callbacks in their own typed queues. It moves the oldest entry out first.</p>
+<p>Source <code>../rive-runtime/include/rive/object_stream.hpp:24–36</code></p>
+<pre><code class="language-cpp">  ObjectStream&amp; operator&lt;&lt;(T obj)
+  {
+    m_stream.push_back(std::move(obj));
+    return *this;
+  }
+
+  ObjectStream&amp; operator&gt;&gt;(T&amp; dst)
+  {
+    assert(!empty());
+    dst = std::move(m_stream.front());
+    m_stream.pop_front();
+    return *this;
+  }
+</code></pre>
+<p>The full stream inventory is in <code>../rive-runtime/include/rive/command_queue.hpp:1799–1822</code>. Commands and messages have different locks and storage. The streams carry live process objects and native representations. A network or disk replay would need its own versioned format, lengths and validation.</p>
+<h3>Complete the import or report a failure</h3>
+<p>At <code>../rive-runtime/src/command_server.cpp:1113–1187</code> the scripting build and provider policy affect when the scripting context is obtained. A custom context factory runs with the server's factory. The Emscripten build with WebAssembly scripting starts scripts inline on this successful import path. The server registers file assets, applies global replacements and retains the file before announcing it.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:1161–1164</code></p>
+<pre><code class="language-cpp">          auto fileAssets = fileAssetLoader-&gt;fileAssets();
+          m_globalAssetRegistry-&gt;addFileAssets(handle, fileAssets);
+          m_globalAssetRegistry-&gt;applyResourcesToFileAssets(fileAssets);
+          m_files[handle] = file;
+</code></pre>
+<p>The error branch constructs an <code>ErrorReporter&lt;FileHandle&gt;</code> with the handle, request identifier and message type. Its constructor acquires the message lock and writes the fixed fields. The stream operators collect text. The destructor logs the completed text and moves it into the companion stream while its lock object is still alive.</p>
+<p>Source <code>../rive-runtime/include/rive/command_server.hpp:219–225</code></p>
+<pre><code class="language-cpp">    ~ErrorReporter()
+    {
+      std::string str = m_ostringstream.str();
+      assert(!str.empty());
+      std::cerr &lt;&lt; str &lt;&lt; &quot;\n&quot;;
+      m_server-&gt;m_commandQueue-&gt;m_messageNames &lt;&lt; std::move(str);
+    }
+</code></pre>
+<p>This is why a log can appear while the interface still shows “loading.” The server has reported the problem. The client still has to dispatch the message. The file-error branch reads all the fields, drops the lock, calls the global listener first and then looks up the handle-specific listener.</p>
+<p>Source <code>../rive-runtime/src/command_queue.cpp:2608–2620</code></p>
+<pre><code class="language-cpp">        m_messageStream &gt;&gt; handle;
+        m_messageStream &gt;&gt; requestId;
+        m_messageNames &gt;&gt; error;
+        lock.unlock();
+        if (m_globalFileListener)
+        {
+          m_globalFileListener-&gt;onFileError(handle, requestId, error);
+        }
+        auto itr = m_fileListeners.find(handle);
+        if (itr != m_fileListeners.end())
+        {
+          itr-&gt;second-&gt;onFileError(handle, requestId, std::move(error));
+        }
+</code></pre>
+<p>A robust host associates errors with both identifiers. Suppose a player switches files before the first result returns. A late error for the old handle should close its old loading request. It should leave the current match intact. Avoid treating every error as a reason to tear down the whole server.</p>
+<h2>Understand where one batch stops</h2>
+<p>Imagine a child keeps adding requests while the scorekeeper works. Waiting for a completely empty tray could delay the photograph forever. The server puts an end marker behind the work already waiting.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:1075–1085</code></p>
+<pre><code class="language-cpp">  // Early out if we don&#x27;t have anything to process.
+  if (commandStream.empty())
+    return !m_wasDisconnectReceived;
+
+  // Ensure we stop processing messages and get to the draw loop.
+  // This avoids a race condition where we never stop processing messages and
+  // therefore never draw anything.
+  commandStream &lt;&lt; CommandQueue::Command::commandLoopBreak;
+
+  // The map should be empty at this point.
+  assert(m_uniqueDraws.empty());
+</code></pre>
+<p>Each command handler reads its fields under the lock and releases it. Other commands can now arrive behind the marker. Lines 5084–5091 check the unlock and take the lock again for the next command. At <code>commandLoopBreak</code> the handler sets the loop flag to false. The marker bounds the set of commands. A slow file import or a long callback can still make that set take a long time.</p>
+<div class="mermaid">
+flowchart TD
+    A[Lock command tray] --&gt; B{Any work?}
+    B --&gt;|No| C[Return current connection status]
+    B --&gt;|Yes| D[Append commandLoopBreak]
+    D --&gt; E[Read next operation and arguments]
+    E --&gt; F{Operation}
+    F --&gt;|Ordinary or runOnce| G[Unlock and execute]
+    F --&gt;|Draw or cancel| H[Unlock and update keyed callbacks]
+    G --&gt; I[Take lock again]
+    H --&gt; I
+    I --&gt; E
+    F --&gt;|Disconnect| J[Unlock and return false immediately]
+    F --&gt;|Break| K[Finish loop and release lock]
+    K --&gt; L[Invoke surviving draw callbacks]
+    L --&gt; M[Optional script collection and clear callbacks]
+    M --&gt; N[Check property subscriptions]
+    N --&gt; O[Return connection status]
+
+</div>
+<h3>Compare a callback with a drawing request</h3>
+<p><code>runOnce</code> takes the next ordinary callback and calls it immediately at that position in the command stream. The draw branch puts a function in a table. A second assignment under the same key replaces the first one.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:3064–3082</code></p>
+<pre><code class="language-cpp">      case CommandQueue::Command::runOnce:
+      {
+        CommandServerCallback callback;
+        m_commandQueue-&gt;m_callbacks &gt;&gt; callback;
+        lock.unlock();
+        callback(this);
+        break;
+      }
+
+      case CommandQueue::Command::draw:
+      {
+        DrawKey drawKey;
+        CommandServerDrawCallback drawCallback;
+        commandStream &gt;&gt; drawKey;
+        m_commandQueue-&gt;m_drawCallbacks &gt;&gt; drawCallback;
+        lock.unlock();
+        m_uniqueDraws[drawKey] = std::move(drawCallback);
+        break;
+      }
+</code></pre>
+<p>The cancel branch at lines 3084–3091 erases the matching key. A later draw can put it back. A cancellation cannot stop a function that is already running. A request that arrives behind the marker can affect the next batch only.</p>
+<p><strong>Key insight.</strong> A draw can observe changes from commands that came after its request. A <code>runOnce</code> callback can finish before an earlier draw request actually draws.</p>
+<p>The table is an <code>unordered_map</code> at <code>../rive-runtime/include/rive/command_server.hpp:353</code>. Its traversal order across keys is unspecified. Use one callback for ordered layers such as field, players and score. Use separate keys for independent destinations. Five callbacks sharing a key can collapse to one invocation. All five still cost producer time and queue storage until the server consumes them.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:5093–5105</code></p>
+<pre><code class="language-cpp">  for (const auto&amp; drawPair : m_uniqueDraws)
+  {
+    drawPair.second(drawPair.first, this);
+  }
+
+#ifdef WITH_RIVE_SCRIPTING_WASM
+  collectScriptHeaps(!m_uniqueDraws.empty());
+#endif
+  m_uniqueDraws.clear();
+
+  checkPropertySubscriptions();
+
+  return !m_wasDisconnectReceived;
+</code></pre>
+<p>In a WebAssembly scripting build, <code>collectScriptHeaps</code> runs its collection path after a batch with draws or on the sixteenth consecutive non-drawing batch. Its counter resets on collection. Empty polls exit before this step. Lines 5110–5137 remove files held only by the collection list and call <code>frameBoundary</code> for retained ones. Sixteen batches do not imply sixteen screen refreshes.</p>
+<h2>Advance a match and hear about changes</h2>
+<p>A state machine is the live controller that reacts to inputs and elapsed time. For a football host, send the action, advance the machine and request the latest picture under the field's draw key. A callback that draws needs a valid artboard and a rendering destination supplied by the host. The key alone creates neither.</p>
+<p>Source <code>../rive-runtime/src/command_queue.cpp:952–962</code></p>
+<pre><code class="language-cpp">void CommandQueue::advanceStateMachine(
+    StateMachineHandle stateMachineHandle,
+    float timeToAdvance,
+    uint64_t requestId)
+{
+  AutoLockAndNotify lock(m_commandMutex, m_commandConditionVariable);
+  m_commandStream &lt;&lt; Command::advanceStateMachine;
+  m_commandStream &lt;&lt; stateMachineHandle;
+  m_commandStream &lt;&lt; requestId;
+  m_commandStream &lt;&lt; timeToAdvance;
+}
+</code></pre>
+<p>At <code>../rive-runtime/src/command_server.cpp:2755–2791</code> the server releases the command mutex, finds a reference-counted wrapper and takes its per-machine mutex. Keeping that lock separate lets the client continue recording work. The critical operation is small enough to inspect directly.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:2767–2778</code></p>
+<pre><code class="language-cpp">          std::unique_lock&lt;std::mutex&gt; advanceLock(wrapper-&gt;m_mutex);
+          const bool settled = !wrapper-&gt;instance-&gt;advanceAndApply(
+              timeToAdvance);
+          reportPointerLock(handle, *wrapper);
+          if (settled)
+          {
+            advanceLock.unlock();
+            std::unique_lock&lt;std::mutex&gt; messageLock(
+                m_commandQueue-&gt;m_messageMutex);
+            messageStream &lt;&lt; CommandQueue::Message::stateMachineSettled;
+            messageStream &lt;&lt; handle;
+            messageStream &lt;&lt; requestId;
+</code></pre>
+<p>In C++ <code>!</code> reverses a Boolean value. Here the server treats a false return from <code>advanceAndApply</code> as settled. Only that branch sends this settled notification. A missing handle receives a state machine error. Waiting for a settled message after every advance would stall a host while the scene remains animated.</p>
+<p>The same wrapper protects synchronized input. For example, <code>pointerDownSynchronized</code> at lines 561–591 retains the wrapper while looking up the machine, then releases the access lock. The pointer position is converted with the inverse view transform at lines 791–798. Under the machine lock the code sets device scale, sends the press and advances by zero after a hit. That zero-time step can process a state change before a following release without adding motion time. <a href="08-input.html">Input handling</a> covers the meaning of the pointer coordinates.</p>
+<h3>Subscribe to a score without losing event counts</h3>
+<p>A subscription asks the server to check a named property after a batch. The branch at <code>../rive-runtime/src/command_server.cpp:2121–2195</code> records a request identifier, type, property name and root view model handle. It checks the root and property. Some types, including <code>viewModel</code> and <code>integer</code>, are excluded here. Use the actual property type when subscribing. Removing a subscription matches root, name and type, independent of request identifier.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:936–943</code></p>
+<pre><code class="language-cpp">    if (auto viewModel = getViewModelInstance(handle))
+    {
+      if (auto property = viewModel-&gt;property(data.metaData.name))
+      {
+        if (property-&gt;hasChanged())
+        {
+          property-&gt;clearChanges();
+          switch (data.metaData.type)
+</code></pre>
+<p>The scan reads changed properties and clears their change marks. The message carries the handle, type, name and request identifier. A number can carry its value. Triggers, lists and the listed asset types receive a change indication without a scalar payload. See lines 1004–1038.</p>
+<p>If the score goes from zero to one to two in a single batch, a listener can see the final two without seeing one. Use property notifications to learn current state. If you must celebrate every goal independently, preserve individual events with their own sequence numbers. Register one subscription and distribute its result to interested widgets. A scan that clears a shared flag is a poor basis for assuming every duplicate registration gets a separate update.</p>
+<h2>Deliver replies without holding the tray closed</h2>
+<p><code>hasMessages</code> checks whether the outgoing tray is empty at one instant. Another message can arrive just after the answer. <code>processMessages</code> appends a separate <code>messageLoopBreak</code> at <code>../rive-runtime/src/command_queue.cpp:1545–1571</code>. This gives replies their own boundary. The dispatcher releases the message mutex before invoking a runtime listener.</p>
+<p>Source <code>../rive-runtime/src/command_queue.cpp:1574–1584</code></p>
+<pre><code class="language-cpp">        uint32_t tag;
+        std::vector&lt;uint8_t&gt; payload;
+        m_messageStream &gt;&gt; tag;
+        m_messageByteVectors &gt;&gt; payload;
+        lock.unlock();
+        if (m_globalRuntimeMessageListener)
+        {
+          m_globalRuntimeMessageListener-&gt;onRuntimeMessage(
+              tag,
+              std::move(payload));
+        }
+</code></pre>
+<p>A runtime message combines a 32-bit tag and a vector of bytes. The server treats their meaning as the host's business. Prefer the standard commands for shared operations. Use the custom channel for host-specific information. The following test makes a drawing callback post a payload and checks exactly when the client receives it.</p>
+<p>Source <code>../rive-runtime/tests/unit_tests/runtime/command_queue_test.cpp:932–942</code></p>
+<pre><code class="language-cpp">  commandQueue-&gt;draw(drawKey, [](DrawKey, CommandServer* server) {
+    server-&gt;postRuntimeMessage(7, {1, 2, 3});
+  });
+  server.processCommands();
+  CHECK(listener.m_receivedMessages.empty());
+  commandQueue-&gt;processMessages();
+
+  REQUIRE(listener.m_receivedMessages.size() == 1);
+  CHECK(listener.m_receivedMessages[0].tag == 7);
+  std::vector&lt;uint8_t&gt; expectedPayload = {1, 2, 3};
+  CHECK(listener.m_receivedMessages[0].payload == expectedPayload);
+</code></pre>
+<p>The host can now distinguish four completion points.</p>
+<table><tr><th>Operation</th><th>Runs where</th><th>Useful completion evidence</th></tr><tr><td><code>runOnce</code></td><td>Server during command processing</td><td>The function reached its position in the command stream</td></tr><tr><td><code>draw</code></td><td>Server after the normal command loop</td><td>The surviving callback ran</td></tr><tr><td>Listener</td><td>Thread calling <code>processMessages</code></td><td>The client received a queued result</td></tr><tr><td>Graphics completion</td><td>Device and backend completion mechanism</td><td>Submitted device work reached a known completion point</td></tr></table>
+<p>The last row needs its own evidence. A runtime message posted while encoding drawing commands cannot tell you that the display showed the ball.</p>
+<h3>Keep callbacks alive for the correct interval</h3>
+<p>Per-handle listeners inherit <code>ListenerBase</code> at <code>../rive-runtime/include/rive/command_queue.hpp:88–121</code>. Copying is disabled. Moving unregisters the old address and registers the new address. Destruction unregisters the listener. The listener holds a counted reference to its queue. The maps contain listener pointers. Arrange lifetime changes on the dispatching thread so a callback cannot race with destruction.</p>
+<p>The global runtime message listener is non-owning. Lines 1495–1510 require serializing registration with <code>processMessages</code>. The listener selected at delivery receives the bytes. With no listener they are discarded. Clearing it before dispatch can intentionally drop pending notifications. Wait for an active callback to finish before destroying its target.</p>
+<p>A queued lambda can capture values or references. A reference to a local score variable becomes invalid if its function returns before the callback runs. Capture a stable identifier or an object whose lifetime you control. A callback retaining the same queue that still holds it can also prolong the queue's lifetime. Give shutdown a way to drain or release outstanding work.</p>
+<h2>Recognize a blocking request</h2>
+<p>Sometimes a host needs an immediate yes or no. A promise is a place for one future answer. The client arranges for the server to fill it and waits on the associated future.</p>
+<p>Source <code>../rive-runtime/src/command_queue.cpp:2834–2842</code></p>
+<pre><code class="language-cpp">bool CommandQueue::focusNextSynchronized(StateMachineHandle handle)
+{
+  auto result = std::make_shared&lt;std::promise&lt;bool&gt;&gt;();
+  auto future = result-&gt;get_future();
+  runOnce([handle, result](CommandServer* server) {
+    result-&gt;set_value(server-&gt;focusNextSynchronized(handle));
+  });
+  return future.get();
+}
+</code></pre>
+<p>With a running server on another thread, the callback can set the answer. On the server thread itself, waiting prevents the very callback that would answer from running. After disconnect there may be no consumer. The warning at <code>../rive-runtime/include/rive/command_queue.hpp:81–84</code> is explicit about indefinite waits.</p>
+<p>Another failure is holding an application lock while waiting for a reply from a callback that needs the same lock. Release it before waiting or arrange asynchronous delivery. Keeping callbacks short helps even when no lock cycle exists. Long callbacks delay all following work in that service loop.</p>
+<p>The test helper at <code>../rive-runtime/tests/unit_tests/runtime/command_queue_test.cpp:131–144</code> uses <code>runOnce</code> to signal a waiting client. In the draw-loop test at lines 614–618 the caller checks the actual frame counters repeatedly. The helper alone proves the server reached a command. It cannot guarantee execution of the later draw phase.</p>
+<h2>Delete in dependency order and stop safely</h2>
+<p>File deletion removes registered assets and erases the file handle if present. Existing bindable artboards retain the file independently. The file-deleted message follows even if lookup found no entry. See <code>../rive-runtime/src/command_server.cpp:1190–1212</code>. A deletion acknowledgment therefore cannot prove that the last byte of the file was freed.</p>
+<p><code>cleanupArtboard</code> at <code>../rive-runtime/include/rive/command_server.hpp:238–267</code> visits dependent state machine handles first. The message for each dependent machine is conditional on successful erasure.</p>
+<p>Source <code>../rive-runtime/include/rive/command_server.hpp:246–256</code></p>
+<pre><code class="language-cpp">        auto&amp; stateMachineVector = dependencyItr-&gt;second;
+        for (auto stateMachine : stateMachineVector)
+        {
+          if (m_stateMachines.erase(stateMachine) &gt; 0)
+          {
+            std::unique_lock&lt;std::mutex&gt; lock(m_commandQueue-&gt;m_messageMutex);
+            m_commandQueue-&gt;m_messageStream
+                &lt;&lt; CommandQueue::Message::stateMachineDeleted;
+            m_commandQueue-&gt;m_messageStream &lt;&lt; stateMachine;
+            m_commandQueue-&gt;m_messageStream &lt;&lt; requestId;
+          }
+</code></pre>
+<p>The helper then drops the dependency list and artboard and reports the artboard deletion. A missing artboard bypasses that block. Explicit machine deletion at <code>../rive-runtime/src/command_server.cpp:2796–2817</code> can leave an old handle in the dependency list. The conditional erase above avoids another dependent deletion message.</p>
+<p>A disconnect command takes a shorter path than a normal batch ending.</p>
+<p>Source <code>../rive-runtime/src/command_server.cpp:4951–4956</code></p>
+<pre><code class="language-cpp">      case CommandQueue::Command::disconnect:
+      {
+        lock.unlock();
+        m_wasDisconnectReceived = true;
+        return false;
+      }
+</code></pre>
+<p>That return bypasses the pending draw loop, collection and property checks for this batch. A final draw followed immediately by disconnect is an unreliable way to save a victory picture.</p>
+<p>For a host that needs a final capture, use this shutdown sequence.</p>
+<ol><li>Stop accepting new game input and requests that wait for a synchronous answer.</li><li>Request the final image. Signal completion from the capture path after any required device readback and file write.</li><li>Keep dispatching messages if completion depends on a listener. Avoid blocking the thread that delivers the answer.</li><li>Unsubscribe and issue the needed deletion requests. Await only replies that the relevant branch actually produces.</li><li>Enqueue disconnect. Join a worker you started, or observe false from the manually pumped server. Do not pump that disconnected server again.</li><li>Dispatch any remaining messages you intend to keep while listeners remain valid. Clear the global listener and release the remaining owners.</li></ol>
+<h2>Challenge the scheduler</h2>
+<p>In one nonempty batch, the score begins at zero. Request a field picture A. Add one goal. Run an ordinary callback that records the score. Replace A with picture B under the same key. Add another goal. Request a map picture and cancel only the map key. What does each callback see?</p>
+<p>Predict the answer before running this independent Python model. It represents a single known batch. A real worker can start a batch between any two client requests.</p>
+<pre><code class="language-python">def run(operations):
+    score = 0
+    pending = {}
+    observed = []
+    for op, key in operations:
+        if op == &quot;goal&quot;:
+            score += 1
+        elif op == &quot;inspect&quot;:
+            observed.append((&quot;inspect&quot;, score))
+        elif op == &quot;draw&quot;:
+            surface, picture = key.split(&quot;/&quot;)
+            pending[surface] = picture
+        elif op == &quot;cancel&quot;:
+            pending.pop(key, None)
+        elif op == &quot;disconnect&quot;:
+            return observed
+    return observed + [(pending[key], score) for key in sorted(pending)]
+
+batch = [(&quot;draw&quot;, &quot;field/A&quot;), (&quot;goal&quot;, &quot;&quot;), (&quot;inspect&quot;, &quot;&quot;),
+         (&quot;draw&quot;, &quot;field/B&quot;), (&quot;goal&quot;, &quot;&quot;),
+         (&quot;draw&quot;, &quot;map/C&quot;), (&quot;cancel&quot;, &quot;map&quot;)]
+assert run(batch) == [(&quot;inspect&quot;, 1), (&quot;B&quot;, 2)]
+assert run(batch + [(&quot;disconnect&quot;, &quot;&quot;)]) == [(&quot;inspect&quot;, 1)]
+print(run(batch))
+</code></pre>
+<p><strong>Answer.</strong> The ordinary callback sees one. Only the latest field callback survives and it sees two. The map never draws. Adding a disconnect before the normal end leaves only the ordinary observation. The model sorts keys for repeatable output. Native callbacks across different keys have no such ordering guarantee.</p>
+<p>Compare the model with the actual assertions in <code>../rive-runtime/tests/unit_tests/runtime/command_queue_test.cpp:985–1065</code>. The tests check repeated draws in one poll, a later poll with the same key and cancellation scoped to one key. Lines 848–983 check ordered messages, absent listeners, drawing callbacks and messages posted during processing. Those are source references to the native tests. The Python exercise tests a smaller scheduling model.</p>
+<h2>Keep the three queues distinct</h2>
+<p>The runtime command queue changes scene objects and delivers replies. A <a href="13b-threading.html">deferred renderer</a> can separately record drawing operations and order dependent canvases. A graphics device then consumes submitted rendering commands. Each stage has a different completion point.</p>
+<p>For a missed kick, log the input request identifier, machine advance, draw key and batch, renderer recording and graphics submission. If the input appears twice but only one picture arrives, inspect coalescing first. If the picture was recorded but the old image remains visible, follow replay, submission and presentation. <a href="31-renderer-contracts.html">The renderer contract</a> explains which drawing calls can also legitimately produce no pixels.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>

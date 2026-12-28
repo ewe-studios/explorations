@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which frame owns the ball, the canvas and the upload buffer? -- bicycle-kicks-remake</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="../vendor/mermaid.min.js"></script>
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var m = window.mermaid;
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.textContent = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+<style>table{display:block;overflow-x:auto}td,th{min-width:7rem}td code{overflow-wrap:anywhere}.nav-actions{flex-wrap:wrap}figure{margin:1.5em 0}figcaption{font-size:.9em}p,li{overflow-wrap:anywhere}</style></head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/bicycle-kicks-remake/docs</span>
+    <div class="nav-actions">
+      <a href="12-paths.html" class="nav-breadcrumb">Build triangles from curves without losing the outline</a><a href="13-performance.html" class="nav-breadcrumb">How the renderer fits a frame into memory and keeps paint in order</a><a href="13a-backends.html" class="nav-breadcrumb">Why the same vector frame takes four different routes</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a href="13a-backends.html" class="nav-btn" title="Previous: Why the same vector frame takes four different routes">← prev</a>
+      <a href="14-text.html" class="nav-btn nav-btn-next" title="Next: From a nickname to the curves on a scoreboard">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Which frame owns the ball, the canvas and the upload buffer?</h1>
+<p>Suppose a kick changes the score and the ball vanishes into the net. The simulation can know the new score while the screen still shows the previous frame. A graphics processing unit (GPU) can still be reading a buffer from an earlier submission. A frame number needs a precise meaning before it can explain a delay.</p>
+<p>This chapter follows the optional deferred renderer, the native threaded scene and the GPU resource manager. These facilities can work together. A game that draws a canvas need not use all three. The recording cannot tell us whether the original host started a scene thread.</p>
+<h2>Give the picture three dates</h2>
+<p>Think about a photo of a goal. You can take it at noon, print it a minute later and show it to a friend after lunch. The ball in the photo still belongs to noon. A frame works the same way. Its <strong>simulation time</strong> tells us when the ball reached the net. Its <strong>submission time</strong> tells us when the host sent drawing work to the device. Its <strong>presentation time</strong> tells us when a viewer could see the result.</p>
+<p>A thread is a sequence of instructions that can make progress alongside another such sequence. The host can ask a worker thread to prepare the next picture while the device is busy drawing this one. They need a way to pass on a finished description without changing the description still in use. This is why the chapter tracks ownership as well as time.</p>
+<h2>Recording delays device work</h2>
+<p>A renderer can record operations and replay them later on the same thread. The inline host checks for new work before replay. An idle session leaves the last presented image visible. A recorded session resets its recording after replay. The host presents only when the sink began a frame. A sink supplies the actual rendering operations.</p>
+<p>Source <code>../rive-runtime/renderer/src/deferred_host.cpp:177–190</code></p>
+<pre><code class="language-cpp">  // Nothing recorded, keep showing the last presented frame.
+  if (!m_session-&gt;recordedThisFrame())
+  {
+    return false;
+  }
+
+  m_replayer.replayFrame(*m_session, sink);
+  m_session-&gt;resetFrame();
+
+  if (sink.began())
+  {
+    present();
+  }
+  warnDroppedDraws(m_replayer.droppedDraws());
+</code></pre>
+<p>The snapshot type shows what another thread would need. The two-dimensional stream and the lower-level Ore graphics stream each have command bytes and separate data bytes. The frame retains images and real resources as well as the ranges that describe how to replay them.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/deferred_replayer.hpp:114–127</code></p>
+<pre><code class="language-cpp">// Immutable snapshot of one recorded frame so the producer can record the next
+// frame while this one replays on a render thread.
+struct DeferredFrame
+{
+  std::vector&lt;uint8_t&gt; commands, blobs;       // 2D ordered stream
+  std::vector&lt;uint8_t&gt; oreCommands, oreBlobs; // Ore ordered stream
+  std::vector&lt;rcp&lt;RenderImage&gt;&gt; canvasImages; // unflagged canvas id -&gt; image
+  std::unordered_map&lt;RenderHandle, rcp&lt;gpu::RenderCanvas&gt;&gt; contentCanvases;
+  // Dropped where the frame is destroyed, which is the replay thread.
+  std::vector&lt;RetiredCanvasBacking&gt; retiredCanvasBackings;
+  std::vector&lt;rcp&lt;rive::gpu::GPUResource&gt;&gt; oreReals; // unflagged real id
+  // Assembled scheduler segments; byte ranges index the streams above.
+  std::vector&lt;DeferredSegment&gt; segments;
+  std::vector&lt;DeferredOreSegment&gt; oreSegments;
+</code></pre>
+<p>Why separate command bytes from data? A command can refer to a large vertex payload by position. A scheduler can then move a range of commands into the right execution order without repacking the corresponding vertices. Retaining both arrays prevents the producer's next recording from invalidating those positions.</p>
+<p>A deferred canvas initially needs an identity and dimensions. The replay device can allocate its backing pixels later. Without a bound context or a host that accepts canvases, this call returns null. A build without <code>RIVE_CANVAS</code> also returns null in lines 316–326.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/deferred_session.hpp:309–315</code></p>
+<pre><code class="language-cpp">  rcp&lt;gpu::RenderCanvas&gt; makeContentCanvas(uint32_t width, uint32_t height)
+      override
+  {
+    return m_renderContext != nullptr || m_hostCanvases
+               ? makeUnboundContentCanvas(width, height)
+               : nullptr;
+  }
+</code></pre>
+<p>The caller has to provide an appropriate alternative. A failed canvas request cannot synthesize a three-dimensional soccer field from vectors. In a port, select a supported rendering path before allocating the field pipeline. Preserve a diagnostic that distinguishes an unavailable canvas from a failed shader.</p>
+<h2>Schedule producers before consumers</h2>
+<p>A consumer needs a defined version of its input. The device can enforce a write-before-read dependency without making the host wait for all graphics work to finish. Suppose the script records a field, a thumbnail that samples the field and a screen that samples both. Recording order can differ from execution order. Each Ore segment records its read and write sets so the scheduler can identify these dependencies.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/deferred_session.hpp:116–124</code></p>
+<pre><code class="language-cpp">struct DeferredOreSegment
+{
+  uint32_t begin;
+  uint32_t end;
+  // The 2D stream size when it closed, which ranks it against canvases no
+  // edge orders.
+  uint32_t recordPos;
+  std::vector&lt;uint64_t&gt; reads;
+  std::vector&lt;uint64_t&gt; writes;
+</code></pre>
+<p>The scheduler first discards earlier frames of a canvas when another frame replaces them. Within the retained frame it keeps the live segments. Dropping one arbitrary segment could discard a necessary draw.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/canvas_schedule.hpp:85–95</code></p>
+<pre><code class="language-cpp">    const DeferredSegment&amp; s = segments[i];
+    if (s.target == DeferredSegment::Target::canvas)
+    {
+      auto it = lastFrame.find(s.targetId);
+      if (it != lastFrame.end() &amp;&amp; i &lt; it-&gt;second)
+      {
+        continue;
+      }
+    }
+    live.push_back(s);
+  }
+</code></pre>
+<p>It groups written canvases by identifier. When a reader samples another written canvas, the reader gains a dependency. A self-sample cannot wait for its own finished output.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/canvas_schedule.hpp:166–175</code></p>
+<pre><code class="language-cpp">          sampled[reader].push_back(h &amp; kCanvasHandleMask);
+          int sampledNode = nodeFor(h &amp; kCanvasHandleMask);
+          if (sampledNode == reader &amp;&amp; sampledNode &gt;= 0)
+          {
+            result.hadCycle = true; // self sample: previous frame
+          }
+          else if (sampledNode &gt;= 0)
+          {
+            deps[reader].push_back(sampledNode);
+          }
+</code></pre>
+<p>The scheduler repeatedly picks the earliest recorded ready node. If none is ready, it picks the earliest remaining node and treats unmet dependencies there as reads of the previous frame. See lines 264–313. This breaks a cycle predictably. Scanning remaining candidates repeatedly costs more as the graph grows. For a handful of canvases it also gives a simple way to preserve record order.</p>
+<div class="mermaid">
+flowchart LR
+    F[Field pass this frame] --&gt; M[Miniature pitch canvas]
+    M --&gt; S[Screen image]
+    F --&gt; S
+    P[Previous trail image] --&gt; T[Trail canvas this frame]
+    T --&gt; S
+    T -.-&gt; N[Next trail canvas reads previous image]
+
+</div>
+<p>A separate restriction applies to work tied to the host target. Some sinks cannot open an early Ore frame. A pass recorded after work pinned to the host target can also leave a canvas sampling the previous frame. Check both warnings before diagnosing a simulation lag.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/deferred_replayer.hpp:559–574</code></p>
+<pre><code class="language-cpp">    const bool oreEarly = !oreSegments.empty() &amp;&amp; sink.canOpenOreFrameEarly();
+    CanvasSchedule schedule = scheduleCanvases(
+        commands,
+        live,
+        oreEarly ? oreSegments : kNoOreSegments);
+    if (schedule.hadCycle)
+    {
+      RIVE_WARN_THROTTLED(&quot;rive deferred: canvas sample cycle, the &quot;
+                          &quot;back edge samples the previous frame\n&quot;);
+    }
+    if (schedule.orePinned)
+    {
+      RIVE_WARN_THROTTLED(&quot;rive deferred: a canvas samples ore output &quot;
+                          &quot;recorded after a host target pass, so it &quot;
+                          &quot;samples the previous frame\n&quot;);
+    }
+</code></pre>
+<p>The remaining Ore work runs once inside the first screen frame that opens. Lines 576–588 explain why a second screen must not execute the same simulation-related graphics commands again. A mask composite that fails takes another route. The replayer attempts to clear the result instead of displaying old masked content.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/deferred_replayer.hpp:786–795</code></p>
+<pre><code class="language-cpp">    if (composed)
+    {
+      return;
+    }
+    RIVE_WARN_THROTTLED(&quot;rive deferred: a layer mask could not composite, &quot;
+                        &quot;so its layer draws empty\n&quot;);
+    if (sink.beginCanvasContent(result, 0) != nullptr)
+    {
+      sink.endCanvasContent();
+    }
+</code></pre>
+<p>Read each arrow in the canvas diagram as “the image at the tail supplies pixels to the operation at the head.” The miniature pitch and trail are examples of scheduling in a proposed port. The trail has to read yesterday's picture while making today's picture. In a port, alternate two images. On even frames read A and write B. On odd frames reverse them. Clear the first input to transparent before starting. If both views accidentally refer to the same writable image, a draw can try to sample an attachment while modifying it.</p>
+<h2>Experiment with a dependency cycle</h2>
+<p>Run this Python 3 model in a terminal. It models the ready-node rule for three canvas groups with no host-target constraints. The dictionary insertion order represents the recording order. Predict that Field runs before Map even though Map appears first. Injecting the reverse read should force Map to use the old Field.</p>
+<pre><code class="language-sh">python3 - &lt;&lt;&#x27;PY&#x27;
+def replay(reads):
+    waiting = list(reads)
+    order, previous = [], []
+    while waiting:
+        ready = [n for n in waiting if not (reads[n] &amp; set(waiting))]
+        node = ready[0] if ready else waiting[0]
+        previous.extend((node, src) for src in waiting if src in reads[node])
+        waiting.remove(node)
+        order.append(node)
+    return order, previous
+
+graph = {&quot;Map&quot;: {&quot;Field&quot;}, &quot;Field&quot;: set(), &quot;Flash&quot;: {&quot;Map&quot;}}
+print(replay(graph))
+assert replay(graph) == ([&quot;Field&quot;, &quot;Map&quot;, &quot;Flash&quot;], [])
+graph[&quot;Field&quot;].add(&quot;Map&quot;)
+print(replay(graph))
+assert replay(graph) == ([&quot;Map&quot;, &quot;Field&quot;, &quot;Flash&quot;], [(&quot;Map&quot;, &quot;Field&quot;)])
+PY
+</code></pre>
+<p>With the cycle, Map sees Field from the preceding frame. Field sees the new Map. Flash sees the new Map as well. A frame behind in one texture can coexist with perfectly current input. To see the difference, stamp the simulation tick into both images. Define a clear color for initial history when the port has no preceding image.</p>
+<h2>The host can request time without requesting a picture</h2>
+<p>A scene worker owns the artboards and processes messages. The host supplies the replay device's capabilities but clears both readback flags. Reading a GPU buffer would require sending its bytes back through a path that does not provide such a reply.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:679–687</code></p>
+<pre><code class="language-cpp">ore::ReplayCaps SplicedScene::capsOf(DeferredFactory&amp; host)
+{
+  ore::Context* gpu = host.ore();
+  ore::ReplayCaps caps = gpu != nullptr ? ore::ReplayCaps::from(*gpu)
+                                        : ore::ReplayCaps();
+  // A read&#x27;s bytes have no way back across the splice.
+  caps.features.bufferReadback = false;
+  caps.features.textureReadback = false;
+  return caps;
+</code></pre>
+<p>The native threaded implementation is conditional. The header selects a Worker through <code>ProcessScene</code> for the web case instead. The waits and teardown values below apply to the native implementation.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/cmd/threaded_scene.hpp:25–30</code></p>
+<pre><code class="language-cpp">#ifdef RIVE_SPLICED_SCENES
+// A page&#x27;s thread starts no thread a file&#x27;s scripts could begin on at once,
+// and could not end one: there a scene gets a Worker (see ProcessScene).
+#ifndef __EMSCRIPTEN__
+#define RIVE_THREADED_SCENE 1
+#endif
+</code></pre>
+<p>A host call can accumulate elapsed seconds and ask for a step when another image would only add to the queue. This is backpressure. The producer changes what it requests when the consumer cannot take more work.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:1311–1321</code></p>
+<pre><code class="language-cpp">  else if (
+      m_takenHolds &amp;&amp; m_asked &amp;&amp; (m_takenFrame &lt; m_frameTurn || !mayTake()))
+  {
+    // Not drawn since a frame was asked of it, and this host frame can take
+    // no other: one more would only queue, so its time is a step.
+    m_stepDue = true;
+  }
+  else
+  {
+    m_frameDue = true;
+  }
+</code></pre>
+<p>Each posted turn carries a number, a request type, the target description and offscreen capabilities. An answer can deliver state changes without a rendered image. A step can advance time. A frame requests drawing.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:1430–1435</code></p>
+<pre><code class="language-cpp">  Writer tick(m_outbox, Kind::tick);
+  tick.pod(++m_turn);
+  tick.pod(m_frameDue ? Want::frame : m_stepDue ? Want::step : Want::answer);
+  tick.pod(target());
+  tick.pod(offscreenOf(m_host));
+  tick.finish();
+</code></pre>
+<p>The native sender appends bytes under a mutex, a lock that grants exclusive access, then wakes the worker. The worker waits for either a stop request or input. It swaps the shared inbox into a private buffer before processing. Input can accumulate again while the worker advances the game.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:1759–1770</code></p>
+<pre><code class="language-cpp">      std::unique_lock&lt;std::mutex&gt; lock(shared.mutex);
+      shared.wake.wait(lock, [&amp;] {
+        return shared.stop || !shared.inbox.empty();
+      });
+      if (shared.stop)
+      {
+        break;
+      }
+      inbox.swap(shared.inbox);
+      shared.busy = true;
+      shared.began = std::chrono::steady_clock::now();
+    }
+</code></pre>
+<p>For a draw, the scene advances each root and brackets the instance with save and restore. Those boundaries also identify groups when the host inserts the recorded drawings into its own command stream. See lines 507–522 for the animation and state machine alternatives.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:611–625</code></p>
+<pre><code class="language-cpp">  for (auto&amp; [id, root] : m_roots)
+  {
+    ArtboardInstance* artboard = root-&gt;root.artboard.get();
+    advance(*root);
+#ifdef WITH_RIVE_TOOLS
+    artboard-&gt;settleIfImagesRevealed();
+#endif
+    // A top level save to restore run is what tells its draws from the
+    // next instance&#x27;s.
+    m_renderer-&gt;save();
+    m_renderer-&gt;placeUnder(root-&gt;placement);
+    artboard-&gt;drawInternal(m_renderer.get());
+    m_renderer-&gt;restore();
+    groups.push_back(id);
+  }
+</code></pre>
+<p>The answer updates the finished turn even if it contains no new frame. That distinction matters when logging input latency.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:1782–1792</code></p>
+<pre><code class="language-cpp">    SceneFrame finished = body.answer();
+    bool stopped = finished.stopped;
+    {
+      std::lock_guard&lt;std::mutex&gt; lock(shared.mutex);
+      shared.finishedTurn = finished.turn;
+      if (finished.drew)
+      {
+        shared.finishedFrame = finished.turn;
+      }
+      shared.finished.push_back(std::move(finished));
+      shared.busy = false;
+</code></pre>
+
+<div class="mermaid">
+sequenceDiagram
+    participant H as Host
+    participant W as Scene worker
+    participant R as Replay
+    participant G as Device
+    H-&gt;&gt;W: Turn 31 requests frame
+    W-&gt;&gt;W: Advance and record
+    W--&gt;&gt;H: Turn 31 with drawing
+    H-&gt;&gt;R: Insert drawing in host frame
+    R-&gt;&gt;G: Submit work numbered 80
+    H-&gt;&gt;W: Turn 32 requests step
+    W--&gt;&gt;H: Turn 32 with updated state
+    G--&gt;&gt;R: Work through 80 complete
+
+</div>
+<p>The numbers illustrate separate timelines. A completed turn 32 cannot prove that submission 80 finished. Likewise a device completion cannot tell the host which input the worker consumed.</p>
+<h2>How long should the host wait?</h2>
+<p>The host estimates ordinary frame duration from up to five recent timings. It sorts them and picks index <code>count / 2</code>. For an even count this selects the upper middle value. With no samples it returns zero. See <code>renderer/src/threaded_scene.cpp</code> lines 1453–1464.</p>
+<p>Source <code>../rive-runtime/renderer/src/threaded_scene.cpp:1497–1509</code></p>
+<pre><code class="language-cpp">  pump(true);
+  bool waits = usualFrameMicros() &lt;= patience.count();
+  if (m_state == State::ready &amp;&amp; mayTake() &amp;&amp; m_takenFrame &lt; m_frameTurn &amp;&amp;
+      waits)
+  {
+    // Only for what is left of the wait: a lane that has owed this frame
+    // that long already is behind, and is drawn from its last one.
+    auto left = patience - owedFor();
+    if (left.count() &gt; 0)
+    {
+      await(left);
+      pump(true);
+    }
+</code></pre>
+<p>Suppose the samples in milliseconds are 2, 3, 3, 4 and 30. The middle is 3. With patience 5 and elapsed waiting time 4, the eligible host can wait one more millisecond. With elapsed time 6 it waits zero. A single slow frame therefore cannot make every later draw abandon waiting.</p>
+<p>The tradeoff is latency against host responsiveness. A missed window can leave the last drawing on screen. Lines 1511–1526 also detect a lane trailing a held canvas frame. A rate-limited skipped request can help it catch up. The spacing constant is eight at <code>renderer/include/rive/renderer/cmd/threaded_scene.hpp</code> line 454.</p>
+<p>Shutdown has another budget. The destructor requests a stop and waits 20 milliseconds. If needed, it sets a flag checked during script execution and waits another 250 milliseconds. It joins a finished thread or detaches one still inside a call. See lines 1574–1605. Detaching cannot terminate the running call. Keep any data it still uses alive.</p>
+<h2>Release and reuse have different conditions</h2>
+<p><strong>Key insight.</strong> The last application reference can disappear long before the device finishes reading a resource. The host supplies a current number for submitted work and a safe number for completed work. A safe number describes a completed prefix. Reaching frame 80 while 79 remains active cannot justify declaring everything through 80 safe.</p>
+<p>Source <code>../rive-runtime/renderer/include/rive/renderer/render_context.hpp:284–289</code></p>
+<pre><code class="language-cpp">    // Resource lifetime counters. Resources used during the upcoming flush
+    // will belong to &#x27;currentFrameNumber&#x27;. Resources last used on or before
+    // &#x27;safeFrameNumber&#x27; are safe to be released or recycled.
+    uint64_t currentFrameNumber = 0;
+    uint64_t safeFrameNumber = 0;
+  };
+</code></pre>
+<p>The manager checks that both numbers move forward and the safe value never passes the current value. It removes released resources in order until the oldest remaining one belongs to unfinished work.</p>
+<p>Source <code>../rive-runtime/renderer/src/gpu_resource.cpp:35–48</code></p>
+<pre><code class="language-cpp">  assert(nextFrameNumber &gt;= m_currentFrameNumber);
+  assert(safeFrameNumber &gt;= m_safeFrameNumber);
+  assert(safeFrameNumber &lt;= nextFrameNumber);
+
+  m_currentFrameNumber = nextFrameNumber;
+  m_safeFrameNumber = safeFrameNumber;
+  m_didAdvanceFrameNumber = true;
+
+  // Delete all resources whose safe frame number has been reached.
+  while (!m_resourcePurgatory.empty() &amp;&amp;
+         m_resourcePurgatory.front().lastFrameNumber &lt;= m_safeFrameNumber)
+  {
+    assert(m_resourcePurgatory.front().resource-&gt;debugging_refcnt() == 0);
+    m_resourcePurgatory.pop_front();
+</code></pre>
+<p>Even the initial equal values of zero need care. Before the first explicit frame advance, releasing a resource can still put it on the delayed destruction list. Lines 52–78 guard that case. The pool separately hands out the oldest eligible reusable resource.</p>
+<p>Source <code>../rive-runtime/renderer/src/gpu_resource.cpp:86–94</code></p>
+<pre><code class="language-cpp">rcp&lt;GPUResource&gt; GPUResourcePool::acquire()
+{
+  rcp&lt;GPUResource&gt; resource;
+  if (!m_pool.empty() &amp;&amp;
+      m_pool.front().lastFrameNumber &lt;= m_manager-&gt;safeFrameNumber())
+  {
+    // Recycle the oldest buffer in the pool.
+    resource = rcp(m_pool.front().resource.release());
+    m_pool.pop_front();
+</code></pre>
+<p>On a busy frame a pool miss can require a fresh allocation. A port can instead wait, lower its temporary memory demand or skip optional work. Reusing an active buffer to meet a memory target risks corrupting an older submission.</p>
+<h2>Experiment with a late completion</h2>
+<p>This independent Python 3 model tests reuse after the lifetime counters have started. Predict that a slot last used by submission 80 stays unavailable while the safe prefix ends at 79. The injected bug trusts the most recent submission instead.</p>
+<pre><code class="language-sh">python3 - &lt;&lt;&#x27;PY&#x27;
+from collections import deque
+pool = deque([(80, &quot;field&quot;), (81, &quot;stars&quot;)])
+def acquire(completed):
+    if pool and pool[0][0] &lt;= completed:
+        return pool.popleft()[1]
+    return None
+
+assert acquire(79) is None
+assert acquire(80) == &quot;field&quot;
+assert acquire(80) is None
+actual_safe = 80
+incorrect_claim = 81
+last_use = pool[0][0]
+slot = acquire(incorrect_claim)
+assert slot == &quot;stars&quot; and last_use &gt; actual_safe
+print(&quot;unsafe reuse detected&quot;, slot, last_use, actual_safe)
+PY
+</code></pre>
+<p>The last line reports <code>stars 81 80</code>. The counter pair can satisfy all monotonicity checks and still be wrong. For a <code>wgpu</code> port, advance the safe prefix from real submission completion notifications. Keep separate identifiers for simulation tick, worker turn, picture and submission. Record each association when replay submits work. Those four values make a late picture distinguishable from a prematurely reused buffer.</p>
+<p><strong>Next step.</strong> Follow <a href="14-text.html">text layout and glyph ownership</a>, then compare <a href="15-compositing.html">layer masking</a> with the deferred failure branch above.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>
