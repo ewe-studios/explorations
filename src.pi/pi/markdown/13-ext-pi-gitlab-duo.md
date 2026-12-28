@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-gitlab-duo"
 
 # pi-gitlab-duo
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **GitLab Duo provider extension for Pi.**
 
 pi-gitlab-duo provides access to GitLab Duo AI models (Claude and GPT) through GitLab's AI Gateway, enabling Pi to use GitLab-hosted models for coding tasks.

@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-runtime-extensions"
 
 # pi-runtime-extensions
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Load/unload Pi extensions dynamically during a running session.**
 
 pi-runtime-extensions adds three commands for managing extensions without restarting Pi:

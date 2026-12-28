@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-mcp-adapter"
 
 # pi-mcp-adapter
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Use MCP servers with Pi without burning your context window.**
 
 pi-mcp-adapter gives Pi access to MCP (Model Context Protocol) servers while keeping the context cost minimal. Instead of loading hundreds of tool definitions into the context window (10k+ tokens per server), a single proxy tool (~200 tokens) provides on-demand access.

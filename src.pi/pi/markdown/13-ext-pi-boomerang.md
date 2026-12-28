@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-boomerang"
 
 # pi-boomerang
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Token-efficient autonomous task execution with automatic context collapse.**
 
 pi-boomerang lets the agent execute long autonomous tasks without burning context. When the task completes, the entire exchange collapses to a brief summary -- work gets done, tokens get saved.

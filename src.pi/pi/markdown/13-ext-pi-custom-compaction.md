@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-custom-compaction"
 
 # pi-custom-compaction
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Swap the model and template Pi uses for context compaction.**
 
 pi-custom-compaction lets you override Pi's default compaction model with a custom choice. Optionally trigger compaction at a specific token count instead of Pi's default threshold.

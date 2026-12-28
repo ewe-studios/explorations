@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-foreground-chains"
 
 # pi-foreground-chains
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Observable multi-agent workflows with full user visibility.**
 
 pi-foreground-chains orchestrates multi-agent workflows with full user visibility. Each step runs in an observable overlay where the user watches and can intervene.

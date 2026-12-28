@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-interactive-shell"
 
 # pi-interactive-shell
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Run interactive CLIs in an observable TUI overlay.**
 
 pi-interactive-shell lets Pi autonomously run interactive CLIs (editors, REPLs, database shells, long-running processes) in an observable overlay. Pi controls the subprocess while you watch -- take over anytime.

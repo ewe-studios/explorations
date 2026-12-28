@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-prompt-template-model"
 
 # pi-prompt-template-model
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Frontmatter for model, skill, and thinking level in Pi prompt templates.**
 
 Adds `model`, `skill`, and `thinking` frontmatter to Pi prompt templates. Define slash commands that switch to the right model, set a thinking level, inject skill context, and auto-restore your session when done.

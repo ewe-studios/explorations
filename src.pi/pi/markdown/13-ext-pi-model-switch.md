@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-model-switch"
 
 # pi-model-switch
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Let the Pi agent switch models autonomously.**
 
 pi-model-switch gives the agent the ability to list, search, and switch models on its own. You can tell the agent "switch to a cheaper model" or "use Claude for this task" and it handles the model change itself, without you needing to use `/model` or keyboard shortcuts.

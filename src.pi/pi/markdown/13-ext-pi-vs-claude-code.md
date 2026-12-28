@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-vs-claude-code"
 
 # pi-vs-claude-code
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Customized Pi instances showcasing advantages over Claude Code.**
 
 pi-vs-claude-code (also called pi-vs-cc) is a collection of customized Pi coding agent instances that demonstrate what it looks like to hedge against the leader in the agentic coding market, Claude Code.

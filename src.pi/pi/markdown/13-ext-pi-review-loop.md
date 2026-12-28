@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-review-loop"
 
 # pi-review-loop
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Automated code review loop -- review until no issues remain.**
 
 pi-review-loop repeatedly prompts the agent to review its own work until it confirms no issues remain. Each iteration the agent finds bugs, fixes them, and reviews again.

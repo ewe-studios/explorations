@@ -4,28 +4,25 @@
 
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
-| Language | TypeScript | Python | TypeScript |
+| Language | TypeScript, Rust, Swift and C# | Python | TypeScript |
 | Runtime | Node.js (ESM) | Python 3.11+ | Node.js (ESM) |
-| License | Open source | MIT | Apache-2.0 |
-| Author | Mario Zechner | Nous Research | Mastra AI |
-| Packages | 7 npm packages | Single Python package | pnpm monorepo (20+ packages) |
-| Focus | Coding agent (terminal-first) | Multi-platform conversational agent | Framework for building agents |
+| License | MIT | MIT | Apache-2.0 |
+| Author | Earendil and contributors | Nous Research | Mastra AI |
+| Packages | 12 package directories and 3 apps | Single Python package | pnpm monorepo (20+ packages) |
+| Focus | Terminal coding agent and Roam sessions | Multi-platform conversational agent | Framework for building agents |
 
 ## Architecture
 
 ### Pi
 
-Pi is a **7-package monorepo** with clear layering:
+Pi has two execution paths in revision `d5c6ac060b`. Both use pi-ai.
 
-```
-pi-ai (foundation: LLM API)
-  ↓
-pi-agent-core (runtime: agent loop)
-  ↓
-pi-coding-agent (flagship app)  pi-tui (UI)  pi-mom (Slack)  pi-pods (GPU)  pi-web-ui
+```text
+Terminal and SDK → pi-coding-agent → pi-agent-core → pi-ai
+Roam page → Chord server → session worker → pi-durable → pi-ai
 ```
 
-Each package is independently usable. The coding agent is the flagship application.
+The terminal restores branches of JSONL history. Roam can also recover pending task phases, subscriptions to live views and sessions with several agent conversations. See [Pi session internals](../../src.pi/pi/markdown/07-durable-internals.md).
 
 ### Hermes
 
@@ -60,25 +57,13 @@ It's a framework -- you compose the pieces for your use case. No flagship applic
 
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
-| Pattern | Async while-loop | Sync while-loop | Workflow-based stream |
-| File | `agent-loop.ts` | `run_agent.py:run_conversation()` | `loop/loop.ts` |
-| Pause/resume | No | No | Yes (workflow suspension) |
-| Streaming | Native async/await SSE | Sync OpenAI SDK | Workflow stream transform |
-| Tool concurrency | `Promise.all()` (unbounded) | `ThreadPoolExecutor` (max 8) | `toolCallConcurrency` param |
+| Pattern | Agent-core loop or Durable scheduler | Sync while-loop | Workflow-based stream |
+| File | agent-loop.ts or harness/generation.ts | `run_agent.py:run_conversation()` | `loop/loop.ts` |
+| Pause/resume | Durable checkpoints and wake conditions | No | Yes (workflow suspension) |
+| Streaming | Provider events and live views | Sync OpenAI SDK | Workflow stream transform |
+| Tool concurrency | Parallel or sequential batches | `ThreadPoolExecutor` (max 8) | `toolCallConcurrency` param |
 
-**Pi's loop** is a straightforward async loop:
-
-```typescript
-// Pi
-async function agentLoop() {
-  while (true) {
-    const response = await llm.stream(messages);
-    if (response.toolCalls) {
-      await Promise.all(response.toolCalls.map(execute));
-    } else break;
-  }
-}
-```
+Pi's terminal loop preflights tool calls, runs the permitted batch, then supplies results in assistant order. A sequential-only tool makes the whole batch sequential. Durable tracks the generation and its children as stored tasks, with explicit joins and retry decisions.
 
 **Hermes's loop** is sync with async wrappers:
 
@@ -109,14 +94,14 @@ function loop({ models, messageList, tools }) {
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
 | Definition | TypeScript functions | Python functions | `createTool()` with schemas |
-| Schema | TypeBox | Custom JSON schema | Zod / JSON Schema / AI SDK |
+| Schema | pi-schema | Custom JSON schema | Zod / JSON Schema / AI SDK |
 | Validation | Runtime validation | Manual validation | Schema-based validation |
-| Approval | Not built-in | Not built-in | `requireApproval: true` |
-| Suspension | Not built-in | Not built-in | `suspend()` / `resume()` |
-| Background | `Promise.all()` concurrent | `ThreadPoolExecutor` parallel | Pubsub-based distributed |
+| Approval | Durable gates | Not built-in | `requireApproval: true` |
+| Suspension | Durable tool parks | Not built-in | `suspend()` / `resume()` |
+| Background | Durable background tasks | `ThreadPoolExecutor` parallel | Pubsub-based distributed |
 | Provider tools | Via AI package | Via adapter | Via router passthrough |
 
-**Mastra's suspension** is unique:
+Mastra exposes suspension through the tool context.
 
 ```typescript
 const approvalTool = createTool({
@@ -136,12 +121,12 @@ const approvalTool = createTool({
 
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
-| Approach | AI package provider map | Per-provider adapter class | Model router with gateways |
-| Providers | 20+ | 30+ | 200+ |
-| Resolution | `getProvider(providerId)` | `get_adapter(model_name)` | `findGatewayForModel("openai/gpt-5")` |
+| Approach | pi-ai provider collections | Per-provider adapter class | Model router with gateways |
+| Providers | Catalog and custom providers | 30+ | 200+ |
+| Resolution | models.getModel(provider, id) | `get_adapter(model_name)` | `findGatewayForModel("openai/gpt-5")` |
 | Fallbacks | Model switching in AI package | Credential pool rotation | Agent-level fallback chain |
-| Offline mode | No | No | Yes (`MASTRA_OFFLINE=true`) |
-| Gateway plugins | No | No | Yes (Mastra, Netlify, models.dev) |
+| Offline mode | Depends on model endpoint | No | Yes (`MASTRA_OFFLINE=true`) |
+| Gateway plugins | Custom providers and Radius | No | Yes (Mastra, Netlify, models.dev) |
 
 **Mastra's gateway architecture** is the most flexible:
 
@@ -156,17 +141,17 @@ const approvalTool = createTool({
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
 | Model | Message history + compaction | Multi-provider (Honcho, Mem0) | Thread-based + semantic recall |
-| Working memory | N/A | MemoryManager.get_context() | Template-based, LLM-updated |
+| Working memory | Durable documents | MemoryManager.get_context() | Template-based, LLM-updated |
 | Semantic search | N/A | Provider-dependent | Built-in vector integration |
 | Compaction | Token-budget model | 4-phase compression | Token limiting via processors |
-| Storage | JSONL files | SQLite/JSON/Provider | Storage ABC (pluggable) |
+| Storage | CLI JSONL or Durable adapters | SQLite/JSON/Provider | Storage ABC (pluggable) |
 | Processor integration | N/A | N/A | Memory as input processor |
 
 ## Processing Pipeline
 
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
-| Concept | Extensions/skills | Plugins | Processor pipeline |
+| Concept | CLI extensions and skills, Roam plugin facets | Plugins | Processor pipeline |
 | Pre-LLM | Prompt templates | Prompt builder | Input processors |
 | Post-LLM | Response parsing | Tool result handling | Output processors |
 | Error recovery | Retry in loop | Error classifier + retry | Error processors |
@@ -185,25 +170,25 @@ Error: Prefill Handler → Fallback Handler → Retry/Fail
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
 | Model | Concurrent execution | Parallel execution | Distributed execution |
-| Mechanism | `Promise.all()` | `ThreadPoolExecutor` | Pubsub + worker processes |
-| Task tracking | N/A | N/A | BackgroundTaskManager |
-| Status checking | N/A | N/A | Built-in `check_background_task` tool |
-| Cancellation | N/A | N/A | AbortController + timeout |
+| Mechanism | Durable scheduler in Roam workers | `ThreadPoolExecutor` | Pubsub + worker processes |
+| Task tracking | Persisted task graph | N/A | BackgroundTaskManager |
+| Status checking | Task graph and conversation views | N/A | Built-in `check_background_task` tool |
+| Cancellation | Explicit abort or subagent Stop | N/A | AbortController + timeout |
 
 ## Sub-Agent Delegation
 
 | Aspect | Pi | Hermes | Mastra |
 |--------|-----|--------|--------|
-| Support | Not native | Sub-agent patterns | First-class with hooks |
-| Message filtering | N/A | Manual | `onMessageFilter` hook |
+| Support | Roam subagents plugin, optional CLI extensions | Sub-agent patterns | First-class with hooks |
+| Message filtering | Conversation and sender routing | Manual | `onMessageFilter` hook |
 | Pre-delegation hook | N/A | N/A | `onDelegationStart` |
 | Post-delegation hook | N/A | N/A | `onDelegationComplete` |
-| Cancellation | N/A | N/A | `bail()` function |
+| Cancellation | Explicit abort or subagent Stop | N/A | `bail()` function |
 
 ## Strengths
 
 ### Pi
-- **Simple and focused**: 7 packages, each does one thing well
+- **Recoverable sessions** use stored task checkpoints and conversation views
 - **Terminal-first**: Excellent TUI with differential rendering
 - **Compaction**: Built-in context management with token budgets
 - **Extensions**: Rich extension ecosystem (skills, themes, prompts)
@@ -237,9 +222,9 @@ Error: Prefill Handler → Fallback Handler → Retry/Fail
 | Simple, composable LLM API wrapper | Pi |
 | Agent with semantic memory search | Mastra |
 | Agent that runs on any infrastructure | Hermes |
-| Agent with background async tasks | Mastra |
+| Agent with background async tasks | Pi Durable or Mastra |
 | Agent with context compression | Pi or Hermes |
-| Agent with sub-agent delegation | Mastra |
+| Agent with sub-agent delegation | Pi Roam or Mastra |
 
 ## Shared Concepts
 
@@ -256,5 +241,5 @@ All three frameworks share these fundamental patterns:
 ## Related Documents
 
 - [00-overview.md](./00-overview.md) -- Mastra overview
-- [../pi/markdown/00-overview.md](../pi/markdown/00-overview.md) -- Pi overview
+- [Pi overview](../../src.pi/pi/exploration.md)
 - [../hermes/markdown/00-overview.md](../hermes/markdown/00-overview.md) -- Hermes overview

@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-rewind-hook"
 
 # pi-rewind-hook
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Record and restore exact file state rewind points across sessions.**
 
 pi-rewind-hook records file-state rewind points, allowing restoration during `/tree` navigation and across resumed and forked sessions.

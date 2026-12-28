@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-discord"
 
 # pi-discord
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Discord bot integration for Pi with persistent sessions and tool access.**
 
 pi-discord brings Pi into your Discord server. Mention the bot or use slash commands to run Pi with full tool access, persistent sessions, and optional project extensions.

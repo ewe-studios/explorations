@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-coordination"
 
 # pi-coordination
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Multi-agent coordination with parallel task execution, dependencies, contracts, and review cycles.**
 
 pi-coordination scales the single-task-per-agent pattern into a team. Independent tasks run in parallel; dependent tasks wait for prerequisites. Workers continuously spawn as tasks become available, and new tasks can be discovered mid-run.

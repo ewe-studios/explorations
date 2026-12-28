@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-skills"
 
 # pi-skills
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Collection of skills for Pi coding agent and compatible tools.**
 
 pi-skills is a curated collection of skills for the Pi coding agent, compatible with Claude Code, Codex CLI, Amp, and Droid.

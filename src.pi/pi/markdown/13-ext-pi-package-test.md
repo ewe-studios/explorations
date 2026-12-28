@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-package-test"
 
 # pi-package-test
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Reference package demonstrating Pi's package system features.**
 
 pi-package-test is not a functional extension -- it's a reference implementation showing what a Pi package can include and how it's structured.

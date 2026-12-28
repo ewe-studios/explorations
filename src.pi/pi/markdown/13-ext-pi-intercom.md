@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-intercom"
 
 # pi-intercom
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Direct 1:1 messaging between Pi sessions on the same machine.**
 
 pi-intercom enables communication between running Pi sessions. Send context, findings, or requests from one session to another -- whether you're driving the conversation or letting agents coordinate autonomously.

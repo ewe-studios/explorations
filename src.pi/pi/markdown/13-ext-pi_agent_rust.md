@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi_agent_rust"
 
 # pi_agent_rust
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **High-performance AI coding agent CLI written in Rust.**
 
 pi_agent_rust is a Rust-based implementation of the Pi coding agent CLI, offering significantly better performance than the TypeScript version. It provides the same core functionality -- running LLM-powered coding agents -- with lower memory footprint and faster startup.

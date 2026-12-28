@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-powerline-footer"
 
 # pi-powerline-footer
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Powerline-style status bar for Pi's editor with working vibes.**
 
 pi-powerline-footer customizes the default Pi editor with a powerline-style status bar, welcome overlay, and AI-generated "vibes" for loading messages. Inspired by Powerlevel10k and oh-my-pi.

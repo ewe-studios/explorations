@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-coding-agent-termux"
 
 # pi-coding-agent-termux
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **DEPRECATED** -- Termux support has been merged upstream.
 
 This extension was a Termux port of the Pi coding agent, enabling mobile development on Android devices via the Termux terminal emulator.

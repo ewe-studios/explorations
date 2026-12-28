@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-skill-palette"
 
 # pi-skill-palette
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Command palette for selecting which skill to inject with your next message.**
 
 Pi Skill Palette gives you explicit control over which skill gets activated. Instead of relying on automatic detection based on task context, you select a skill from a palette and it gets sent alongside your next message.

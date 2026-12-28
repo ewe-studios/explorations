@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-subagents"
 
 # pi-subagents
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Delegate tasks to subagents with chains, parallel execution, TUI clarification, and async support.**
 
 pi-subagents lets the Pi agent delegate tasks to subagents -- child agents that run independently with their own context and tools.

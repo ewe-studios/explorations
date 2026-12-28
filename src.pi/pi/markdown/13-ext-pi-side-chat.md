@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-side-chat"
 
 # pi-side-chat
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Fork the current conversation into a side chat while the main agent keeps working.**
 
 pi-side-chat lets you fork the conversation into a side chat without interrupting the main thread. You're in the middle of a longer task and want to ask something small without derailing progress -- check an API detail, sanity-check an approach, search something, or peek at what the main agent is doing.

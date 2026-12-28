@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-web-access"
 
 # pi-web-access
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Web search, content extraction, and video understanding for Pi.**
 
 pi-web-access gives Pi the ability to search the web, extract content from URLs, and understand videos. Zero config with a supported Chromium-based browser, or bring your own API keys.

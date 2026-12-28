@@ -31,11 +31,16 @@ flowchart TD
 
 ## Reading paths
 
+- [Inside one Roam session](markdown/07-durable-internals.md) follows one question through submissions, promises, task joins, document diffs, forks and recovery. Start here for the detailed execution model.
 - [Terminal agent, providers and sessions](markdown/01-terminal.md) follows a prompt through model selection, tools, rendering and context reconstruction.
 - [Durable state and storage](markdown/02-storage.md) explains what a commit guarantees and what a watcher can see before a flush.
 - [Durable execution and recovery](markdown/03-recovery.md) traces a tool round, interruption, timers, replay, subagents and code mode.
 - [Roam from Send to the transcript](markdown/04-roam.md) follows one request across processes, including reconnect, Stop and archive.
 - [Chord, Roam plugins and native clients](markdown/05-hosts.md) traces access decisions, installation, collaborative editing, deployment and tests.
+- [What executes an app or product](markdown/08-views.md) compares native WebViews, React apps, interactive widget iframes, file previews and separate web services.
+- [Sharing and URL registration](markdown/09-sharing.md) traces Radius registration, invitations and a forwarded development server on port 5173.
+- [Authentication and authorization](markdown/10-access.md) follows sign-in, role inheritance, group precedence, method grants, elevation and revocation.
+- [Runtime details and migration map](markdown/11-runtime.md) covers Chord flow control, generation phases, scheduler decisions, concurrent editing and the fourteen earlier Durable chapters.
 - [Workspace and plugin inventory](markdown/06-inventory.md) links each package, app and shipped Roam plugin to the exact source revision.
 
 ## Which object owns the state?

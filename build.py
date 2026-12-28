@@ -4,7 +4,7 @@
 Usage:
     python3 build.py [PROJECT_DIR]
 
-Where PROJECT_DIR is like 'documentation/pi' or 'documentation/hermes'.
+Where PROJECT_DIR is like 'src.pi' or 'documentation/hermes'.
 Defaults to the directory this script lives in.
 """
 
@@ -390,6 +390,11 @@ class Md2Html:
 
 def build(project_dir: str):
     project_dir = Path(project_dir).resolve()
+    root = Path(__file__).resolve().parent
+    if project_dir in (root / 'pi', root / 'pi_latest', root / 'src.pi', root / 'src.pi/pi'):
+        import runpy
+        runpy.run_path(str(root / 'src.pi/build.py'), run_name='__main__')
+        return
     md_dir = project_dir / 'markdown'
     html_dir = project_dir / 'html'
     if not md_dir.exists():
@@ -448,6 +453,9 @@ def build(project_dir: str):
             body = content[fm.end():]  # Strip frontmatter
 
         html_body = converter.convert(body)
+        # Pi publishes its project overview as index.html and chapters alongside it.
+        html_body = html_body.replace('../../src.pi/pi/exploration.html', '../../src.pi/pi/html/index.html')
+        html_body = html_body.replace('../../src.pi/pi/markdown/', '../../src.pi/pi/html/')
 
         # Navigation: breadcrumbs, index btn, prev btn, next btn
         idx = all_slugs.index(slug)
@@ -491,8 +499,6 @@ def build(project_dir: str):
         links_html += f'<li><a href="{slug}.html">{title}</a></li>\n'
 
     descriptions = {
-        'pi': "Modular AI agent framework. 7 TypeScript packages for LLM APIs, agent runtimes, and applications.",
-        'pi_latest': "Durable multi-process agent harness (durable) built on the chord typed host runtime, plus the codemode code-execution sandbox. Deep dive into durable execution, storage, scheduling, and live reload.",
         'hermes': "Self-improving AI agent. Python framework with 40+ tools, 10+ messaging platforms, and pluggable memory.",
         'autoresearch': "Autonomous AI research system. AI agent experiments with LLM training code overnight, ~100 experiments/night.",
         'open-pencil': "Open-source design editor. Opens .fig/.pen files, 100+ AI tools, MCP server, WebRTC collaboration, headless CLI + Vue SDK.",
@@ -573,7 +579,7 @@ if __name__ == '__main__':
     else:
         # Default: build pi, hermes, open-pencil, and autoresearch from this directory
         base = Path(__file__).resolve().parent
-        for proj in ['pi', 'hermes', 'open-pencil', 'autoresearch', 'paperclip', 'voice-agent-server', 'graphify', 'mastra', 'resonate', 'rust-authz', 'aipack', 'webgl', 'mirage', 'iii-engine', 'agentmemory', 'spec-forge', 'iii-workers', 'iii-cli-tooling', 'iii-skills-validation', 'iii-examples', 'moqdev', 'n0-computer', 'websocket']:
+        for proj in ['src.pi', 'hermes', 'open-pencil', 'autoresearch', 'paperclip', 'voice-agent-server', 'graphify', 'mastra', 'resonate', 'rust-authz', 'aipack', 'webgl', 'mirage', 'iii-engine', 'agentmemory', 'spec-forge', 'iii-workers', 'iii-cli-tooling', 'iii-skills-validation', 'iii-examples', 'moqdev', 'n0-computer', 'websocket']:
             p = base / proj
             if p.exists():
                 build(str(p))

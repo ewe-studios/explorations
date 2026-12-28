@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-annotate"
 
 # pi-annotate
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Visual annotation for AI. Click elements, capture screenshots, fix code.**
 
 Pi Annotate provides a Figma-like annotation experience directly within the Pi coding agent. It combines an element picker (vanilla JS) with the agent's ability to read selectors, box models, accessibility data, and screenshots -- giving the agent everything it needs to fix UI issues.

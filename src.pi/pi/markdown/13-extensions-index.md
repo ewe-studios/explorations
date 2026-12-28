@@ -1,10 +1,6 @@
----
-title: "Pi Extensions -- Index"
----
+# Historical Pi extension catalog
 
-# Pi Extensions
-
-The `pi-extensions/` directory contains community and official extensions for the Pi coding agent. Each extension adds new tools, skills, modes, or integrations.
+These 29 project notes preserve the earlier ecosystem survey. They cover independent repositories and versions outside this Pi snapshot. For the current CLI, see [extensions and tools](01-terminal.md). For the plugins shipped with Roam, see the [source map](06-inventory.md).
 
 ## Extension Catalog
 

@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-computer-use"
 
 # pi-computer-use
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Codex-style computer use for Pi on macOS with AX-first semantic targeting.**
 
 pi-computer-use gives Pi the ability to interact with the computer's GUI -- clicking elements, typing text, and waiting for UI changes. It uses an accessibility-tree-first approach for semantic targeting, falling back to image-based coordination only when semantic coverage is weak.

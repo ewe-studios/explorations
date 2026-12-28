@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-interview-tool"
 
 # pi-interview-tool
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Interactive web form for gathering user responses to clarification questions.**
 
 Interview Tool opens an interactive form to gather user responses to clarification questions. On macOS, uses Glimpse to render in a native WKWebView window; falls back to a browser tab on other platforms.

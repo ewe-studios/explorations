@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-messenger"
 
 # pi-messenger
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Multi-agent chat room -- agents in different terminals can talk to each other.**
 
 pi-messenger lets multiple Pi sessions sharing a folder communicate like they're in a chat room. Join, see who's online and what they're doing. Claim tasks, reserve files, send messages. No daemon, no server -- just files.

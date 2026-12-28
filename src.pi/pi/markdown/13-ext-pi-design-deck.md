@@ -4,6 +4,8 @@ title: "Pi Extensions -- pi-design-deck"
 
 # pi-design-deck
 
+**Historical extension note.** This project is outside the current Pi monorepo. Commands and compatibility reflect the [archived survey](13-extensions-index.md).
+
 **Multi-slide visual decision decks with high-fidelity previews.**
 
 Design Deck presents multi-slide visual decision decks when choices need visual comparison. Each slide shows 2-4 high-fidelity previews -- code diffs, architecture diagrams, UI mockups -- and you pick one per slide. The agent gets back a clean selection map and moves on to implementation.
