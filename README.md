@@ -6,7 +6,7 @@ Codebase documentation and reference docs. Organized by project.
 
 | Project | What It Is | Docs |
 |---------|-----------|------|
-| [Pi](./src.pi/pi/exploration.md) | Terminal agent, Pi Durable and Roam | [Session internals](./src.pi/pi/markdown/07-durable-internals.md), [Views](./src.pi/pi/markdown/08-views.md), [Sharing](./src.pi/pi/markdown/09-sharing.md), [Access](./src.pi/pi/markdown/10-access.md) |
+| [Pi](./src.pi/pi/exploration.md) | Terminal agent, Pi Durable and Roam | [Deployment](./src.pi/pi/markdown/16-deployment.md), [Chord](./src.pi/pi/markdown/12-chord.md), [Session internals](./src.pi/pi/markdown/07-durable-internals.md), [Views](./src.pi/pi/markdown/08-views.md), [Sharing](./src.pi/pi/markdown/09-sharing.md), [Access](./src.pi/pi/markdown/10-access.md) |
 | [Hermes](./hermes/markdown/) | Self-improving AI agent (Python, 40+ tools, 10+ platforms) | [Overview](./hermes/markdown/00-overview.md), [Architecture](./hermes/markdown/01-architecture.md), [Data Flow](./hermes/markdown/11-data-flow.md) |
 | [markdown.engineering](./markdown_engineering/) | Site analysis + build-your-own guide | [Overview](./markdown_engineering/00-overview.md), [Build Guide](./markdown_engineering/build-your-own/00-architecture.md) |
 | [Durable Streams, Electric, and Resonate](./src.durable-streams/index.md) | Stream protocol laws, sync engines, durable promise laws, and TanStack DB | [Index](./src.durable-streams/index.md), [Laws of Durable Streams](./src.durable-streams/src.electric/html/durable-streams/11-laws-entities-and-models.html), [Laws of Durable Promises](./src.durable-streams/src.resonate/html/18-laws-of-durable-promises.html) |

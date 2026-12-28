@@ -13,7 +13,7 @@ npm run build
 (cd packages/env && npm run build:daemon)
 ```
 
-The daemon build uses Cargo. A released daemon directory can instead be selected with `PI_ROAM_PI_ENV_DAEMONS`. The root `npm run build:offline` uses existing model data. For a separate named instance from source, run the following from the Pi root. Treat the resulting owner link as a credential.
+The daemon build uses Cargo. It is optional for [Node-only local operations on non-Windows hosts](markdown/14-env-mcp.md). A released daemon directory can instead be selected with `PI_ROAM_PI_ENV_DAEMONS`. The root `npm run build:offline` uses existing model data. For a separate named instance from source, run the following from the Pi root. Treat the resulting owner link as a credential.
 
 ```bash
 node --conditions=source --disable-warning=ExperimentalWarning apps/roam/src/bin.ts start --pi dev
@@ -44,6 +44,31 @@ Roam has its own runner. It supports real database server tests, scripted-model 
 | Can two readers share a transcript? | Roam sessions `agent-conversation.test.ts` and Durable `conversation-transcript.test.ts` |
 | Who restarts a worker? | Roam sessions `start-pass.test.ts`, `reporter.test.ts` and Roam `test/worker-sleep.test.ts` |
 | Can a harness reload under an open page? | Roam harness `sessions-reload.test.ts` and `runtime.test.ts` |
+
+## Check telemetry across processes
+
+Run this from the Pi checkout using Node with TypeScript support. It exercises the real child process from the propagation tests without a running Roam server, model account or telemetry exporter.
+
+```bash
+node --input-type=module <<'JS'
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { InMemoryTelemetryContext } from "./packages/telemetry/src/index.ts"
+
+const ctx = new InMemoryTelemetryContext()
+const carrier = await ctx.startSpan({ name: "caller" }, span => ctx.inject(span))
+const output = execFileSync(process.execPath, [
+  "packages/telemetry/test/propagation-worker.ts", JSON.stringify(carrier)
+], { encoding: "utf8" })
+const spans = JSON.parse(output)
+assert.equal(spans.length, 1)
+assert.deepEqual(spans[0].parentContext, carrier)
+assert.equal(spans[0].parentId, null)
+assert.notDeepEqual(spans[0].context, carrier)
+JS
+```
+
+A successful run exits silently. The child can identify its remote parent even though its own recorder has no local parent ID. This checks the package’s propagation mechanism. To determine whether a specific Roam request uses it, follow the [instrumentation and Session Info walkthrough](markdown/15-models-telemetry.md).
 
 ## Refresh this guide
 

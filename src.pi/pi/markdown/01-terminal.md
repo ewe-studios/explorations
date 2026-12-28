@@ -1,5 +1,7 @@
 # A terminal prompt from input to history
 
+For a side-by-side comparison with Roam, see [the agent loop and evaluation walkthrough](13-cli-evals.md) and [execution environments](14-env-mcp.md).
+
 Start at `packages/coding-agent/src/cli.ts` and `main.ts`. The CLI resolves arguments, working directory, resources and session selection. The SDK exposes session construction through `core/sdk.ts`. Both paths reach `AgentSession`, which connects application behavior to `packages/agent/src/agent.ts`. An embedding that only needs a loop can work directly with agent-core and supply its own persistence.
 
 ## Choose the interface

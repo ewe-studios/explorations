@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chord in Roam, from a browser tab to a session worker</title>
+  <link rel="stylesheet" href="../../html/styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.textContent = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/pi/docs</span>
+    <div class="nav-actions">
+
+      <a href="index.html" class="nav-btn" title="Pi guide">index</a>
+      <a class="nav-btn" href="04-roam.html">← prev</a>
+      <a class="nav-btn" href="07-durable-internals.html">next →</a>
+      <button class="nav-btn theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Chord in Roam, from a browser tab to a session worker</h1><details><summary>On this page</summary><ul><li><a href="#part-0">Find the owner before following the call</a></li><li><a href="#part-1">Two people looking at one conversation</a></li><li><a href="#part-2">What crosses the link</a></li><li><a href="#part-3">Three ways work survives a disconnect</a></li><li><a href="#part-4">What actually moves into the cloud?</a></li><li><a href="#part-5">Evidence to revisit after an upgrade</a></li></ul></details>
+<p>Open one conversation on a laptop and a phone. The laptop submits a question and closes while a tool is running. Three different things can now happen independently. The phone can still receive updates, the worker can finish the tool, and a backup target can remain behind. Each has a different owner and a different definition of progress.</p>
+<p><strong>Chord</strong> supplies typed objects, live references, calls, storage, jobs and synchronization. <strong>Roam</strong> defines which objects exist, who may reach them and where they live. <strong>Pi Durable</strong> records the conversation and drives recoverable agent work. A Chord subscription keeps a view current. A Durable task can outlive every subscription to that view.</p>
+<p>This chapter follows the shipped Roam wiring. Paths starting with <code>src/</code> or <code>plugins/</code> are relative to <code>apps/roam/</code>. Chord paths start at the Pi repository root.</p>
+<h2 id="part-0">Find the owner before following the call</h2>
+<p><code>src/app.ts</code> defines the host kinds and caller keys. <code>src/server.ts</code> creates the server host, the HTTP listener and the route to session hosts. <code>src/web/page.tsx</code> starts the page. <code>src/worker.ts</code> starts each session host. These hosts can each serve objects and consume other hosts' objects.</p>
+<div class="mermaid">
+flowchart LR
+  Tab[Local browser] --&gt;|WebSocket /chord| Pi[Pi server]
+  Phone[Remote browser] --&gt; Radius[Radius relay]
+  Pi --&gt;|Outbound host connection| Radius
+  Radius -.-&gt;|Admitted page channel| Pi
+  Pi --&gt;|IPC route for session S| W[Node worker S]
+  Pi --&gt; ServerDB[(Server store)]
+  W --&gt; H[Harness and Durable]
+  H --&gt; SessionDB[(Session S store)]
+  H --&gt;|Tool operations| E[Selected environment]
+  E --&gt; L[Local machine]
+  E --&gt; R[SSH or Radius machine]
+
+</div>
+<table><tr><th>What identifies it</th><th>What it selects</th><th>What can change independently</th></tr><tr><td>Person and sign-in</td><td>A caller with a stable person key and a particular sign-in</td><td>A second device can be the same person with another sign-in</td></tr><tr><td>Session ID</td><td>The route to <code>Session({session})</code> and its data directory</td><td>Operating system process and Chord link</td></tr><tr><td>Session ID plus conversation key</td><td>A particular <code>AgentConversation</code> inside that session</td><td>The active tab, followed range and tool activity</td></tr><tr><td>Worker incarnation</td><td>One greeted instance handling the session</td><td>The process can restart under the same session ID</td></tr><tr><td>Origin and hold ID on a link</td><td>A particular path to a live object</td><td>Closing and reopening creates fresh transport state</td></tr><tr><td>Conversation and request ID</td><td>A retriable submission in Durable</td><td>The call that first asked to submit it may already have ended</td></tr></table>
+<p>A second conversation within S can therefore have a different transcript yet use the same worker. Selecting an SSH environment changes where a command operates. It does not allocate a new session host. See <a href="04-roam.html">Roam's session and transcript lifecycle</a> for how the page chooses the address.</p>
+<h2 id="part-1">Two people looking at one conversation</h2>
+<ol><li><strong>Describe the object.</strong> In <code>plugins/sessions/contract.ts</code> the versioned <code>AgentConversation</code> contract takes <code>session</code> and <code>conversation</code>. Its <code>hostAddress</code> uses only <code>session</code>. It declares observable state and operations for history, images, submissions, withdrawal, stopping and configuration. Both ends can check the shape of data crossing the link.</li><li><strong>Hold the reference.</strong> <code>plugins/transcript/conversation-hold.ts</code> uses <code>useHeld</code>. <code>conversation-model.ts</code> watches the view. Holding an object expresses continuing interest, so the page can receive changes between method calls.</li><li><strong>Admit the route.</strong> In <code>src/server.ts</code> follow <code>host.route(Session, ...)</code> through <code>admitRoute</code>. Reading only <code>authorize: () =&gt; true</code> would miss the decision. The server can reach its own workers. Workers cannot use this path to hop into another worker. A person's live session access and worker refusals matter before starting a process. Reaching a route still leaves object and method grants to check.</li><li><strong>Resolve the host.</strong> The runner starts or reuses a worker. <code>plugins/runner/worker-process.ts</code> and <code>src/worker.ts</code> use a Node child and IPC. The worker acquires the session process lock before opening SQLite, creates a host with a worker principal and connects to its server parent.</li><li><strong>Bind the object.</strong> Chord's <code>RelayedHold</code> forwards the hold through the server without constructing a second conversation replica there. At the worker, <code>plugins/sessions/agent-conversation.ts</code> uses a shared <code>Followed</code> object per conversation. It follows the harness registration and <code>open.durable.observeConversation</code>. A replacement harness can become the source of that observation.</li><li><strong>Build each person's view.</strong> Shared observation saves repeated work. Caller-specific grants and sender-specific returned items still matter. The worker can present references for images and let the client request their contents. A first binding is a snapshot of the contracted view. The history reader can page farther back separately.</li></ol>
+<h3>Who is the worker answering?</h3>
+<p><code>packages/chord/src/remote/host-link.ts</code> and <code>provider.ts</code> distinguish <strong>link role</strong> from <strong>trust</strong>. On the child-facing connection the server supplies the peer identity. A tab cannot name another person in a hold. When the server relays a hold to a session, it can convey the arriving caller and incarnation because the worker sees its parent. A call uses the hold's caller. The caller can be updated for subsequent calls.</p>
+<p>In the other direction a worker opening a reference to the server acts as its worker principal. An operation that needs information about a person must carry that information explicitly and the server must decide whether to accept it. Marking a link trusted changes flow control. It never grants the ability to impersonate a person. See <a href="10-access.html">access decisions</a> for the application rules.</p>
+<h2 id="part-2">What crosses the link</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant T as Tab
+    participant S as Server relay
+    participant W as Session provider
+    participant D as Durable
+    T-&gt;&gt;S: hold conversation
+    S-&gt;&gt;W: hold for admitted caller
+    W-&gt;&gt;D: Observe conversation
+    W--&gt;&gt;S: bound with snapshot and grants
+    S--&gt;&gt;T: bound
+    T-&gt;&gt;S: ack applied state
+    S-&gt;&gt;W: ack
+    T-&gt;&gt;S: call submit with request ID
+    S-&gt;&gt;W: call on existing hold
+    W-&gt;&gt;D: Admit submission
+    W--&gt;&gt;S: result or error
+    S--&gt;&gt;T: Answer to this call
+    D--&gt;&gt;W: Observed conversation changes
+    W--&gt;&gt;S: state
+    S--&gt;&gt;T: state
+    T-&gt;&gt;S: release when done
+    S-&gt;&gt;W: release
+
+</div>
+<p>This is one possible order. Changes already pending when a call completes can travel <strong>before</strong> its answer. The submission answer and the model's final answer are different messages. A rejected JavaScript promise after a disconnect leaves open the possibility that the worker committed the submission. Reconciliation uses the original request identity. A fresh request ID can represent a second question.</p>
+<p>Read <code>packages/chord/src/remote/README.md</code> alongside <code>hold.ts</code>, <code>provider.ts</code>, <code>relay.ts</code> and <code>replica.ts</code> in that directory.</p>
+<ul><li><code>bound</code> establishes a snapshot, available members and a subscription together. <code>state</code> advances the replica. <code>loading</code>, <code>failed</code> and <code>gone</code> let the consumer distinguish an unresolved binding, a failure and a lost object. Binding changes must preserve the meaning of a method selected under an earlier grant.</li><li><code>ack</code> tracks applied state per origin. An origin here is a relay-assigned number for a downstream source of work. It has no relation to the browser's URL origin. A slow phone and a fast laptop can use the same worker link without sharing one state window.</li><li><code>WINDOW = 2</code> is the normal allowance of outstanding state messages per origin. Initial bindings and flushing pending state for an answer can exceed it. The provider folds waiting operations per leaf and, past 10,000 operations, substitutes the current value. The relay forwards acknowledgements and leaves folding to the source. A tab can skip intermediate renderings while converging on the current value.</li><li>Calls have a separate concurrency window on untrusted links. Fire-and-forget events can be dropped under pressure. <code>chord.events.dropped</code> exposes this loss. An event is a poor place to put the only record of a completed tool.</li><li>Closing the link releases its holds, aborts affected calls and rejects outstanding waits. Committed storage has its own lifetime. The runner can let an idle worker sleep when holds, calls, jobs and other busy conditions clear.</li></ul>
+<h2 id="part-3">Three ways work survives a disconnect</h2>
+<h3>A server job delivers a request to Durable</h3>
+<p>Look at <code>src/things/request-delivery.ts</code> and <code>plugins/sessions/request-delivery.ts</code> together. The former starts a keyed Chord <code>place-request</code> job via <code>tx.start</code>. The job routes delivery to the appropriate session, with retry handling. The latter admits only the server to that delivery object and waits for the worker harness to be ready. The operation then depends on what is being delivered.</p>
+<table><tr><th>Delivery</th><th>What the worker does</th><th>What a retry can find</th></tr><tr><td><code>raised</code> or <code>card</code></td><td>Submit a write for a <code>pi.things.request</code> entry</td><td>The original submission indexed by conversation and request ID</td></tr><tr><td><code>wake</code></td><td>Signal a task with <code>RequestSettled</code>, request key and outcome</td><td>A delivered or duplicate signal counts as success. An ended task can be gone</td></tr><tr><td>Input requiring a turn</td><td>Submit input with busy and abort policy</td><td>The matching admission, even if its earlier reply was lost</td></tr></table>
+<p>A request card can appear as transcript data. Waking the waiting call can add <strong>zero</strong> transcript entries. The next model turn depends on how the resumed work consumes the answer. These distinctions explain why counting visible messages does not reveal the number of tasks, promises or attempts. <a href="07-durable-internals.html">Durable internals</a> traces the model and tool side.</p>
+<h3>A server index survives worker replacement</h3>
+<p><code>src/files.ts</code> opens private Node SQLite stores. The server uses <code>&lt;data&gt;/server/store.sqlite</code>. Worker S uses <code>&lt;data&gt;/workers/&lt;S&gt;/store.sqlite</code>. In <code>plugins/harness/runtime.ts</code>, <code>StoreStorage.open</code> adapts the worker's Chord store to Durable before <code>Harness.open</code>. Chord's table definitions, schema evolution and indexed live reads live under <code>packages/chord/src/store/</code>. See <code>table-evolve.ts</code>, <code>read-index.ts</code>, <code>window.ts</code> and <code>cache-commit.ts</code> for how committed changes feed selected reads.</p>
+<p>The server can list sessions without keeping every worker open. Its summary and a worker's conversation occupy different databases. To understand how the summary stays useful, follow <code>ctx.incarnation</code> from <code>plugins/sessions/own-agent.ts</code> into <code>fence</code> in <code>plugins/sessions/store.ts</code>. Assume the stored report is from W1 at sequence 5.</p>
+<table><tr><th>Incoming report</th><th>Decision</th><th>Reason</th></tr><tr><td>W1 changes 6</td><td>Apply</td><td>Next contiguous change</td></tr><tr><td>W1 changes 6 again</td><td>Behind</td><td>Already represented</td></tr><tr><td>W1 changes 8</td><td>Ask for whole report</td><td>Missing 7</td></tr><tr><td>Newly current W2 changes 1</td><td>Ask for whole report</td><td>New producer needs a baseline</td></tr><tr><td>W2 whole 1</td><td>Apply</td><td>Establish W2's baseline</td></tr><tr><td>Late W1 whole 9</td><td>Stale</td><td>W1 is no longer current</td></tr></table>
+<p>A whole report here is a replacement <strong>summary</strong>, separate from the transcript, the store commit sequence and Chord's state acknowledgements. <code>src/current-workers.ts</code> ignores late closes from displaced workers. <code>src/route-recovery.ts</code> holds a restart intent across an unsettled handshake, discards it on a live start and recovers once if that start fails.</p>
+<h3>A backup can lag behind a perfectly current tab</h3>
+<p><code>plugins/backup/</code> is always loaded to manage store outboxes. In this revision the Settings switch is read-only while off and says backups are coming soon. Existing enabled configurations still run, and configuration files can enable <code>pi.backup.backup</code> with a target. A remote connection alone provides no assurance of backup.</p>
+<ol><li>The server store has a target name <code>server-&lt;device id&gt;</code>. Each session uploads its own store while its worker runs. <code>catch-up.ts</code> starts lagging workers two at a time. A new target needs a full first copy.</li><li><code>store-uploads.ts</code> and <code>uploader.ts</code> maintain progress per target. <code>packages/chord/src/sync/client.ts</code> compares the remembered and remote heads, uploads batches from the store outbox and can fall back to a snapshot when history is missing. It checks evidence of a previously accepted upload when an acknowledgement was lost. A divergent head can require reconciliation.</li><li><code>chunked-remote.ts</code> sends worker data to the server in chunks of up to 1 MiB. The server can identify the session by its worker principal. <code>folder.ts</code> uses the selected machine's filesystem. <code>radius-remote.ts</code> uses authenticated HTTP to the selected Radius organization.</li><li><code>pause.ts</code> can drop queued commits after 30 days paused, requiring another full copy. A retrying offline target follows a different policy. <code>restore.ts</code> and <code>carry-over.ts</code> reconstruct a new Pi and preserve specified setup from its first start. The vault key is excluded. Recovering saved logins needs the recovery key.</li></ol>
+<p>Backup covers Pi's stores. A separate repository or running service on a tool machine needs its own recovery plan.</p>
+<h2 id="part-4">What actually moves into the cloud?</h2>
+<table><tr><th>Choice</th><th>Where the work happens</th><th>Source to inspect</th></tr><tr><td>Open Roam directly</td><td>Browser renders the page. Node serves it and runs session workers on the Pi host</td><td><code>src/server.ts</code>, <code>src/web/page.tsx</code>, <code>src/worker.ts</code></td></tr><tr><td>Reach that Pi through Radius</td><td>The Pi opens an outbound WebSocket. Radius routes admitted HTTP and socket channels back to it. The same Pi serves the session</td><td><code>plugins/radius/remote-link.ts</code>, <code>remote-http.ts</code>, <code>remote-socket.ts</code></td></tr><tr><td>Select a Radius machine</td><td>The server handles relay credentials and the worker gets a scoped connection to the environment. Commands run on the selected machine</td><td><code>plugins/radius/relay.ts</code>, <code>relayed.ts</code>, <code>packages/env/</code></td></tr><tr><td>Choose a hosted model</td><td>The provider performs inference. Session orchestration remains at the worker</td><td><code>plugins/radius/gateway-models.ts</code>, <code>radius-provider.ts</code></td></tr><tr><td>Choose Radius backup</td><td>Remote storage receives synchronized data. Opening a tab still goes to the live Pi</td><td><code>plugins/backup/radius-remote.ts</code></td></tr></table>
+<p><code>packages/chord/src/sqlite/cloudflare.ts</code> supports Cloudflare Durable Object SQLite in the reusable package. The Roam bootstrap here opens Node SQLite and forks workers. This checkout does not establish a deployment of Roam's sessions to Cloudflare. For forwarded product URLs, see <a href="08-views.html">the view renderer</a> and <a href="09-sharing.html">sharing and registration</a>. An application's forwarded port, the page's Chord link and the worker's environment connection serve different protocols.</p>
+<h2 id="part-5">Evidence to revisit after an upgrade</h2>
+<p>These are source-level test references. No live Radius account or backup restore was exercised for this review.</p>
+<table><tr><th>Property to check</th><th>Tests</th></tr><tr><td>Admission before routing and behavior across reload</td><td><code>packages/chord/test/host/route-admission.test.ts</code>, <code>reload-cycle.test.ts</code></td></tr><tr><td>Relay identity, holds and calls</td><td><code>packages/chord/test/remote/relay.test.ts</code>, <code>hold.test.ts</code>, <code>calls.test.ts</code></td></tr><tr><td>Shared follow and ordered reports</td><td><code>plugins/sessions/test/agent-conversation.test.ts</code>, <code>store.test.ts</code></td></tr><tr><td>Lost starts, stale closes and sleeping workers</td><td><code>test/route-recovery.test.ts</code>, <code>test/current-workers.test.ts</code>, <code>test/worker-sleep.test.ts</code></td></tr><tr><td>Folder backup and restore, optional Radius integration</td><td><code>plugins/backup/test/e2e.test.ts</code>, <code>radius-e2e.test.ts</code></td></tr></table>
+<p>For the laptop and phone example, first check whether the submission exists in the worker store. Then check the phone's binding and grants, the server's latest worker report and the backup head separately. Each can be current while another is behind.</p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>

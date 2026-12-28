@@ -134,7 +134,7 @@ Return to Mina. As Participant she can ask the session agent to run a command. H
 
 `plugins/auth` supplies credential flows, one in-memory attempt per person and a browser callback at `/x/pi.auth/callback`. A provider, MCP or Radius plugin decides who can adopt a completed attempt. `plugins/secrets` stores encrypted values bound to things. The default file vault holds its key outside the data directory. macOS can use Keychain. Backups exclude vault keys.
 
-Do not infer that every credential remains inside one server process. The provider plugin can supply request authentication to a session worker in memory. The Radius machine relay keeps its owner bearer on the server and brokers channels. Neither is the browser's Pi identity. A working model login cannot repair a missing workspace role.
+Do not infer that every credential remains inside one server process. The provider plugin can supply request authentication to a session worker in memory. The Radius machine relay keeps its owner bearer on the server and brokers channels. Model access follows a different path. The Radius model plugin can return the login token as an API key to the worker. See [provider selection](15-models-telemetry.md) and [deployment boundaries](16-deployment.md). A working model login cannot repair a missing workspace role.
 
 ## Tests to read alongside the rules
 

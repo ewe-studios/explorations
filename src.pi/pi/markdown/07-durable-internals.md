@@ -229,7 +229,7 @@ The feature is called **code mode**, exposed as `codemode`. A model can express 
 | Roam server | Machine running the selected Pi | Admit callers, route links, supervise worker access |
 | Session worker | Separate process on that machine | Run Durable, invoke providers and host tool implementations |
 | Code mode | QuickJS WebAssembly in a worker thread for this host | Run model-written JavaScript with injected capabilities |
-| File or shell operations | Selected local environment or remote daemon via `pi-env` | Perform actual filesystem and command operations |
+| File or shell operations | [Local Node, local daemon, SSH or enrolled Radius machine](14-env-mcp.md) | Perform actual filesystem and command operations |
 | Model inference | Configured provider endpoint | Produce assistant text and tool calls |
 
 A script does not get Node filesystem access just because its worker lives on a machine with a checkout. It can use the APIs exposed to it. A remote working location can move a shell command to a second machine while the orchestration, storage and script remain on the Pi host.

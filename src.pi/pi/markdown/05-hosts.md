@@ -46,7 +46,8 @@ flowchart LR
     Worker --> VM[QuickJS in worker thread]
     VM -->|Injected call| Host[Host tool handler]
     Host --> Doc[Server document object]
-    Host --> Local[Local pi-env daemon]
+    Host --> Local[Local Node or pi-env daemon]
+    Host --> Machine[Enrolled Radius machine]
     Host --> Remote[Remote pi-env daemon over SSH]
     Worker --> Provider[Model service]
 ```
@@ -55,7 +56,7 @@ The model supplies JavaScript. Roam's `src/codemode-worker.ts` loads the separat
 
 A script can discover a namespace with `api(...)`, select tools, branch on structured results, run independent lookups concurrently and return only a small summary. A script that needs Python, a compiler or git can call an offered shell tool. That command runs on the selected machine. JavaScript orchestration stays in the session worker's thread. The model service, the device showing the page and the machine compiling the code can all be different.
 
-`packages/env/src/` implements the client and `packages/env/daemon/` the Rust program speaking a framed protocol over stdin and stdout. Roam also uses the daemon for This device. With SSH, the Durable store and model credentials stay on the Pi while file operations run remotely. Loss of a connection alone cannot prove a remote side effect did not happen. Consult the [recovery table](03-recovery.md) before repeating an operation.
+`packages/env/src/` implements the client and `packages/env/daemon/` the Rust program speaking a framed protocol over stdin and stdout. On This device, non-Windows hosts can use Node alone or delegate listing, search, programs and kept terminals to a daemon. Node alone lacks kept terminals. Windows uses the daemon for commands too. With `PI_ROAM_LOCAL_PI_ENV=1` the daemon handles files as well. See [the local mode table](14-env-mcp.md). With SSH, the Durable store and model credentials stay on the Pi while file operations run remotely. Loss of a connection alone cannot prove a remote side effect did not happen. Consult the [recovery table](03-recovery.md) before repeating an operation.
 
 ## Plugin lifecycle
 

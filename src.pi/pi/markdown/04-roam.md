@@ -64,6 +64,8 @@ A fresh observer normally reads the **latest 50 entries**, built-in documents an
 
 This bound applies to the transcript window. Document sizes, extra history requests and the context assembled for the provider are separate. A short window in a browser says little about how many tokens the next model request will use.
 
+For the difference between the transcript, Session Info and exported spans, see [tracing a turn](15-models-telemetry.md).
+
 ## Stop, disconnect, archive and restart
 
 | Event | Consequence |
@@ -72,7 +74,7 @@ This bound applies to the transcript window. Document sizes, extra history reque
 | Withdraw a queued input | Only its sender may take it back. If the run already took it, withdrawal reports gone |
 | Stop the conversation | Aborts the run. Typed queued messages go to sender-specific returns, available once on any of that person's devices |
 | Worker becomes idle | The local runner normally closes it after five minutes without holds, calls, jobs or busy work |
-| Archive a session | Worker closes Durable, preserving pending work and queued inputs. Restoration can reopen it in a new worker |
+| Archive a session | Worker closes Durable, preserving pending work and queued inputs. Restoration can reopen it in a new worker. The terminals plugin separately removes the session’s terminal records and attempts to stop their programs (see `plugins/terminals/host.ts`) |
 | Server replaces the runner | Start pass uses reported pending rows to restart sessions with work, up to four starts at once |
 
 `plugins/harness/wakeups.ts` owns the live worker's timer. `plugins/sessions/reporter.ts` passes busy, active and deadline information to the server through `OwnAgent`. Incarnation and sequence checks fence stale reports. `start-pass.ts` reads the stored pending index, including background compaction even if the main conversation appears idle. It does not infer pending work from a badge on the home page.

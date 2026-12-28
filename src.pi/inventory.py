@@ -30,10 +30,10 @@ rows = [
     "",
     "## Packages and applications",
     "",
-    "The dependencies column shows direct runtime dependencies on other packages in this checkout. It omits external modules, peer and development dependencies.",
+    "The last two columns reflect direct workspace declarations in dependencies and devDependencies. They omit external modules and peer dependencies. See [the deployment map](16-deployment.md) for indirect use at runtime.",
     "",
-    "| Directory | Files | Responsibility | Internal dependencies |",
-    "| --- | --- | --- | --- |",
+    "| Directory | Files | Responsibility | Runtime | Development |",
+    "| --- | --- | --- | --- | --- |",
 ]
 native = {"apps/roam-mac": "SwiftUI and WebKit desktop host", "apps/roam-windows": "WinUI and WebView2 desktop host"}
 folders = sorted({"/".join(p.split("/")[:2]) for p in files if p.startswith(("apps/", "packages/")) and p.count("/") >= 2})
@@ -43,8 +43,9 @@ for p in folders:
     data = packages.get(p, {})
     purpose = native.get(p) or data.get("description") or "Behavioral evaluations for the coding agent"
     deps = sorted(names[d] for d in data.get("dependencies", {}) if d in names)
+    dev = sorted(names[d] for d in data.get("devDependencies", {}) if d in names)
     count = sum(f.startswith(p + "/") for f in files)
-    rows.append(f"| {link(p, p)} | {count} | {purpose} | {', '.join(deps) or '—'} |")
+    rows.append(f"| {link(p, p)} | {count} | {purpose} | {', '.join(deps) or '—'} | {', '.join(dev) or '—'} |")
 
 plugins = [p for p in files if re.fullmatch(r"apps/roam/plugins/[^/]+/plugin.json", p)]
 rows.extend(["", f"## {len(plugins)} built-in Roam plugins", "",

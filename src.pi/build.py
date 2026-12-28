@@ -32,7 +32,7 @@ def linked(path, pattern):
     return [path.parent / name for name in re.findall(pattern, path.read_text())]
 
 
-pages = [home, guide, *linked(guide, r"\]\((markdown/(?!13-)\d\d-[^)]+\.md)\)"),
+pages = [home, guide, *linked(guide, r"\]\((markdown/(?!13-extensions-index)\d\d-[^)]+\.md)\)"),
          project / "spec.md", archive, *linked(archive, r"\]\((13-ext-[^)]+\.md)\)")]
 assert len(set(pages)) == len(pages)
 assert set(pages) == set(root.rglob("*.md"))

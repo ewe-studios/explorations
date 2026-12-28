@@ -2,6 +2,8 @@
 
 The earlier guide organized the system around Chord, Durable and code mode. That remains a useful way to read the source, provided we separate **replication**, **recoverable execution** and **sandboxed computation**. This chapter covers the implementation details that can get lost in a single end-to-end trace.
 
+For a worked example linking a page to a session worker, see [Chord in Roam](12-chord.md).
+
 ## Chord across a slow or changing link
 
 Read `packages/chord/src/host/`, `src/link/` and `docs/design.md`. A contract describes an object type, version, host placement, parameters and members. Resolving a reference involves choosing an instance and route, checking compatibility and admitting the principal. A live reference holds the object and supplies its state. Calling a method can cross a link even when the TypeScript call looks local.

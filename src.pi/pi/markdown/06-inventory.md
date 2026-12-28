@@ -4,25 +4,25 @@ Generated from Git revision `d5c6ac060b`. Counts include tests, assets and confi
 
 ## Packages and applications
 
-The dependencies column shows direct runtime dependencies on other packages in this checkout. It omits external modules, peer and development dependencies.
+The last two columns reflect direct workspace declarations in dependencies and devDependencies. They omit external modules and peer dependencies. See [the deployment map](16-deployment.md) for indirect use at runtime.
 
-| Directory | Files | Responsibility | Internal dependencies |
-| --- | --- | --- | --- |
-| [apps/roam](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/apps/roam) | 5018 | Pi Roam: one Pi per person (the server, its command `pi-roam`, and the API plugins import) | ai, chord, codemode, durable, env, mcp, schema |
-| [apps/roam-mac](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/apps/roam-mac) | 280 | SwiftUI and WebKit desktop host | — |
-| [apps/roam-windows](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/apps/roam-windows) | 244 | WinUI and WebView2 desktop host | — |
-| [packages/agent](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/agent) | 21 | General-purpose agent with transport abstraction, state management, and attachment support | ai, schema |
-| [packages/ai](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/ai) | 522 | Unified LLM API with automatic model discovery and provider configuration | schema, telemetry |
-| [packages/chord](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/chord) | 1117 | Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, web and terminal clients | schema, telemetry |
-| [packages/codemode](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/codemode) | 39 | Sandboxed JavaScript execution where the only capability is calling injected tools | — |
-| [packages/coding-agent](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/coding-agent) | 909 | Coding agent CLI with read, bash, edit, write tools and session management | agent, ai, codemode, mcp, schema, tui |
-| [packages/durable](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/durable) | 336 | Durable conversation, task, and document runtime for Pi | ai, chord, codemode, schema, telemetry |
-| [packages/env](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/env) | 112 | Remote execution environments for Pi Durable: a small daemon deployed over SSH and its ExecutionEnv client | chord, durable |
-| [packages/evals](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/evals) | 86 | Behavioral evaluations for the coding agent | — |
-| [packages/mcp](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/mcp) | 66 | Standalone Model Context Protocol client for pi and other applications | schema |
-| [packages/schema](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/schema) | 260 | JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures | — |
-| [packages/telemetry](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/telemetry) | 20 | Vendor-neutral telemetry contracts and typed schema utilities for pi | — |
-| [packages/tui](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/tui) | 134 | Terminal User Interface library with differential rendering for efficient text-based applications | — |
+| Directory | Files | Responsibility | Runtime | Development |
+| --- | --- | --- | --- | --- |
+| [apps/roam](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/apps/roam) | 5018 | Pi Roam: one Pi per person (the server, its command `pi-roam`, and the API plugins import) | ai, chord, codemode, durable, env, mcp, schema | telemetry |
+| [apps/roam-mac](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/apps/roam-mac) | 280 | SwiftUI and WebKit desktop host | — | — |
+| [apps/roam-windows](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/apps/roam-windows) | 244 | WinUI and WebView2 desktop host | — | — |
+| [packages/agent](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/agent) | 21 | General-purpose agent with transport abstraction, state management, and attachment support | ai, schema | — |
+| [packages/ai](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/ai) | 522 | Unified LLM API with automatic model discovery and provider configuration | schema, telemetry | — |
+| [packages/chord](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/chord) | 1117 | Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, web and terminal clients | schema, telemetry | — |
+| [packages/codemode](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/codemode) | 39 | Sandboxed JavaScript execution where the only capability is calling injected tools | — | — |
+| [packages/coding-agent](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/coding-agent) | 909 | Coding agent CLI with read, bash, edit, write tools and session management | agent, ai, codemode, mcp, schema, tui | — |
+| [packages/durable](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/durable) | 336 | Durable conversation, task, and document runtime for Pi | ai, chord, codemode, schema, telemetry | — |
+| [packages/env](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/env) | 112 | Remote execution environments for Pi Durable: a small daemon deployed over SSH and its ExecutionEnv client | chord, durable | — |
+| [packages/evals](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/evals) | 86 | Behavioral evaluations for the coding agent | — | ai, coding-agent |
+| [packages/mcp](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/mcp) | 66 | Standalone Model Context Protocol client for pi and other applications | schema | — |
+| [packages/schema](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/schema) | 260 | JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures | — | — |
+| [packages/telemetry](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/telemetry) | 20 | Vendor-neutral telemetry contracts and typed schema utilities for pi | — | — |
+| [packages/tui](https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/tui) | 134 | Terminal User Interface library with differential rendering for efficient text-based applications | — | — |
 
 ## 44 built-in Roam plugins
 
