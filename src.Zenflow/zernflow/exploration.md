@@ -293,6 +293,7 @@ The engine follows the first edge and formats the text. The Zernio application p
 - [8 · Connect live data, an AI model and the messaging API](markdown/26-integrations.md)
 - [9 · Operate the shop and recover from mistakes](markdown/27-operations.md)
 - [10 · Design your own service](markdown/28-playbook.md)
+- [11 · Turn a product into a TikTok video and an ad draft](markdown/29-tiktok-ads.md)
 
 ## Engineering reference
 

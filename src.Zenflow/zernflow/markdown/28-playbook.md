@@ -89,4 +89,4 @@ If you can explain the result of every test, pick a path for further study. [Fol
 
 Previous · [9 · Operate the shop and recover from mistakes](27-operations.md)
 
-Next · [Follow one reply through ZernFlow](00-overview.md)
+Next · [11 · Turn a product into a TikTok video and an ad draft](29-tiktok-ads.md)

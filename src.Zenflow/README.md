@@ -2,6 +2,8 @@
 
 **New to automation?** [Start the hands-on course](zernflow/markdown/18-start.md). Build a three-word help desk, rehearse a comment campaign and learn how to recover a failed send. [Get the first practice flow](zernflow/markdown/20-first-reply.md).
 
+**Planning a TikTok campaign?** [Make a product creative and save an ad draft](zernflow/markdown/29-tiktok-ads.md).
+
 For the engineering walkthrough, start with [one price inquiry](zernflow/markdown/00-overview.md). Follow it from a social account through a rule, a session and an outbound message. The source calls the application **ZernFlow**. It calls the hosted service **Zernio**. Zenflow is the name of this collection.
 
 ```mermaid

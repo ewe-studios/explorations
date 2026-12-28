@@ -17,6 +17,7 @@ ZernFlow runs a conversation as a graph of actions. Zernio provides the connecte
 - [8 · Connect live data, an AI model and the messaging API](26-integrations.md)
 - [9 · Operate the shop and recover from mistakes](27-operations.md)
 - [10 · Design your own service](28-playbook.md)
+- [11 · Turn a product into a TikTok video and an ad draft](29-tiktok-ads.md)
 
 ## Engineering reference
 

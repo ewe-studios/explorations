@@ -62,6 +62,7 @@ A **node** is one box on the drawing board. An **edge** is the line leading to t
 | [8 · Bring in other systems](26-integrations.md) | A lookup design, an AI exercise and a map of the API clients |
 | [9 · Run the service](27-operations.md) | A scorecard, diagnosis drills, rollback and a launch rehearsal |
 | [10 · Adapt the workshop](28-playbook.md) | Four worked business designs and an independent build challenge |
+| [11 · TikTok product ads](29-tiktok-ads.md) | A product video brief, creator inbox handoff, paid ad draft and optional chat flow |
 
 If someone has already set up a practice workspace, go straight to [lesson 2](20-first-reply.md). Without an account you can still read the message examples and predict the answers. Developers with the checkout can run the [offline exercises](20-first-reply.md).
 

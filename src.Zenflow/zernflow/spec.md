@@ -42,6 +42,8 @@ markdown/25-branches.md  →  html/25-branches.html
 markdown/26-integrations.md  →  html/26-integrations.html
 markdown/27-operations.md  →  html/27-operations.html
 markdown/28-playbook.md  →  html/28-playbook.html
+markdown/29-tiktok-ads.md  →  html/29-tiktok-ads.html
+examples/creative-worksheet.html
 examples/price.json
 examples/hours.json
 examples/help.json
