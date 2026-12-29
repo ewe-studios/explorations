@@ -8,6 +8,12 @@ Follow five receipts through four working example cubes. Run the retail reports 
 
 In the HTML edition, open lesson one to change the rows behind a chart and inspect its API request. Start without a Cloudflare account. Continue through event collection, conversion, retention, dashboard integration and production operations. Each repository below has its own index.
 
+## Rebuild the system in Rust on Cloudflare
+
+[Start with the Rust Worker](rust-revision.md) · [Semantic compiler](markdown/23-rust-model.md) · [Cloudflare integration](markdown/24-rust-cloud.md) · [Performance and migration](markdown/25-rust-performance.md)
+
+Compile the example and check the five storefront report shapes with `python3 check_rust_guide.py`. Add `--worker` to exercise the bundled Worker with local D1. The remaining capabilities have a porting guide and acceptance tests to run before replacing the original services.
+
 ## What to check before deployment
 
 - [Tenant boundaries](markdown/06-api.md) cover the demo header, shared token, raw statements, saved charts and tool access.
@@ -101,7 +107,7 @@ The table counts manifest pages, tracked paths, declaration matches and excerpts
 | [databend-meta](databend-meta/markdown/README.md) | 32 | 604 | 6598 | 102 | [0](databend-meta/spec.md) |
 | [databend-udf](databend-udf/markdown/README.md) | 1 | 28 | 250 | 9 | [0](databend-udf/spec.md) |
 | [drizby](drizby/markdown/README.md) | 1 | 203 | 1385 | 9 | [3](drizby/spec.md) |
-| [drizzle-cube](drizzle-cube/markdown/README.md) | 9 | 1443 | 13956 | 66 | [22](drizzle-cube/spec.md) |
+| [drizzle-cube](drizzle-cube/markdown/README.md) | 9 | 1443 | 13956 | 73 | [22](drizzle-cube/spec.md) |
 | [drizzle-cube-express](drizzle-cube-express/markdown/README.md) | 1 | 34 | 32 | 9 | [0](drizzle-cube-express/spec.md) |
 | [drizzle-cube-fastify](drizzle-cube-fastify/markdown/README.md) | 1 | 34 | 31 | 9 | [0](drizzle-cube-fastify/spec.md) |
 | [drizzle-cube-help](drizzle-cube-help/markdown/README.md) | 1 | 1628 | 81 | 9 | [0](drizzle-cube-help/spec.md) |
@@ -117,7 +123,7 @@ The table counts manifest pages, tracked paths, declaration matches and excerpts
 | [git-diff-view](git-diff-view/markdown/README.md) | 22 | 599 | 2986 | 72 | [5](git-diff-view/spec.md) |
 | [hemocube](hemocube/markdown/README.md) | 10 | 103 | 484 | 36 | [0](hemocube/spec.md) |
 | [houston](houston/markdown/README.md) | 3 | 467 | 9130 | 18 | [1](houston/spec.md) |
-| [icelight](icelight/markdown/README.md) | 6 | 174 | 1251 | 131 | [1](icelight/spec.md) |
+| [icelight](icelight/markdown/README.md) | 6 | 174 | 1251 | 141 | [1](icelight/spec.md) |
 | [lastlight](lastlight/markdown/README.md) | 25 | 2246 | 23240 | 81 | [45](lastlight/spec.md) |
 | [launch-kit](launch-kit/markdown/README.md) | 2 | 91 | 413 | 12 | [0](launch-kit/spec.md) |
 | [leo](leo/markdown/README.md) | 1 | 14 | 89 | 9 | [0](leo/spec.md) |

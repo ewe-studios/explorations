@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebuilding CubeBasin in Rust on Cloudflare · src.CubeBasin</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script>
+    (function() {
+      var s = localStorage.getItem('theme');
+      var p = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', s || p);
+    })();
+  </script>
+  <script type="module">
+    (async function() {
+      var blocks = document.querySelectorAll('.mermaid');
+      if (blocks.length === 0) return;
+      var { default: m } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+      function cfg() {
+        var d = document.documentElement;
+        var dark = d.getAttribute('data-theme') === 'dark';
+        var s = getComputedStyle(d);
+        var bg = s.getPropertyValue(dark ? '--bg-strong' : '--bg-strong').trim();
+        var fg = s.getPropertyValue('--fg').trim();
+        var line = s.getPropertyValue('--line-strong').trim();
+        var muted = s.getPropertyValue('--bg-muted').trim();
+        return { startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', flowchart: { curve: 'linear' }, themeVariables: {
+          primaryColor: bg, primaryTextColor: fg, primaryBorderColor: line,
+          lineColor: line, secondaryColor: muted, tertiaryColor: s.getPropertyValue('--bg').trim(),
+          fontFamily: "'JetBrains Mono', monospace" } };
+      }
+      blocks.forEach(function(b) { b.setAttribute('data-src', b.textContent); });
+      async function render() {
+        m.initialize(cfg());
+        blocks.forEach(function(b) { b.removeAttribute('data-processed'); b.innerHTML = b.getAttribute('data-src'); });
+        await m.run({ nodes: blocks });
+      }
+      await render();
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // ── Diagram zoom/pan modal ──────────────────────────────
+      var overlay = null, container = null, svg = null;
+      var scale = 1, panX = 0, panY = 0, dragging = false, startX, startY;
+      function openModal(src) {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'diagram-modal-overlay';
+        overlay.setAttribute('role', 'dialog');
+        container = document.createElement('div');
+        container.className = 'diagram-modal-container';
+        svg = src.cloneNode(true);
+        container.appendChild(svg);
+        var toolbar = document.createElement('div');
+        toolbar.className = 'diagram-modal-toolbar';
+        var btnIn = mkBtn('+', function(e) { e.stopPropagation(); zoom(1.3); });
+        var btnOut = mkBtn('−', function(e) { e.stopPropagation(); zoom(0.7); });
+        var btnReset = mkBtn('fit', function(e) { e.stopPropagation(); resetZoom(); });
+        var btnClose = mkBtn('✕', function(e) { e.stopPropagation(); closeModal(); });
+        toolbar.appendChild(btnIn); toolbar.appendChild(btnOut);
+        toolbar.appendChild(btnReset); toolbar.appendChild(btnClose);
+        container.appendChild(toolbar);
+        var hint = document.createElement('div');
+        hint.className = 'diagram-modal-hint';
+        hint.textContent = 'Scroll to zoom · Drag to pan · Esc to close';
+        document.body.appendChild(overlay);
+        overlay.appendChild(container);
+        document.body.appendChild(hint);
+        scale = 1; panX = 0; panY = 0;
+        container.addEventListener('mousedown', onDragStart);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        overlay.addEventListener('mousedown', onOverlayClick);
+        document.addEventListener('keydown', onKey);
+        setTimeout(function() {
+          var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+          scale = fit; applyTransform();
+        }, 50);
+      }
+      function mkBtn(label, handler) {
+        var b = document.createElement('button');
+        b.className = 'diagram-modal-btn'; b.textContent = label;
+        b.addEventListener('click', handler); return b;
+      }
+      function zoom(f) { scale *= f; applyTransform(); }
+      function resetZoom() {
+        var fit = Math.min(window.innerWidth * 0.9 / svg.clientWidth, window.innerHeight * 0.85 / svg.clientHeight, 1);
+        scale = fit; panX = 0; panY = 0; applyTransform();
+      }
+      function applyTransform() { svg.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')'; }
+      function onWheel(e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87); }
+      function onDragStart(e) {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+        container.classList.add('dragging');
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('mouseup', onDragEnd);
+      }
+      function onDragMove(e) { panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); }
+      function onDragEnd() { dragging = false; container.classList.remove('dragging');
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      function onOverlayClick(e) { if (e.target === overlay) closeModal(); }
+      function onKey(e) { if (e.key === 'Escape') closeModal(); }
+      function closeModal() {
+        if (!overlay) return;
+        overlay.remove(); overlay = null; container = null; svg = null;
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('mouseup', onDragEnd);
+      }
+      setTimeout(function() {
+        document.querySelectorAll('.mermaid').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var rendered = el.querySelector('svg');
+            if (rendered) openModal(rendered);
+          });
+        });
+      }, 500);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">~/src.CubeBasin/docs</span>
+    <div class="nav-actions"><a class="nav-btn" href="index.html">All repositories</a>
+      <a class="nav-breadcrumb" href="17-journeys.html">4. Measure conversion, journeys and retention</a><a class="nav-breadcrumb" href="18-ship.html">5. Put the numbers inside your product</a><a class="nav-breadcrumb" href="19-operate.html">6. Operate the system and prove the answers</a>
+      <a href="index.html" class="nav-btn" title="Back to index">index</a>
+      <a class="nav-btn" href="19-operate.html">← prev</a>
+      <a class="nav-btn nav-btn-next" href="23-rust-model.html">next →</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light theme">theme</button>
+    </div>
+  </nav>
+  <article class="prose">
+<h1>Rebuilding CubeBasin in Rust on Cloudflare</h1>
+<p>Start with the shop owner asking why five paid orders turn into six when grouped by category. The answer depends on one mixed basket. A successful port keeps that answer, the request the browser sent, the permission that limited it to North and the cost of finding it. The programming language is only one part of the change.</p>
+<p>This is a design and an executable documentation example. The sample compiles a narrow set of shop queries and includes a D1 Worker entry point. The remaining chapters describe how to reach a full replacement, how to keep unported behavior working and how to establish whether performance matches. There is no deployed Rust service or measured edge speedup here.</p>
+<ol><li><a href="23-rust-model.html">Preserve the API, cube compiler and analysis modes</a></li><li><a href="24-rust-cloud.html">Wire the Workers, Pipelines, Iceberg, Basin SQL and product integrations</a></li><li><a href="25-rust-performance.html">Test equivalence, measure performance and switch traffic safely</a></li></ol>
+<p><a href="20-store.html">Try the original retail example</a> · <a href="exploration.html">Review the source applications</a> · <a href="index.html">All repositories</a></p>
+<h2>What stays in place</h2>
+<p>Use Rust for the Worker handlers, semantic compiler, query adapters, validation and report jobs. Keep D1 for live facts and layouts, Pipelines for event delivery, the Iceberg table in object storage for analytical history, the catalog for table discovery, Basin SQL for execution and KV for eligible cached results. Leave the React builder and its client protocol in place. A native Rust UI rebuild would be a separate product project. The database engine, storage service and consensus implementation remain managed dependencies.</p>
+<div class="mermaid">
+flowchart LR
+ UI[Existing product UI and tools] --&gt; L[Live Rust Worker]
+ UI --&gt; Q[Historical Rust Worker]
+ L --&gt; D[D1 operational tables]
+ Q --&gt; K[KV cache]
+ Q --&gt; B[Basin SQL]
+ Q --&gt; M[D1 dashboards]
+ P[Trusted producers] --&gt; I[Rust ingest Worker]
+ I --&gt; A[Pipeline adapter]
+ A --&gt; T[Iceberg table]
+ B --&gt; T
+
+</div>
+<p>The original live and historical applications own different models and use different releases. Compile one shared Rust library into separate Worker artifacts. Avoid an extra network trip to a central compiler. Keep the same public origins and route prefixes during rollout. A browser should not have to know which language answered.</p>
+<h2>Proposed Cargo workspace</h2>
+<p>These are proposed crate boundaries. Begin with modules if only one person owns the code. Split them when separate targets or dependencies justify it.</p>
+<table><tr><th>Crate</th><th>Public responsibility</th><th>Dependencies and build target</th></tr><tr><td>cube-wire</td><td>Query envelopes, ordered members, events, results and versioned diagnostics</td><td>serde 1 and serde_json 1 on native and Wasm</td></tr><tr><td>cube-model</td><td>Registry, permissions, member IDs, relationship graph and typed expressions</td><td>cube-wire, no runtime or network</td></tr><tr><td>cube-plan</td><td>Validate, select mode, plan aggregations and produce a result schema</td><td>cube-model and thiserror 2</td></tr><tr><td>cube-sql</td><td>Emit SQLite with values or Basin SQL with typed literals and a page plan</td><td>cube-plan, no Worker types</td></tr><tr><td>cube-events</td><td>Validate batches, project rows, preserve IDs and clock semantics</td><td>cube-wire and an injected clock and ID source</td></tr><tr><td>cube-edge</td><td>D1, KV, service bindings, rate limits, response mapping and outbound fetch</td><td>worker 0.8.7 with d1, Wasm only</td></tr><tr><td>live-worker, query-worker, ingest-worker</td><td>Thin cdylib entry points with distinct bindings and privileges</td><td>cube-edge plus only the needed libraries</td></tr><tr><td>cube-replay</td><td>Native fixture comparison, load generation and result diffs</td><td>Standard library initially, independent of Worker runtime</td></tr></table>
+<p>The versions below target the SDK available for this guide. See <a href="https://developers.cloudflare.com/workers/languages/rust/">Cloudflare’s Rust build guide</a>, <a href="https://docs.rs/crate/worker/0.8.7">worker 0.8.7</a>, <a href="https://docs.rs/serde/1/">Serde</a> and <a href="https://docs.rs/serde_json/1/">serde_json</a>. The example uses Rust 2021 and an exact SDK version. Pin the resolved dependency graph in a real workspace. Keep host-only SQLite libraries, a load generator and any native async runtime out of the Worker binary.</p>
+<h2>First working slice</h2>
+<p>Run these commands from <code>src.CubeBasin</code> with Node.js 26, Python 3.11 or later, Cargo and the <code>wasm32-unknown-unknown</code> standard library installed. Cargo must be able to resolve the sample dependencies. Use <code>rustup target add wasm32-unknown-unknown</code> if that target is missing.</p>
+<pre><code class="language-sh">node shop/run.mjs
+python3 check_rust_guide.py
+</code></pre>
+<p>The checker extracts the manifest and Rust listing directly from this page into a temporary directory here. It compiles the planner, runs its tests, sends the printed shop questions through it, runs the emitted SQL against the same SQLite views and builds the release Wasm library. The native comparison exercises SQL and bindings. It cannot test Cloudflare networking, JavaScript number conversion, the deployed D1 client or production latency.</p>
+<pre><code class="language-toml">[package]
+name = &quot;cubebasin-guide&quot;
+version = &quot;0.1.0&quot;
+edition = &quot;2021&quot;
+
+[lib]
+crate-type = [&quot;cdylib&quot;, &quot;rlib&quot;]
+
+[dependencies]
+serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }
+serde_json = &quot;1&quot;
+
+[target.&#x27;cfg(target_arch = &quot;wasm32&quot;)&#x27;.dependencies]
+worker = { version = &quot;=0.8.7&quot;, features = [&quot;d1&quot;] }
+</code></pre>
+<p>For a local HTTP check install worker-build 0.8.7 and the matching wasm-bindgen CLI for your resolved dependencies. This run used wasm-bindgen 0.2.130 and Node.js 26. Run the following command from the same directory.</p>
+<pre><code class="language-sh">python3 check_rust_guide.py --worker
+</code></pre>
+<p>If stable Cargo rejects a nightly-only development backend, run <code>unset CARGO_PROFILE_DEV_CODEGEN_BACKEND</code> in the current terminal before the manual build. The checker removes this variable only in its own child processes. The standard Cargo registry and target configuration still apply.</p>
+<p>The <a href="../check_rust_guide.py">checker</a> uses a release build with the optional optimization pass disabled for the emulator smoke test. The <a href="../check_rust_worker.mjs">runtime harness</a> creates disposable D1 bindings, loads the exact shop tables and views, sends the printed JSON over the local Worker interface and checks both allowed and unsupported requests. By default it installs Miniflare 4.20260730.0 through npm, including the required platform dependency. If that package is unavailable, set <code>MINIFLARE_MODULE</code> to an absolute path to an installed compatible Miniflare module. This run used Miniflare 5.20260926.1-alpha from the local Wrangler installation through its v4 options converter.</p>
+<p>One negative test matters especially. The first local Wasm build using the SDK JSON helper accepted an unexpected filters field that the native decoder rejected. Reading bytes and using the same Serde decoder on both targets fixed the difference. The test now expects HTTP 400 for that request in both test stores. Do not drop a condition the client expects to restrict a report.</p>
+<p>The listing handles exactly the five printed shop load requests. Rejecting another shape protects against silently dropping a filter or an order clause. The full planner in the next chapter generalizes this dispatcher. In a migration router send other authorized shapes to the existing implementation before invoking this subset. Never treat an authorization failure as a reason to retry with a less restrictive service.</p>
+<p>The query cannot supply a store or a SQL identifier. For this isolated example the host sets one store per deployment through <code>DEMO_STORE</code>. An operator must keep the demo private. It has no end-user authentication. Replace the single-store resolver with verified membership and a bounded body reader before exposing a route. The output carries the data rows only. Additional client metadata and error envelopes must pass the parity tests before any replacement.</p>
+<pre><code class="language-rust">use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Load { query: Query }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Query {
+    measures: Vec&lt;String&gt;,
+    #[serde(default)]
+    dimensions: Vec&lt;String&gt;,
+    #[serde(default)]
+    order: BTreeMap&lt;String, String&gt;,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Reject { Shape, Scope }
+
+pub struct Plan&lt;&#x27;a&gt; {
+    pub sql: &amp;&#x27;static str,
+    pub store: &amp;&#x27;a str,
+}
+
+pub fn plan&lt;&#x27;a&gt;(load: &amp;Load, store: &amp;&#x27;a str) -&gt; Result&lt;Plan&lt;&#x27;a&gt;, Reject&gt; {
+    if !matches!(store, &quot;north&quot; | &quot;south&quot;) { return Err(Reject::Scope); }
+    let q = &amp;load.query;
+    let grouped = |name: &amp;str| {
+        q.dimensions == [name] &amp;&amp; q.order.len() == 1 &amp;&amp;
+        q.order.get(name).map(String::as_str) == Some(&quot;asc&quot;)
+    };
+    let total = q.dimensions.is_empty() &amp;&amp; q.order.is_empty();
+    let sales = q.measures == [&quot;Sales.orders&quot;, &quot;Sales.units&quot;, &quot;Sales.netCents&quot;];
+    let sql = if sales &amp;&amp; grouped(&quot;Sales.category&quot;) {
+        r#&quot;SELECT category AS &quot;Sales.category&quot;, count(DISTINCT order_id) AS &quot;Sales.orders&quot;,
+           sum(qty) AS &quot;Sales.units&quot;, sum(net_cents) AS &quot;Sales.netCents&quot;
+           FROM sales_lines WHERE store=?1 GROUP BY category ORDER BY category&quot;#
+    } else if sales &amp;&amp; total {
+        r#&quot;SELECT count(DISTINCT order_id) AS &quot;Sales.orders&quot;, sum(qty) AS &quot;Sales.units&quot;,
+           sum(net_cents) AS &quot;Sales.netCents&quot; FROM sales_lines WHERE store=?1&quot;#
+    } else if q.measures == [&quot;Checkout.attempts&quot;] &amp;&amp; grouped(&quot;Checkout.outcome&quot;) {
+        r#&quot;SELECT outcome AS &quot;Checkout.outcome&quot;, count(attempt) AS &quot;Checkout.attempts&quot;
+           FROM checkout WHERE store=?1 GROUP BY outcome ORDER BY outcome&quot;#
+    } else if q.measures == [&quot;Delivery.orders&quot;, &quot;Delivery.tickets&quot;,
+                             &quot;Delivery.affected&quot;, &quot;Delivery.unresolved&quot;] &amp;&amp; total {
+        r#&quot;SELECT count(order_id) AS &quot;Delivery.orders&quot;, sum(tickets) AS &quot;Delivery.tickets&quot;,
+           sum(affected) AS &quot;Delivery.affected&quot;, sum(open_issue) AS &quot;Delivery.unresolved&quot;
+           FROM success WHERE store=?1&quot;#
+    } else if q.measures == [&quot;Repeat.buyers&quot;] &amp;&amp; grouped(&quot;Repeat.outcome&quot;) {
+        r#&quot;SELECT outcome AS &quot;Repeat.outcome&quot;, count(customer) AS &quot;Repeat.buyers&quot;
+           FROM repeat_buyers WHERE store=?1 GROUP BY outcome ORDER BY outcome&quot;#
+    } else { return Err(Reject::Shape); };
+    Ok(Plan { sql, store })
+}
+
+#[cfg(target_arch = &quot;wasm32&quot;)]
+mod edge {
+    use super::{plan, Load};
+    use worker::{event, Context, Env, Method, Request, Response, Result};
+    use worker::wasm_bindgen::JsValue;
+
+    #[event(fetch)]
+    pub async fn fetch(mut req: Request, env: Env, _: Context) -&gt; Result&lt;Response&gt; {
+        if req.path() != &quot;/cubejs-api/v1/load&quot; {
+            return Response::error(&quot;Unknown route&quot;, 404);
+        }
+        if req.method() != Method::Post {
+            return Response::error(&quot;POST required&quot;, 405);
+        }
+        let store = env.var(&quot;DEMO_STORE&quot;)?.to_string();
+        let body = req.bytes().await?;
+        let Ok(load) = serde_json::from_slice::&lt;Load&gt;(&amp;body) else {
+            return Response::error(&quot;Invalid load&quot;, 400);
+        };
+        let Ok(p) = plan(&amp;load, &amp;store) else {
+            return Response::error(&quot;Unsupported scope or query&quot;, 400);
+        };
+        let result = env.d1(&quot;DB&quot;)?.prepare(p.sql)
+            .bind(&amp;[JsValue::from_str(p.store)])?.all().await?;
+        let data = result.results::&lt;serde_json::Value&gt;()?;
+        Response::from_json(&amp;serde_json::json!({ &quot;data&quot;: data }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reject_unhandled_fields() {
+        let raw = r#&quot;{&quot;query&quot;:{&quot;measures&quot;:[],&quot;filters&quot;:[]}}&quot;#;
+        assert!(serde_json::from_str::&lt;Load&gt;(raw).is_err());
+    }
+    #[test]
+    fn fail_closed() {
+        let load: Load = serde_json::from_str(r#&quot;{&quot;query&quot;:{&quot;measures&quot;:[&quot;X&quot;]}}&quot;#).unwrap();
+        assert_eq!(plan(&amp;load, &quot;&quot;).err(), Some(Reject::Scope));
+        assert_eq!(plan(&amp;load, &quot;north&quot;).err(), Some(Reject::Shape));
+    }
+}
+</code></pre>
+<h2>Run the example as a private development Worker</h2>
+<p>To keep a development instance after the checker exits, copy the manifest and Rust block into <code>Cargo.toml</code> and <code>src/lib.rs</code> in a scratch crate. The transient test driver is unnecessary for this step. Use the same project tools as the smoke check. The following is an illustrative Wrangler configuration for local development with a synthetic database identifier. The tested harness creates equivalent resources directly through Miniflare. No real account identifier belongs in the fixture.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;cubebasin-guide&quot;,
+  &quot;main&quot;: &quot;build/index.js&quot;,
+  &quot;compatibility_date&quot;: &quot;2026-06-01&quot;,
+  &quot;build&quot;: { &quot;command&quot;: &quot;worker-build --release&quot; },
+  &quot;vars&quot;: { &quot;DEMO_STORE&quot;: &quot;north&quot; },
+  &quot;d1_databases&quot;: [
+    { &quot;binding&quot;: &quot;DB&quot;, &quot;database_name&quot;: &quot;shop-demo&quot;, &quot;database_id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot; }
+  ]
+}
+</code></pre>
+<p>Save that as <code>wrangler.jsonc</code>. From the scratch crate set <code>GUIDE</code> to the absolute path of this library. Run the SQL files once against a new local database. The second script depends on the first. The development server is a separate walkthrough from the automated runtime check.</p>
+<pre><code class="language-sh">GUIDE=/Users/darkvoid/Dev/explorations/src.CubeBasin
+wrangler d1 execute shop-demo --local --file &quot;$GUIDE/shop/fixture.sql&quot;
+wrangler d1 execute shop-demo --local --file &quot;$GUIDE/shop/reports.sql&quot;
+wrangler dev --local --port 8787
+</code></pre>
+<p>In a second terminal, request the store total. The order of the three requested measures is significant in this tiny dispatcher.</p>
+<pre><code class="language-sh">curl -i http://localhost:8787/cubejs-api/v1/load -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;query&quot;:{&quot;measures&quot;:[&quot;Sales.orders&quot;,&quot;Sales.units&quot;,&quot;Sales.netCents&quot;]}}&#x27;
+</code></pre>
+<p>With Wrangler 4.144.0 on an available local port, this request returned HTTP 200 with the following body. Use the same port in the server and client commands.</p>
+<pre><code class="language-json">{&quot;data&quot;:[{&quot;Sales.netCents&quot;:11500,&quot;Sales.orders&quot;:5,&quot;Sales.units&quot;:7}]}
+</code></pre>
+<p>Expect five orders, seven units and 11500 net cents. If you receive HTML, check which application owns the local port. If a view is missing, check that both SQL files ran against the same local D1 state. If you change the server variable to South and restart, expect one order, one unit and 99999 net cents. A header change alone should have no effect.</p>
+<h2>What the types buy you</h2>
+<p>The plan owns no request strings. SQL comes from the binary, and the scope borrows a server-owned string until the D1 bind copies it. The compiler will reject a plan that outlives that string. The plan contains no mutable connection and holds no lock across an await. The example uses a map only for one sort field. A general planner must preserve the caller’s sort precedence and reject duplicate keys during decoding. Alphabetical order changes multi-column results.</p>
+<div class="mermaid">
+flowchart TD
+ A[Decode exact envelope] --&gt; B[Resolve allowed scope]
+ B --&gt; C{Recognized report shape?}
+ C --&gt;|Yes| D[Static statement plus bound store]
+ C --&gt;|No| E[Reject unsupported query]
+ D --&gt; F[D1 aggregate]
+ F --&gt; G[Rows with original dotted aliases]
+
+</div>
+<p>This diagram describes the planner after the demo host reads its configuration. A production gateway authenticates before processing costly input. A first release can use these reports as a small migration unit while the original compiler continues to handle exploration. Retire each compatibility route only after its own acceptance tests pass.</p>
+<p><a href="23-rust-model.html">Next — Plan the complete semantic layer</a></p>
+  </article>
+  <script>function toggleTheme(){var c=document.documentElement.getAttribute('data-theme'),n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('theme',n);}</script>
+</body>
+</html>

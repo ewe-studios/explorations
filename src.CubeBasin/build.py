@@ -33,7 +33,7 @@ LINK = re.compile(r'href="([^"]+)"')
 def output(source):
     if source == ROOT / 'README.md':
         return ROOT / 'html/index.html'
-    if source.name in ('spec.md', 'exploration.md'):
+    if source.name in ('spec.md', 'exploration.md', 'rust-revision.md'):
         return source.parent / 'html' / source.with_suffix('.html').name
     return source.parent.parent / 'html' / source.with_suffix('.html').name
 
@@ -132,6 +132,7 @@ def publish(project):
         if set(ordered) != set(pages) or len(ordered) != len(pages):
             raise ValueError('List each guide chapter once in markdown/README.md')
         pages = ordered
+        pages.insert(pages.index(ROOT / 'markdown/23-rust-model.md'), ROOT / 'rust-revision.md')
     pages.insert(0, project / 'markdown/README.md')
     pages.extend([project / 'exploration.md', project / 'spec.md'])
     if project == ROOT:

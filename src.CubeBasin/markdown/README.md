@@ -17,6 +17,14 @@ Start with a question anyone can answer on paper. Then send the same question to
 - [5. Put the numbers inside your product](18-ship.md)
 - [6. Operate the system and prove the answers](19-operate.md)
 
+## Rust on Cloudflare
+
+[Start with the compiled shop example and proposed workspace](../rust-revision.md). Follow the port from named measures to physical execution and a measured rollout.
+
+- [Rust 1. Keep the question and the answer stable](23-rust-model.md)
+- [Rust 2. Connect the Cloudflare runtime](24-rust-cloud.md)
+- [Rust 3. Prove performance and compatibility](25-rust-performance.md)
+
 ## Choose a route
 
 | If you want to… | Start here | Finish by checking |

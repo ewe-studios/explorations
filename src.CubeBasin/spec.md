@@ -4,6 +4,10 @@ The collection connects a booking example, a semantic compiler and an event ware
 
 Source `/Volumes/MacSSD/GitSources/src.Cloudflare/src.Basin`. The [repository map](README.md) links to individual revisions and package inventories.
 
+## Rust revision
+
+The [Rust revision](rust-revision.md) includes a compilable documentation example. Verify it with `python3 check_rust_guide.py` and the optional `--worker` run. The three follow-on chapters cover the proposed full port. Live Cloudflare performance and historical execution remain unmeasured.
+
 ## Storefront introduction
 
 [Three retail chapters](markdown/20-store.md) use synthetic order, delivery and checkout data. Run `node shop/run.mjs` for local SQL checks and `node contracts.mjs` for the example cube requests and Icelight ingest batch. The exercise prepares its own SQLite views. Moving events from a live Iceberg table into those reporting views remains product integration work.
@@ -22,6 +26,7 @@ The [course](markdown/README.md) adds six ordered lessons. The first HTML chapte
 
 ```text
 exploration.md
+rust-revision.md
 spec.md
 markdown/
     00-overview.md
@@ -47,6 +52,9 @@ markdown/
     20-store.md
     21-friction.md
     22-loyalty.md
+    23-rust-model.md
+    24-rust-cloud.md
+    25-rust-performance.md
     README.md
 html/
     index.html
@@ -81,6 +89,10 @@ html/
 | Publish | [20-store.md](markdown/20-store.md) | DONE |
 | Publish | [21-friction.md](markdown/21-friction.md) | DONE |
 | Publish | [22-loyalty.md](markdown/22-loyalty.md) | DONE |
+| Publish | [rust-revision.md](rust-revision.md) | DONE |
+| Publish | [23-rust-model.md](markdown/23-rust-model.md) | DONE |
+| Publish | [24-rust-cloud.md](markdown/24-rust-cloud.md) | DONE |
+| Publish | [25-rust-performance.md](markdown/25-rust-performance.md) | DONE |
 | Publish | [README.md](markdown/README.md) | DONE |
 
 ## Review and resume
@@ -92,7 +104,7 @@ Apply the [documentation directive](../markdown_engineering/documentation_direct
 ## Grandfather review status
 
 - Names and counts. The inventory covers 41 pinned repositories, 476 package pages and 38,439 tracked paths. The audit checked 3,686 selected names counted separately per repository. Spelling matches can occur in unrelated code.
-- Source evidence. The 1,879 quoted blocks in numbered chapters have 1,720 distinct starting positions across 1,097 files. The check compares source lines with trailing whitespace removed.
+- Source evidence. The 1,896 quoted blocks in numbered chapters have 1,729 distinct starting positions across 1,098 files. The check compares source lines with trailing whitespace removed.
 - Flows. The local contracts exercise booking and event handlers. The ledger example checks a proposed integration. Cloud provisioning, physical delivery and a deployed historical query still require a live rehearsal.
 - Omissions. Each review record distinguishes syntax, partial parses, patterns and paths. Signatures alone cannot describe all error branches or prove exhaustive coverage of private helpers, fields or commands.
 - Fresh reading. The combined history chapter received independent feedback on cutoffs, opening state, corrections and cache consistency. The full publication still needs chapter-by-chapter fresh reading and verification of all unquoted claims. The DONE labels above track publication only.
